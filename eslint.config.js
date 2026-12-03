@@ -1,6 +1,7 @@
 // ESLint flat config untuk seluruh monorepo.
-// Plugin Astro & Svelte ditambahkan saat kerangka apps dibuat (Fase 0 tugas 4).
 import js from '@eslint/js';
+import astro from 'eslint-plugin-astro';
+import svelte from 'eslint-plugin-svelte';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -15,6 +16,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      '**/worker-configuration.d.ts',
     ],
   },
   js.configs.recommended,
@@ -31,9 +33,33 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  ...astro.configs.recommended,
+  ...svelte.configs.recommended,
+  {
+    files: ['**/*.svelte', '**/*.svelte.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        extraFileExtensions: ['.svelte'],
+        parser: tseslint.parser,
+      },
+      globals: globals.browser,
+    },
+  },
+  {
+    // Aturan TypeScript strict (tanpa type info) juga untuk script di .svelte & .astro.
+    files: ['**/*.svelte', '**/*.astro'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: Object.assign(
+      {},
+      ...tseslint.configs.strict.map((c) => c.rules ?? {}),
+      ...tseslint.configs.stylistic.map((c) => c.rules ?? {}),
+    ),
+  },
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
   prettier,
+  ...svelte.configs.prettier,
 );

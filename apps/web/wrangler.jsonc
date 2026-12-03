@@ -1,0 +1,8 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "allweb-web",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Binding D1/R2/KV ditambahkan di Fase 0 tugas 5 (setelah resource dibuat dengan izin pemilik).
+}

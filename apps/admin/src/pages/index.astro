@@ -1,0 +1,21 @@
+---
+import HelloIsland from '../components/HelloIsland.svelte';
+
+// Kerangka Fase 0. Verifikasi JWT Cloudflare Access ditambahkan di Fase 1.
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Allweb: admin</title>
+  </head>
+  <body>
+    <main>
+      <h1>Halo dari apps/admin</h1>
+      <p>Dashboard admin untuk semua website.</p>
+      <HelloIsland client:load />
+    </main>
+  </body>
+</html>
