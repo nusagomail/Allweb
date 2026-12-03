@@ -1,0 +1,13 @@
+{
+  "name": "@allweb/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mesin bersama: tenant resolver, i18n, SEO, cache, security headers, utils.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

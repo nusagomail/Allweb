@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules
+dist
+.astro
+.wrangler
+coverage
+playwright-report
+test-results
+
+# Dokumen dari pemilik: jangan diformat ulang otomatis
+BLUEPRINT.md
+WORKPLAN.md

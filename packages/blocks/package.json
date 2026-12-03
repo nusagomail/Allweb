@@ -1,0 +1,13 @@
+{
+  "name": "@allweb/blocks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Definisi tipe blok + schema Zod (kontrak data blok).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

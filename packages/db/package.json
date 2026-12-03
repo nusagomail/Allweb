@@ -1,0 +1,13 @@
+{
+  "name": "@allweb/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Skema Drizzle, migrasi, dan helper query (selalu di-scope dengan siteId).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

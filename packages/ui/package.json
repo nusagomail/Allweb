@@ -1,0 +1,13 @@
+{
+  "name": "@allweb/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Komponen dasar bersama yang aksesibel dan responsif.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}
