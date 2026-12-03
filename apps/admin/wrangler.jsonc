@@ -1,8 +1,39 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Worker dashboard admin. Production = 'allweb-admin', staging = 'allweb-admin-staging'. JANGAN di-deploy sebelum Cloudflare Access aktif.
+  // Pilih environment saat build: CLOUDFLARE_ENV=staging pnpm build (default: production).
   "name": "allweb-admin",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Binding D1/R2/KV ditambahkan di Fase 0 tugas 5 (setelah resource dibuat dengan izin pemilik).
+
+  // ---- Production (default) ----
+  "vars": { "APP_ENV": "production" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "allweb-production",
+      "database_id": "5632edc9-e5ea-40e6-a81b-10b771ee42b7",
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "allweb-media-production" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "98e3b971199142ae93a239729f0edf00" }],
+
+  "env": {
+    // ---- Staging ----
+    "staging": {
+      "vars": { "APP_ENV": "staging" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "allweb-staging",
+          "database_id": "67bb7260-b2b8-4121-b05f-17e1267f9c2f",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "allweb-media-staging" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "9c317257e6de41648f7002a447cd257b" }],
+    },
+  },
 }

@@ -6,7 +6,7 @@
 - [x] 2. Monorepo: pnpm workspaces, TypeScript 6.0 strict, ESLint (typed), Prettier, struktur folder §4, ADR 0001–0004
 - [x] 3. CLAUDE.md: konvensi ringkas (merujuk BLUEPRINT, WORKPLAN, ADR)
 - [x] 4. Kerangka apps/web & apps/admin: Astro 7 SSR + Svelte 5 + @astrojs/cloudflare 14, halaman hello + island; dev & preview (workerd) jalan; ukuran Worker ±141 KiB gzip
-- [ ] 5. Resource Cloudflare
+- [x] 5. Resource Cloudflare: D1, R2, KV untuk staging & production (lokasi APAC), binding `DB`/`MEDIA`/`CACHE` + `APP_ENV` di wrangler.jsonc kedua app; Workers Builds `allweb` diarahkan ke `apps/web`
 - [ ] 6. packages/db
 - [ ] 7. Testing
 - [ ] 8. CI/CD
