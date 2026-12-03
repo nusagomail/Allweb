@@ -19,9 +19,19 @@ if (site) {
 }
 ```
 
+## Struktur skema
+
+- `src/schema/tenant.ts`: `sites`, `domains` (tingkat platform).
+- `src/schema/content.ts`: tabel konten BLUEPRINT §6, yaitu media, authors, pages(+translations), posts(+translations), categories, tags, post_categories, post_tags, navigation, redirects, contact_messages, dan audit_log.
+  - **Semua** tabel (termasuk terjemahan & relasi) punya `site_id`. Ini dicek tes.
+  - Relasi antar-tabel memakai **FK komposit `(id, site_id)`**, jadi database menolak relasi lintas situs.
+  - Referensi opsional (cover, avatar, og image, penulis) bersifat RESTRICT: media atau penulis yang masih dipakai tidak bisa dihapus. Menghapus situs menghapus semua kontennya.
+  - Teks pendek multi-bahasa (alt, nama kategori/tag, bio) disimpan sebagai JSON `{ id, en }`. Konten panjang disimpan di tabel `*_translations`.
+- Isi kolom JSON & input publik divalidasi Zod di `src/validation.ts` (menu, FAQ, redirect, form kontak, dll.).
+
 ## Alur perubahan skema
 
-1. Ubah `src/schema.ts`. Setiap tabel konten **wajib** punya kolom `siteId` (`site_id`).
+1. Ubah file di `src/schema/`. Setiap tabel konten **wajib** punya kolom `siteId` (`site_id`).
 2. `pnpm --filter @allweb/db db:generate --name <nama>` membuat `migrations/NNNN_<nama>.sql`.
 3. Tinjau SQL-nya, lalu tambah/ubah tes di `test/` dan jalankan `pnpm --filter @allweb/db test` (D1 lokal via Miniflare).
 4. Terapkan ke **staging** dulu, lalu production:
@@ -38,6 +48,7 @@ if (site) {
 
 ## Status migrasi
 
-| Migrasi                          | Staging       | Production    |
-| -------------------------------- | ------------- | ------------- |
-| `0000_init.sql` (sites, domains) | ✅ 2026-12-03 | ✅ 2026-12-03 |
+| Migrasi                              | Staging             | Production                  |
+| ------------------------------------ | ------------------- | --------------------------- |
+| `0000_init.sql` (sites, domains)     | ✅ 2026-12-03       | ✅ 2026-12-03               |
+| `0001_content.sql` (14 tabel konten) | otomatis saat merge | ⏳ sebelum rilis berikutnya |

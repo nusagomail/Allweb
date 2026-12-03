@@ -1,18 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-import type { SiteId } from './ids';
-
-// Semua timestamp disimpan sebagai epoch milidetik (UTC).
-const createdAt = () =>
-  integer('created_at', { mode: 'timestamp_ms' })
-    .notNull()
-    .default(sql`(unixepoch() * 1000)`);
-const updatedAt = () =>
-  integer('updated_at', { mode: 'timestamp_ms' })
-    .notNull()
-    .default(sql`(unixepoch() * 1000)`)
-    .$onUpdate(() => new Date());
+import type { SiteId } from '../ids';
+import { createdAt, updatedAt } from './columns';
 
 export const SITE_STATUSES = ['draft', 'active', 'disabled'] as const;
 export type SiteStatus = (typeof SITE_STATUSES)[number];
