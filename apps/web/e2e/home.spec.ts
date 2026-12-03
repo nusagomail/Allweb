@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Halaman utama', () => {
+  test('tampil, island bisa diklik, tanpa error & tanpa scroll horizontal', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      // 404/500 dicatat lewat 'response' di bawah, lengkap dengan URL-nya.
+      if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+        errors.push(msg.text());
+      }
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) errors.push(`${String(res.status())} ${res.url()}`);
+    });
+
+    const response = await page.goto('/');
+    expect(response?.status()).toBe(200);
+
+    await expect(page).toHaveTitle(/Allweb/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('hostname')).toHaveText('localhost');
+
+    // Island Svelte terhidrasi dan merespons interaksi.
+    const island = page.getByTestId('hello-island');
+    await expect(island).toContainText('diklik 0 kali');
+    await expect(async () => {
+      await island.click();
+      await expect(island).not.toContainText('diklik 0 kali', { timeout: 500 });
+    }).toPass();
+
+    // Layout tidak melebar melebihi layar (penting di HP).
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    expect(errors).toEqual([]);
+  });
+});
