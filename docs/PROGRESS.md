@@ -19,7 +19,8 @@
 - [x] 1. Tenant resolver (`@allweb/core`): hostname → situs (memori isolate 30 dtk → KV 5 mnt → D1; "tidak ditemukan" di-cache 60 dtk), `www.` → 301, situs tak dikenal/nonaktif → 404 generik, `content_version` per situs di KV. Middleware `apps/web`. 11 tes unit + E2E multi-tenant (2 situs demo di `localhost` & `situs-b.localhost`). Seed: `packages/db/seed/` (lokal & staging)
 - [x] 2. Skema konten: 14 tabel (migrasi `0001_content`), semua ber-`site_id`, FK komposit `(id, site_id)` mencegah relasi lintas situs di tingkat database, validasi Zod untuk JSON & input publik; 15 tes baru. Production: migrasi diterapkan saat rilis berikutnya
 - [x] 3. i18n inti: routing per situs (`/` = bahasa default situs, `/<kode>/` = bahasa lain, prefix default → 301), kamus UI id/en ber-tipe ketat, `t()`, `localizePath`/`localeAlternates`, 404 berbahasa sesuai; ADR 0006; 10 tes unit + 5 skenario E2E
-- [ ] 4. Sistem tema
+- [x] 4. Sistem tema: kontrak `defineTheme` (token warna light/dark, font, radius, lebar) di `@allweb/core/theme`, tema `_base` (`themes/_base`, paket `@allweb/theme-base`) dengan `BaseLayout`, registry statis `apps/web/src/themes/registry.ts` (slug tak dikenal → `_base`), dark mode tanpa flash (CSS `prefers-color-scheme` + skrip inline pembaca cookie `theme`, hash CSP siap untuk ADR 0003), tombol Sistem/Terang/Gelap (island Svelte `@allweb/ui`, `client:idle`). Tes: kontras WCAG AA otomatis untuk setiap tema terdaftar, hash skrip, 4 skenario E2E × 3 viewport
+- [ ] 5. Sistem blok
 
 ## Keputusan pemilik (2026-12-03)
 

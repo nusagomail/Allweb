@@ -1,0 +1,24 @@
+{
+  "name": "@allweb/theme-base",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tema acuan & fallback untuk semua situs.",
+  "exports": {
+    "./theme.config": "./theme.config.ts",
+    "./layouts/*.astro": "./layouts/*.astro"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@allweb/core": "workspace:*",
+    "@allweb/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

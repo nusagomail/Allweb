@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Mesin bersama: tenant resolver, i18n, SEO, cache, security headers, utils.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./theme": "./src/theme/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

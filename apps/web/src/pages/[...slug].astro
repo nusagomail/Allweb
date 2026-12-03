@@ -2,6 +2,7 @@
 import { createTranslator, localeAlternates } from '@allweb/core';
 
 import HelloIsland from '../components/HelloIsland.svelte';
+import { getTheme } from '../themes/registry';
 
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
 // Halaman dari database (blok) menyusul di Fase 1 tugas 6. Sementara: hanya beranda.
@@ -10,50 +11,27 @@ const t = createTranslator(locale);
 const isHome = path === '/';
 if (!isHome) Astro.response.status = 404;
 
-const languages = localeAlternates(path, site).filter((alt) => alt.locale !== locale);
+const { config, Layout } = getTheme(site.themeSlug);
 const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
 const title = isHome ? site.name : `${t('notFound.title')} | ${site.name}`;
 ---
 
-<html lang={locale}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <!-- Ikon sementara; ikon per situs menyusul di Fase 1. -->
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <a href="#konten">{t('a11y.skipToContent')}</a>
-    <nav aria-label={t('lang.label')} data-testid="lang-switcher">
-      {languages.map((alt) => (
-        <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>
-          {t(`lang.name.${alt.locale}`)}
-        </a>
-      ))}
-    </nav>
-    <main id="konten">
-      {isHome ? (
-        <>
-          <h1 data-testid="site-name">{site.name}</h1>
-          <p>
-            <a href={homeHref}>{t('nav.home')}</a>
-          </p>
-          <HelloIsland client:visible template={t('demo.clicks')} />
-        </>
-      ) : (
-        <>
-          <h1 data-testid="not-found">{t('notFound.title')}</h1>
-          <p>{t('notFound.body')}</p>
-          <p>
-            <a href={homeHref}>{t('notFound.back')}</a>
-          </p>
-        </>
-      )}
-    </main>
-    <footer>
-      <p>{t('footer.copyright', { year: new Date().getUTCFullYear(), site: site.name })}</p>
-    </footer>
-  </body>
-</html>
+<Layout title={title} theme={config}>
+  {isHome ? (
+    <>
+      <h1 data-testid="site-name">{site.name}</h1>
+      <p>
+        <a href={homeHref}>{t('nav.home')}</a>
+      </p>
+      <HelloIsland client:visible template={t('demo.clicks')} />
+    </>
+  ) : (
+    <>
+      <h1 data-testid="not-found">{t('notFound.title')}</h1>
+      <p>{t('notFound.body')}</p>
+      <p>
+        <a href={homeHref}>{t('notFound.back')}</a>
+      </p>
+    </>
+  )}
+</Layout>

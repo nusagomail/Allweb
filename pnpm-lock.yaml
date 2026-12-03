@@ -92,6 +92,12 @@ importers:
       '@allweb/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@allweb/theme-base':
+        specifier: workspace:*
+        version: link:../../themes/_base
+      '@allweb/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@astrojs/cloudflare':
         specifier: ^14.4.10
         version: 14.4.10(@types/node@22.20.7)(astro@7.4.14(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(tsx@4.23.15)(workerd@1.20261129.1)(wrangler@4.170.0(@cloudflare/workers-types@5.20261201.1)(@types/node@22.20.7)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))))(yaml@2.9.1)
@@ -204,7 +210,33 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/ui: {}
+  packages/ui:
+    devDependencies:
+      svelte:
+        specifier: ^5.60.0
+        version: 5.60.0(@typescript-eslint/types@8.74.0)
+      svelte-check:
+        specifier: ^4.7.9
+        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  themes/_base:
+    dependencies:
+      '@allweb/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@allweb/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      astro:
+        specifier: ^7.4.14
+        version: 7.4.14(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
 packages:
 
