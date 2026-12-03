@@ -15,7 +15,11 @@ Platform multi-website: 1 repo, 1 Worker publik (`apps/web`) untuk semua domain,
 pnpm install
 pnpm check        # format:check + lint + typecheck (wajib lolos sebelum commit)
 pnpm format       # rapikan format
+pnpm build        # build semua app
+pnpm --filter @allweb/web dev   # dev server (Astro 7 berjalan di background; hentikan: astro dev stop)
 ```
+
+Matikan telemetri: `ASTRO_TELEMETRY_DISABLED=1 WRANGLER_SEND_METRICS=false`.
 
 Node ≥ 22.23, pnpm dikunci di `packageManager`. TypeScript 6.0 (ADR 0004).
 

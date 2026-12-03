@@ -1,0 +1,27 @@
+{
+  "name": "@allweb/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker dashboard admin (dilindungi Cloudflare Access).",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "cf-typegen": "wrangler types",
+    "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/svelte": "^9.1.6",
+    "astro": "^7.4.14",
+    "svelte": "^5.60.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.7",
+    "svelte-check": "^4.7.9",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.170.0"
+  }
+}

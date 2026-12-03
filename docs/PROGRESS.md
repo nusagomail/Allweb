@@ -5,7 +5,7 @@
 - [x] 1. Setup skills: disetujui & terpasang (lihat `docs/skills-inventory.md`)
 - [x] 2. Monorepo: pnpm workspaces, TypeScript 6.0 strict, ESLint (typed), Prettier, struktur folder §4, ADR 0001–0004
 - [x] 3. CLAUDE.md: konvensi ringkas (merujuk BLUEPRINT, WORKPLAN, ADR)
-- [ ] 4. Kerangka apps/web & apps/admin
+- [x] 4. Kerangka apps/web & apps/admin: Astro 7 SSR + Svelte 5 + @astrojs/cloudflare 14, halaman hello + island; dev & preview (workerd) jalan; ukuran Worker ±141 KiB gzip
 - [ ] 5. Resource Cloudflare
 - [ ] 6. packages/db
 - [ ] 7. Testing

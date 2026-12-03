@@ -3,3 +3,16 @@ packages:
   - packages/*
   - packages/modules/*
   - themes/*
+
+# Hanya dependency ini yang boleh menjalankan install script (keamanan supply chain).
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+
+# Perbaikan peer dependency yang tidak dideklarasikan oleh @astrojs/astro2tsx
+# (dipakai `astro check`): @napi-rs/wasm-runtime butuh @emnapi/core & runtime.
+packageExtensions:
+  '@napi-rs/wasm-runtime':
+    dependencies:
+      '@emnapi/core': ^1.11.3
+      '@emnapi/runtime': ^1.11.3

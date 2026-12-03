@@ -10,3 +10,4 @@ test-results
 # Dokumen dari pemilik: jangan diformat ulang otomatis
 BLUEPRINT.md
 WORKPLAN.md
+worker-configuration.d.ts

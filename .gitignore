@@ -13,3 +13,4 @@ test-results/
 .dev.vars
 .dev.vars.*
 .DS_Store
+worker-configuration.d.ts
