@@ -4,7 +4,9 @@ import {
   COLOR_MODE_INIT_SCRIPT,
   createTranslator,
   localeAlternates,
+  localizePath,
   themeCss,
+  type Locale,
   type ThemeConfig,
 } from '@allweb/core';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
@@ -12,12 +14,17 @@ import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
 interface Props {
   title: string;
   theme: ThemeConfig;
+  /** Bahasa yang punya versi halaman ini (default: semua bahasa aktif situs). */
+  locales?: readonly Locale[] | undefined;
 }
 
-const { title, theme } = Astro.props;
+const { title, theme, locales } = Astro.props;
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
-const languages = localeAlternates(path, site).filter((alt) => alt.locale !== locale);
+const languages = localeAlternates(path, site).filter(
+  (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
+);
+const blogHref = site.modules['blog'] === true ? localizePath('/blog', locale, site) : null;
 const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
 ---
 
@@ -44,6 +51,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
           {site.name}
         </a>
         <div class="header-tools">
+          {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
           <nav aria-label={t('lang.label')} data-testid="lang-switcher">
             {languages.map((alt) => (
               <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>

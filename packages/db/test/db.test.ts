@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { asc, desc, eq, like } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -163,6 +163,29 @@ describe('forSite: isolasi antar-situs', () => {
     >;
     const [updated] = await scopeA.update(domains, sneaky, eq(domains.id, dom.id));
     expect(updated).toMatchObject({ siteId: a.id, hostname: 'pindah2.com' });
+  });
+
+  it('findMany mendukung urutan & paginasi; count tetap ter-scope', async () => {
+    const [a, b] = await twoSites();
+    const scopeA = forSite(db, a.id);
+    await scopeA.insert(
+      domains,
+      ['c.com', 'a.com', 'b.com'].map((hostname) => ({ id: newId(), hostname })),
+    );
+    await forSite(db, b.id).insert(domains, { id: newId(), hostname: 'z.com' });
+
+    const page = await scopeA.findMany(domains, undefined, {
+      orderBy: asc(domains.hostname),
+      limit: 2,
+      offset: 1,
+    });
+    expect(page.map((d) => d.hostname)).toEqual(['b.com', 'c.com']);
+    const sorted = await scopeA.findMany(domains, like(domains.hostname, '%.com'), {
+      orderBy: [desc(domains.hostname)],
+    });
+    expect(sorted.map((d) => d.hostname)).toEqual(['c.com', 'b.com', 'a.com']);
+    expect(await scopeA.count(domains)).toBe(3);
+    expect(await scopeA.count(domains, eq(domains.hostname, 'z.com'))).toBe(0);
   });
 
   it('menolak siteId kosong', () => {

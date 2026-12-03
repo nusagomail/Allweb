@@ -1,0 +1,76 @@
+---
+import { createTranslator, type BlogListView } from '@allweb/core';
+
+import PostCard from './PostCard.astro';
+
+interface Props {
+  view: BlogListView;
+}
+const { view } = Astro.props;
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+const { page, totalPages, prevHref, nextHref } = view.pagination;
+---
+
+<h1 class="heading">{view.heading}</h1>
+{view.posts.length === 0 ? (
+  <p class="empty">{t('posts.empty')}</p>
+) : (
+  <ul class="grid" data-testid="post-list">
+    {view.posts.map((post) => (
+      <li>
+        <PostCard post={post} dateFormat={dateFormat} />
+      </li>
+    ))}
+  </ul>
+)}
+{totalPages > 1 && (
+  <nav class="pagination" aria-label={t('pagination.label')}>
+    {prevHref ? (
+      <a href={prevHref} rel="prev">
+        ← {t('pagination.prev')}
+      </a>
+    ) : (
+      <span />
+    )}
+    <span>{t('pagination.status', { page, total: totalPages })}</span>
+    {nextHref ? (
+      <a href={nextHref} rel="next">
+        {t('pagination.next')} →
+      </a>
+    ) : (
+      <span />
+    )}
+  </nav>
+)}
+
+<style>
+  .heading {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    margin: 1rem 0 1.5rem;
+  }
+  .empty {
+    color: var(--color-muted);
+  }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .pagination a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+</style>

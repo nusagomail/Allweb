@@ -4,6 +4,7 @@ export { newId, siteIdSchema, toSiteId, type SiteId } from './ids';
 export { createSite, findSiteByHostname, getSiteById, listSites } from './platform';
 export {
   forSite,
+  type FindManyOptions,
   type ScopedInsert,
   type ScopedUpdate,
   type SiteScope,

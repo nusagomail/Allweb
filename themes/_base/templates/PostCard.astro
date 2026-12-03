@@ -1,0 +1,66 @@
+---
+import type { PostCardView } from '@allweb/core';
+
+interface Props {
+  post: PostCardView;
+  dateFormat: Intl.DateTimeFormat;
+}
+const { post, dateFormat } = Astro.props;
+---
+
+<article class="card">
+  {post.cover && (
+    <img
+      class="cover"
+      src={post.cover.src}
+      alt=""
+      width={post.cover.width}
+      height={post.cover.height}
+      loading="lazy"
+      decoding="async"
+    />
+  )}
+  <div class="body">
+    <h2 class="title">
+      <a href={post.href}>{post.title}</a>
+    </h2>
+    <time datetime={post.publishedAt.toISOString()}>{dateFormat.format(post.publishedAt)}</time>
+    {post.excerpt && <p>{post.excerpt}</p>}
+  </div>
+</article>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .body {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+  .title {
+    font-size: 1.125rem;
+    margin: 0 0 0.25rem;
+  }
+  time,
+  p {
+    color: var(--color-muted);
+  }
+  time {
+    font-size: 0.875rem;
+  }
+  p {
+    margin: 0.5rem 0 0;
+  }
+</style>

@@ -1,37 +1,34 @@
 ---
-import { parseBlocks, type BlockContext } from '@allweb/blocks';
-import { DEMO_BLOCKS, demoMedia, demoPosts } from '@allweb/blocks/demo';
-import { createTranslator, localeAlternates } from '@allweb/core';
-import BlockList from '@allweb/theme-base/components/BlockList.astro';
+import { env } from 'cloudflare:workers';
 
+import { createTranslator } from '@allweb/core';
+
+import { resolveView } from '../lib/views';
 import { getTheme } from '../themes/registry';
 
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
-// Sementara beranda menampilkan contoh semua blok; halaman dari database = Fase 1 tugas 6.
+// Data disiapkan dulu (lib/views.ts) supaya status HTTP diketahui sebelum render.
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
-const isHome = path === '/';
-if (!isHome) Astro.response.status = 404;
+const view = await resolveView({ db: env.DB, site, locale, path, now: new Date() });
+if (view.kind === 'notFound') Astro.response.status = 404;
 
-const theme = getTheme(site.themeSlug);
-const { Layout } = theme;
-const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
-const title = isHome ? site.name : `${t('notFound.title')} | ${site.name}`;
-
-const { blocks } = parseBlocks(isHome ? DEMO_BLOCKS[locale] : []);
-const ctx: BlockContext = { media: demoMedia(locale), posts: demoPosts(locale) };
+const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
+const {
+  page: PageView,
+  blogList: BlogListView,
+  post: PostView,
+  notFound: NotFoundView,
+} = templates;
+const title = view.kind === 'notFound' ? `${t('notFound.title')} | ${site.name}` : view.title;
+const locales = view.kind === 'page' || view.kind === 'post' ? view.locales : undefined;
 ---
 
-<Layout title={title} theme={theme.config}>
-  {isHome ? (
-    <BlockList blocks={blocks} ctx={ctx} components={theme.blocks} />
-  ) : (
-    <>
-      <h1 data-testid="not-found">{t('notFound.title')}</h1>
-      <p>{t('notFound.body')}</p>
-      <p>
-        <a href={homeHref}>{t('notFound.back')}</a>
-      </p>
-    </>
+<Layout title={title} theme={config} locales={locales}>
+  {view.kind === 'page' && (
+    <PageView title={view.heading} blocks={view.blocks} ctx={view.ctx} components={components} />
   )}
+  {view.kind === 'blogList' && <BlogListView view={view.view} />}
+  {view.kind === 'post' && <PostView post={view.post} components={components} />}
+  {view.kind === 'notFound' && <NotFoundView />}
 </Layout>

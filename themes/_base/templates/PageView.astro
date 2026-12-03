@@ -1,0 +1,26 @@
+---
+// Halaman dari blok. Bila blok pertama bukan hero, judul halaman tampil sebagai <h1>.
+import type { Block, BlockContext } from '@allweb/blocks';
+
+import type { BlockComponents } from '../blocks';
+import BlockList from '../components/BlockList.astro';
+
+interface Props {
+  title: string;
+  blocks: readonly Block[];
+  ctx: BlockContext;
+  components: BlockComponents;
+}
+const { title, blocks, ctx, components } = Astro.props;
+const heroFirst = blocks[0]?.type === 'hero';
+---
+
+{!heroFirst && <h1 class="page-title">{title}</h1>}
+<BlockList blocks={blocks} ctx={ctx} components={components} />
+
+<style>
+  .page-title {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    margin: 1rem 0 0;
+  }
+</style>

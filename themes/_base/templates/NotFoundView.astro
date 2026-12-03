@@ -1,0 +1,13 @@
+---
+import { createTranslator, localeAlternates } from '@allweb/core';
+
+const { site, locale } = Astro.locals;
+const t = createTranslator(locale);
+const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
+---
+
+<h1 data-testid="not-found">{t('notFound.title')}</h1>
+<p>{t('notFound.body')}</p>
+<p>
+  <a href={homeHref}>{t('notFound.back')}</a>
+</p>
