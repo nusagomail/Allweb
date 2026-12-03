@@ -13,7 +13,7 @@ Platform multi-website: 1 repo, 1 Worker publik (`apps/web`) untuk semua domain,
 
 ```sh
 pnpm install
-pnpm check        # format:check + lint + typecheck (wajib lolos sebelum commit)
+pnpm check        # format:check + typecheck + lint + test (wajib lolos sebelum commit)
 pnpm format       # rapikan format
 pnpm build        # build semua app
 pnpm --filter @allweb/web dev   # dev server (Astro 7 berjalan di background; hentikan: astro dev stop)
@@ -26,7 +26,7 @@ Node ≥ 22.23, pnpm dikunci di `packageManager`. TypeScript 6.0 (ADR 0004).
 ## Aturan kode (wajib)
 
 - **TypeScript strict**, tanpa `any`. Semua input eksternal divalidasi **Zod**.
-- **Setiap query konten wajib `siteId`**, lewat helper di `packages/db`. Tidak boleh ada query tanpa filter `site_id`.
+- **Setiap query konten wajib `siteId`**, lewat `forSite(db, siteId)` di `packages/db`. Query lintas tenant hanya di `packages/db/src/platform.ts`. Alur perubahan skema: `packages/db/README.md`.
 - **Pisahkan mesin dan tampilan**: logika di `packages/`, desain di `themes/`. Tema tidak boleh membawa library berat secara global.
 - **Zero-JS by default**. Islands hanya untuk interaksi, memakai **Svelte** (ADR 0001) dengan `client:visible`/`client:idle`.
 - i18n (`id`, `en`) dan dark/light adalah fondasi, bukan tambahan belakangan.
