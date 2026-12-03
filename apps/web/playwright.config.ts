@@ -40,10 +40,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, launchOptions },
     },
   ],
-  // Build produksi lalu jalankan di workerd (runtime yang sama dengan Cloudflare).
+  // D1 lokal (migrasi + seed dua situs demo), build produksi, lalu jalankan di workerd.
   // --ignore-lock: tetap di foreground (Astro 7 otomatis ke background bila mendeteksi agen AI).
   webServer: {
-    command: `pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
+    command: `pnpm db:local && pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
     url: `http://localhost:${String(PORT)}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000,

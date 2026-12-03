@@ -12,9 +12,12 @@
     "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "deploy": "wrangler deploy",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file ../../packages/db/seed/local.sql"
   },
   "dependencies": {
+    "@allweb/core": "workspace:*",
+    "@allweb/db": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",
     "astro": "^7.4.14",

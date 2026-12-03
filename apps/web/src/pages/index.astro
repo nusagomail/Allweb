@@ -1,22 +1,23 @@
 ---
 import HelloIsland from '../components/HelloIsland.svelte';
 
-// Kerangka Fase 0. Tenant resolver (hostname → situs) dibuat di Fase 1.
+// Situs ditentukan oleh tenant resolver (src/middleware.ts) dari hostname request.
+const { site } = Astro.locals;
 const hostname = Astro.url.hostname;
 ---
 
-<html lang="id">
+<html lang={site.defaultLocale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <!-- Ikon sementara; ikon per situs menyusul di Fase 1. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Allweb: web</title>
+    <title>{site.name}</title>
   </head>
   <body>
     <main>
-      <h1>Halo dari apps/web</h1>
+      <h1 data-testid="site-name">{site.name}</h1>
       <p>
         Domain yang diminta: <strong data-testid="hostname">{hostname}</strong>
       </p>
