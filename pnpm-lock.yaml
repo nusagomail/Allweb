@@ -52,6 +52,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@allweb/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@astrojs/cloudflare':
         specifier: ^14.4.10
         version: 14.4.10(@types/node@22.20.7)(astro@7.4.14(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(tsx@4.23.15)(workerd@1.20261129.1)(wrangler@4.170.0(@cloudflare/workers-types@5.20261201.1)(@types/node@22.20.7)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))))(yaml@2.9.1)
@@ -117,6 +120,28 @@ importers:
       wrangler:
         specifier: ^4.170.0
         version: 4.170.0(@cloudflare/workers-types@5.20261201.1)(@types/node@22.20.7)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
+
+  packages/auth:
+    dependencies:
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261201.1
+        version: 5.20261201.1
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/blocks: {}
 
@@ -2688,6 +2713,9 @@ packages:
 
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
+
+  jose@6.2.19:
+    resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
 
   json-schema-traverse@0.4.1:
     resolution: {integrity: sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==}
@@ -6016,6 +6044,8 @@ snapshots:
       '@types/estree': 1.0.11
 
   isexe@2.0.0: {}
+
+  jose@6.2.19: {}
 
   json-schema-traverse@0.4.1: {}
 

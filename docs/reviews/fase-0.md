@@ -16,7 +16,7 @@
 
 ## Catatan & risiko terbuka
 
-1. **Admin belum online.** Perlu Cloudflare Access (login email) sebelum `allweb-admin` boleh di-deploy.
+1. **Admin production belum online.** Butuh aplikasi Access production + persetujuan rilis. Admin staging sudah online dan terkunci.
 2. **Cek manual pemilik di staging.** Ini syarat tugas 9 (WORKPLAN) dan belum dilakukan.
 3. **Status langganan Workers Paid belum terverifikasi.** Token Claude tidak punya akses billing; pemilik bisa cek di dashboard Cloudflare → Billing.
 4. Halaman saat ini masih kerangka "Halo". Tenant resolver, tema, dan i18n masuk Fase 1.

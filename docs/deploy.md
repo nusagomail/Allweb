@@ -4,14 +4,23 @@ Setiap app adalah Worker terpisah yang terhubung ke repo `nusagomail/Allweb` lew
 
 Alur (ADR 0005): **PR → preview** (resource staging) · **merge ke `main` → staging otomatis** · **branch `production` → production** (hanya dengan persetujuan pemilik).
 
-| Worker (dashboard)            | Branch       | Env build                | Root directory | Build command    | Deploy command                                                        |
-| ----------------------------- | ------------ | ------------------------ | -------------- | ---------------- | --------------------------------------------------------------------- |
-| `allweb` (production)         | `production` | (tidak ada)              | `apps/web`     | `pnpm run build` | `npx wrangler deploy`                                                 |
-| `allweb` (preview per PR)     | branch lain  | (tidak ada)              | `apps/web`     | `pnpm run build` | `npx wrangler preview`                                                |
-| `allweb-staging`              | `main`       | `CLOUDFLARE_ENV=staging` | `apps/web`     | `pnpm run build` | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
-| `allweb-admin` (belum dibuat) | –            | –                        | `apps/admin`   | `pnpm run build` | `npx wrangler deploy`                                                 |
+| Worker (dashboard)          | Branch       | Env build                | Root directory | Build command    | Deploy command                                                        |
+| --------------------------- | ------------ | ------------------------ | -------------- | ---------------- | --------------------------------------------------------------------- |
+| `allweb` (production)       | `production` | (tidak ada)              | `apps/web`     | `pnpm run build` | `npx wrangler deploy`                                                 |
+| `allweb` (preview per PR)   | branch lain  | (tidak ada)              | `apps/web`     | `pnpm run build` | `npx wrangler preview`                                                |
+| `allweb-staging`            | `main`       | `CLOUDFLARE_ENV=staging` | `apps/web`     | `pnpm run build` | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
+| `allweb-admin-staging`      | `main`       | `CLOUDFLARE_ENV=staging` | `apps/admin`   | `pnpm run build` | `npx wrangler deploy`                                                 |
+| `allweb-admin` (production) | belum dibuat | –                        | `apps/admin`   | –                | –                                                                     |
 
-URL: production `https://allweb.nusagomail.workers.dev`, staging `https://allweb-staging.nusagomail.workers.dev`.
+URL: production `https://allweb.nusagomail.workers.dev`, staging `https://allweb-staging.nusagomail.workers.dev`, admin staging `https://allweb-admin-staging.nusagomail.workers.dev` (wajib login).
+
+## Keamanan admin (BLUEPRINT §11)
+
+1. **Cloudflare Access** di edge: aplikasi Access `allweb-admin-staging - Cloudflare Workers` (tim `throbbing-glitter-55a4.cloudflareaccess.com`) melindungi Worker `allweb-admin-staging`. Kebijakan: hanya **anggota akun Cloudflare** ini (login dengan akun Cloudflare). Tambah pengguna lain = undang ke akun Cloudflare, atau tambahkan kebijakan email di Zero Trust → Access → Applications.
+2. **Middleware** `apps/admin/src/middleware.ts` memverifikasi JWT `Cf-Access-Jwt-Assertion` (issuer tim + AUD aplikasi) memakai `@allweb/auth`. Gagal tertutup: tanpa `ACCESS_AUD` valid semua request 403.
+3. URL preview per versi dimatikan (`preview_urls: false`), dan preview build admin tidak dipakai.
+
+Admin production: buat aplikasi Access production dulu, isi `ACCESS_AUD` di konfigurasi production, baru hubungkan Worker `allweb-admin` ke branch `production` (butuh persetujuan pemilik).
 
 Pemeriksaan kode (format, typecheck, lint, tes, build, E2E) berjalan di GitHub Actions: `.github/workflows/ci.yml`.
 
