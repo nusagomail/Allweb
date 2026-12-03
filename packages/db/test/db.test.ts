@@ -1,0 +1,181 @@
+import { eq } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  createSite,
+  domains,
+  findSiteByHostname,
+  forSite,
+  listSites,
+  newId,
+  toSiteId,
+  type ScopedInsert,
+  type ScopedUpdate,
+  type Db,
+  type Site,
+} from '../src/index';
+import { createTestDb } from './helpers';
+
+let db: Db;
+let d1: D1Database;
+let dispose: () => Promise<void>;
+
+beforeEach(async () => {
+  ({ db, d1, dispose } = await createTestDb());
+});
+afterEach(async () => {
+  await dispose();
+});
+
+async function twoSites(): Promise<[Site, Site]> {
+  const a = await createSite(db, { slug: 'kopi-nusa', name: 'Kopi Nusa' });
+  const b = await createSite(db, { slug: 'bengkel-jaya', name: 'Bengkel Jaya', themeSlug: 'bold' });
+  return [a, b];
+}
+
+describe('migrasi', () => {
+  it('membuat tabel sites dan domains', async () => {
+    const res = await d1
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all<{ name: string }>();
+    const names = res.results.map((r) => r.name);
+    expect(names).toEqual(expect.arrayContaining(['sites', 'domains']));
+  });
+});
+
+describe('platform: sites', () => {
+  it('membuat situs dengan default yang benar', async () => {
+    const site = await createSite(db, { slug: 'kopi-nusa', name: 'Kopi Nusa' });
+    expect(site).toMatchObject({
+      slug: 'kopi-nusa',
+      themeSlug: '_base',
+      defaultLocale: 'id',
+      enabledLocales: ['id', 'en'],
+      status: 'draft',
+      settings: {},
+      modules: {},
+    });
+    expect(site.createdAt).toBeInstanceOf(Date);
+    expect(() => toSiteId(site.id)).not.toThrow();
+  });
+
+  it('menolak input tidak valid (Zod)', async () => {
+    await expect(createSite(db, { slug: 'Bukan Slug!', name: 'X' })).rejects.toThrow();
+    await expect(
+      createSite(db, { slug: 'abc', name: 'X', defaultLocale: 'en', enabledLocales: ['id'] }),
+    ).rejects.toThrow();
+  });
+
+  it('slug unik', async () => {
+    await createSite(db, { slug: 'kopi-nusa', name: 'A' });
+    await expect(createSite(db, { slug: 'kopi-nusa', name: 'B' })).rejects.toThrow();
+  });
+
+  it('listSites mengembalikan semua situs', async () => {
+    await twoSites();
+    expect((await listSites(db)).map((s) => s.slug)).toEqual(['bengkel-jaya', 'kopi-nusa']);
+  });
+});
+
+describe('platform: findSiteByHostname', () => {
+  it('menemukan situs dari hostname (tidak peka huruf besar/kecil)', async () => {
+    const [a, b] = await twoSites();
+    await forSite(db, a.id).insert(domains, {
+      id: newId(),
+      hostname: 'kopinusa.id',
+      isPrimary: true,
+    });
+    await forSite(db, b.id).insert(domains, { id: newId(), hostname: 'bengkeljaya.com' });
+
+    expect((await findSiteByHostname(db, 'kopinusa.id'))?.id).toBe(a.id);
+    expect((await findSiteByHostname(db, 'KopiNusa.ID'))?.id).toBe(a.id);
+    expect((await findSiteByHostname(db, 'bengkeljaya.com'))?.id).toBe(b.id);
+  });
+
+  it('null untuk hostname tak dikenal atau tidak valid', async () => {
+    expect(await findSiteByHostname(db, 'tidak-ada.com')).toBeNull();
+    expect(await findSiteByHostname(db, "x' OR 1=1 --")).toBeNull();
+  });
+});
+
+describe('constraint domains', () => {
+  it('hostname unik lintas situs', async () => {
+    const [a, b] = await twoSites();
+    await forSite(db, a.id).insert(domains, { id: newId(), hostname: 'sama.com' });
+    await expect(
+      forSite(db, b.id).insert(domains, { id: newId(), hostname: 'sama.com' }),
+    ).rejects.toThrow();
+  });
+
+  it('maksimal satu domain utama per situs', async () => {
+    const [a] = await twoSites();
+    const scope = forSite(db, a.id);
+    await scope.insert(domains, { id: newId(), hostname: 'a.com', isPrimary: true });
+    await expect(
+      scope.insert(domains, { id: newId(), hostname: 'b.com', isPrimary: true }),
+    ).rejects.toThrow();
+  });
+
+  it('hostname wajib lowercase di level database', async () => {
+    const [a] = await twoSites();
+    await expect(
+      forSite(db, a.id).insert(domains, { id: newId(), hostname: 'BESAR.com' }),
+    ).rejects.toThrow();
+  });
+});
+
+describe('forSite: isolasi antar-situs', () => {
+  it('hanya melihat, mengubah, dan menghapus data situsnya sendiri', async () => {
+    const [a, b] = await twoSites();
+    const scopeA = forSite(db, a.id);
+    const scopeB = forSite(db, b.id);
+    const [domA] = await scopeA.insert(domains, { id: newId(), hostname: 'a.com' });
+    await scopeB.insert(domains, { id: newId(), hostname: 'b.com' });
+    if (!domA) throw new Error('insert gagal');
+
+    expect((await scopeA.findMany(domains)).map((d) => d.hostname)).toEqual(['a.com']);
+    expect(await scopeB.findFirst(domains, eq(domains.id, domA.id))).toBeNull();
+
+    // Situs B tidak bisa mengubah/menghapus domain milik A walau tahu id-nya.
+    expect(
+      await scopeB.update(domains, { hostname: 'dibajak.com' }, eq(domains.id, domA.id)),
+    ).toEqual([]);
+    expect(await scopeB.delete(domains, eq(domains.id, domA.id))).toEqual([]);
+    expect((await scopeA.findFirst(domains, eq(domains.id, domA.id)))?.hostname).toBe('a.com');
+  });
+
+  it('insert selalu memakai siteId scope, walau input mencoba menimpanya', async () => {
+    const [a, b] = await twoSites();
+    const sneaky = { id: newId(), hostname: 'x.com', siteId: b.id } as unknown as ScopedInsert<
+      typeof domains
+    >;
+    const [row] = await forSite(db, a.id).insert(domains, sneaky);
+    expect(row?.siteId).toBe(a.id);
+  });
+
+  it('update tidak bisa memindahkan data ke situs lain', async () => {
+    const [a, b] = await twoSites();
+    const scopeA = forSite(db, a.id);
+    const [dom] = await scopeA.insert(domains, { id: newId(), hostname: 'pindah.com' });
+    if (!dom) throw new Error('insert gagal');
+    const sneaky = { siteId: b.id, hostname: 'pindah2.com' } as unknown as ScopedUpdate<
+      typeof domains
+    >;
+    const [updated] = await scopeA.update(domains, sneaky, eq(domains.id, dom.id));
+    expect(updated).toMatchObject({ siteId: a.id, hostname: 'pindah2.com' });
+  });
+
+  it('menolak siteId kosong', () => {
+    expect(() => forSite(db, '' as ReturnType<typeof toSiteId>)).toThrow();
+  });
+
+  it('domain ikut terhapus saat situs dihapus (cascade)', async () => {
+    const [a] = await twoSites();
+    await forSite(db, a.id).insert(domains, { id: newId(), hostname: 'hapus.com' });
+    await d1.prepare('PRAGMA foreign_keys = ON').run();
+    await d1.prepare('DELETE FROM sites WHERE id = ?').bind(a.id).run();
+    expect(await findSiteByHostname(db, 'hapus.com')).toBeNull();
+    const left = await d1.prepare('SELECT count(*) AS n FROM domains').first<{ n: number }>();
+    expect(left?.n).toBe(0);
+  });
+});

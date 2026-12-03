@@ -7,7 +7,7 @@
 - [x] 3. CLAUDE.md: konvensi ringkas (merujuk BLUEPRINT, WORKPLAN, ADR)
 - [x] 4. Kerangka apps/web & apps/admin: Astro 7 SSR + Svelte 5 + @astrojs/cloudflare 14, halaman hello + island; dev & preview (workerd) jalan; ukuran Worker ±141 KiB gzip
 - [x] 5. Resource Cloudflare: D1, R2, KV untuk staging & production (lokasi APAC), binding `DB`/`MEDIA`/`CACHE` + `APP_ENV` di wrangler.jsonc kedua app; Workers Builds `allweb` diarahkan ke `apps/web`
-- [ ] 6. packages/db
+- [x] 6. packages/db: Drizzle + D1, migrasi `0000_init` (sites, domains) diterapkan ke staging & production, helper `forSite()` yang mewajibkan siteId, 15 tes (D1 lokal via Miniflare) termasuk isolasi antar-situs
 - [ ] 7. Testing
 - [ ] 8. CI/CD
 - [ ] 9. Review fase

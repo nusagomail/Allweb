@@ -11,8 +11,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint",
-    "build": "pnpm -r --if-present build"
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

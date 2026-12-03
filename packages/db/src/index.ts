@@ -1,3 +1,13 @@
-// Skema Drizzle, migrasi, dan helper query (selalu di-scope dengan siteId).
-// Diisi mulai Fase 0/1 (lihat BLUEPRINT.md §4).
-export {};
+// Paket database: skema Drizzle, migrasi, dan helper query yang selalu di-scope siteId.
+export { createDb, type Db } from './client';
+export { newId, siteIdSchema, toSiteId, type SiteId } from './ids';
+export { createSite, findSiteByHostname, getSiteById, listSites } from './platform';
+export {
+  forSite,
+  type ScopedInsert,
+  type ScopedUpdate,
+  type SiteScope,
+  type SiteScopedTable,
+} from './scoped';
+export * from './schema';
+export * from './validation';
