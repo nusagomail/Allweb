@@ -56,6 +56,23 @@ describe('seed demo', () => {
     await staging.dispose();
   });
 
+  it('seed situs ulang menggabung settings, tidak menimpa pengaturan lain', async () => {
+    const A = '00000000-0000-4000-8000-00000000000a';
+    await run('local.sql');
+    await d1
+      .prepare(`UPDATE sites SET settings = json_set(settings, '$.contact', json(?)) WHERE id = ?`)
+      .bind('{"notifyEmail":"pemilik@example.com"}', A)
+      .run();
+    await run('local.sql');
+    const row = await d1
+      .prepare('SELECT settings FROM sites WHERE id = ?')
+      .bind(A)
+      .first<{ settings: string }>();
+    const settings = JSON.parse(row?.settings ?? '{}') as Record<string, unknown>;
+    expect(settings['contact']).toEqual({ notifyEmail: 'pemilik@example.com' });
+    expect(settings['seo']).toMatchObject({ organization: { legalName: 'PT Contoh Demo' } });
+  });
+
   it('blok semua halaman demo lolos validasi', async () => {
     await run('local.sql');
     await run('content-local.sql');

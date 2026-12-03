@@ -54,6 +54,24 @@ export function breadcrumbJsonLd(items: readonly { name: string; url: string }[]
   };
 }
 
+export interface ArticleAuthor {
+  name: string;
+  description?: string | null | undefined;
+  image?: string | undefined;
+  /** Profil penulis di tempat lain (situs pribadi, LinkedIn, dll.). */
+  sameAs?: readonly string[] | undefined;
+}
+
+function personJsonLd(a: ArticleAuthor): JsonLd {
+  return {
+    '@type': 'Person',
+    name: a.name,
+    ...(a.description ? { description: a.description } : {}),
+    ...(a.image ? { image: a.image } : {}),
+    ...(a.sameAs?.length ? { url: a.sameAs[0], sameAs: a.sameAs } : {}),
+  };
+}
+
 export function articleJsonLd(input: {
   headline: string;
   description: string;
@@ -61,7 +79,8 @@ export function articleJsonLd(input: {
   image?: string | undefined;
   datePublished: Date;
   dateModified?: Date | undefined;
-  authorName?: string | undefined;
+  /** Penulis (E-E-A-T). Tanpa penulis → organisasi situs sebagai penulis. */
+  author?: ArticleAuthor | undefined;
   /** URL beranda situs; publisher merujuk ke Organization situs. */
   siteUrl: string;
   siteName: string;
@@ -78,8 +97,8 @@ export function articleJsonLd(input: {
     ...(input.image ? { image: [input.image] } : {}),
     datePublished: input.datePublished.toISOString(),
     dateModified: (input.dateModified ?? input.datePublished).toISOString(),
-    author: input.authorName
-      ? { '@type': 'Person', name: input.authorName }
+    author: input.author
+      ? personJsonLd(input.author)
       : { '@type': 'Organization', name: input.siteName, url: input.siteUrl },
     publisher: {
       '@type': 'Organization',

@@ -5,15 +5,17 @@
 -- Idempoten: aman dijalankan berulang (UPSERT, bukan REPLACE, agar konten tidak ikut terhapus
 -- oleh ON DELETE CASCADE). Konten demo: content-local.sql (dihasilkan seed/content.ts).
 -- Demo A: modul blog aktif. Demo B: tanpa blog (uji feature flag).
-INSERT INTO sites (id, slug, name, theme_slug, default_locale, enabled_locales, status, modules)
+-- settings digabung (json_patch), bukan ditimpa: pengaturan lain (mis. email kontak) tetap utuh.
+INSERT INTO sites (id, slug, name, theme_slug, default_locale, enabled_locales, status, modules, settings)
 VALUES
-  ('00000000-0000-4000-8000-00000000000a', 'demo-a', 'Situs Demo A', '_base', 'id', '["id","en"]', 'active', '{"blog":true}'),
-  ('00000000-0000-4000-8000-00000000000b', 'demo-b', 'Situs Demo B', '_base', 'en', '["en","id"]', 'active', '{}'),
-  ('00000000-0000-4000-8000-00000000000c', 'demo-draft', 'Situs Draft', '_base', 'id', '["id"]', 'draft', '{}')
+  ('00000000-0000-4000-8000-00000000000a', 'demo-a', 'Situs Demo A', '_base', 'id', '["id","en"]', 'active', '{"blog":true}', '{"seo":{"description":{"id":"Situs contoh platform Allweb: tips membuat website dan kabar terbaru.","en":"Demo site of the Allweb platform: website tips and news."},"organization":{"legalName":"PT Contoh Demo","address":"Jl. Contoh No. 1, Jakarta","telephone":"+62 21 0000 0000","email":"halo@example.com"}}}'),
+  ('00000000-0000-4000-8000-00000000000b', 'demo-b', 'Situs Demo B', '_base', 'en', '["en","id"]', 'active', '{}', '{}'),
+  ('00000000-0000-4000-8000-00000000000c', 'demo-draft', 'Situs Draft', '_base', 'id', '["id"]', 'draft', '{}', '{}')
 ON CONFLICT (id) DO UPDATE SET
   slug = excluded.slug, name = excluded.name, theme_slug = excluded.theme_slug,
   default_locale = excluded.default_locale, enabled_locales = excluded.enabled_locales,
-  status = excluded.status, modules = excluded.modules;
+  status = excluded.status, modules = excluded.modules,
+  settings = json_patch(sites.settings, excluded.settings);
 
 INSERT OR IGNORE INTO domains (id, site_id, hostname, is_primary)
 VALUES

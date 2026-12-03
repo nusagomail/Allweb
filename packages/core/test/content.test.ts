@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   findRedirect,
   getPage,
+  listPagesForLlms,
   listPagesForSitemap,
   loadMedia,
   mediaKeyForSite,
@@ -114,6 +115,16 @@ describe('sitemap halaman', () => {
     expect(list[0]?.locales.sort()).toEqual(['en', 'id']);
     expect(list[0]?.updatedAt).toBeInstanceOf(Date);
     expect((await listPagesForSitemap(b, NOW)).map((p) => p.slug)).toEqual(['home']);
+  });
+});
+
+describe('llms.txt halaman', () => {
+  it('per bahasa, beranda dulu, dengan deskripsi SEO', async () => {
+    const id = await listPagesForLlms(a, 'id', NOW);
+    expect(id.map((p) => p.slug)).toEqual(['home', 'tentang']);
+    expect(id[0]?.title).toBeTruthy();
+    expect(await listPagesForLlms(a, 'en', NOW)).toHaveLength(2);
+    expect((await listPagesForLlms(b, 'id', NOW)).map((p) => p.slug)).toEqual(['home']);
   });
 });
 

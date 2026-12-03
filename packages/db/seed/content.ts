@@ -239,7 +239,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         name: 'Sari Wulandari',
         bio: JSON.stringify({ id: 'Penulis dan desainer web.', en: 'Writer and web designer.' }),
         avatar_media_id: DEMO_MEDIA_IDS.person,
-        links: '[]',
+        links: JSON.stringify([{ label: 'Portofolio', url: 'https://example.com/sari' }]),
       },
     ]),
     insert('categories', [
@@ -276,6 +276,8 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
     slug: string;
     status: 'draft' | 'published';
     at: number | null;
+    /** Waktu perubahan terakhir; default = waktu terbit (stabil untuk tes). */
+    updated?: number;
     cover?: string;
     tr: Partial<Record<Locale, { title: string; excerpt: string; content: Json; faq?: Json[] }>>;
     cats: string[];
@@ -286,6 +288,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
       slug: 'memulai-situs-pertama',
       status: 'published',
       at: BASE_TIME + 40 * DAY,
+      updated: BASE_TIME + 43 * DAY,
       cover: DEMO_MEDIA_IDS.photo1,
       cats: ['tips'],
       tags: ['pemula', 'desain'],
@@ -385,6 +388,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         cover_media_id: post.cover ?? null,
         status: post.status,
         published_at: post.at,
+        updated_at: post.updated ?? post.at ?? BASE_TIME,
       })),
     ),
     insert(
@@ -399,6 +403,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
             excerpt: tr.excerpt,
             content: JSON.stringify(tr.content),
             faq: JSON.stringify(tr.faq ?? []),
+            updated_at: post.updated ?? post.at ?? BASE_TIME,
           }),
         ),
       ),

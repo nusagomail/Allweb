@@ -179,11 +179,17 @@ describe('JSON-LD', () => {
       siteUrl: 'https://contoh.id/',
       siteName: 'A',
       inLanguage: 'id',
-      authorName: 'Sari',
+      author: { name: 'Sari', description: 'Penulis', sameAs: ['https://example.com/sari'] },
     });
     expect(art).toMatchObject({
       '@type': 'BlogPosting',
-      author: { '@type': 'Person', name: 'Sari' },
+      author: {
+        '@type': 'Person',
+        name: 'Sari',
+        description: 'Penulis',
+        url: 'https://example.com/sari',
+        sameAs: ['https://example.com/sari'],
+      },
       dateModified: '2026-01-01T00:00:00.000Z',
     });
   });

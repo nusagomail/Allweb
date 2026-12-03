@@ -37,7 +37,16 @@ export interface PostView {
   cover?: ResolvedImage | undefined;
   /** HTML aman dari `richTextToHtml()`. */
   html: string;
-  author?: { name: string; bio: string | null; avatar?: ResolvedImage | undefined } | undefined;
+  /** Diisi bila artikel diubah ≥ 1 hari setelah terbit (sinyal kesegaran untuk pembaca & AI). */
+  updatedAt?: Date | undefined;
+  author?:
+    | {
+        name: string;
+        bio: string | null;
+        avatar?: ResolvedImage | undefined;
+        links: { label: string; url: string }[];
+      }
+    | undefined;
   categories: TermLinkView[];
   tags: TermLinkView[];
   /** Blok `faq` (sudah tervalidasi) bila artikel punya FAQ. */
