@@ -49,7 +49,9 @@ test.describe('Blok inti di tema _base (beranda contoh)', () => {
     await first.locator('summary').click();
     await expect(first).toHaveAttribute('open', '');
 
-    const raw = await page.locator('script[type="application/ld+json"]').textContent();
+    const raw = (await page.locator('script[type="application/ld+json"]').allTextContents()).find(
+      (t) => t.includes('"FAQPage"'),
+    );
     const ld = JSON.parse(raw ?? '{}') as { '@type': string; mainEntity: unknown[] };
     expect(ld['@type']).toBe('FAQPage');
     expect(ld.mainEntity).toHaveLength(2);

@@ -6,7 +6,15 @@ import { forSite, toSiteId, type SiteScope } from '@allweb/db';
 import { createTestDb } from '@allweb/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { getPage, loadMedia, mediaKeyForSite, pagePath, pageSlugFromPath } from '../src';
+import {
+  findRedirect,
+  getPage,
+  listPagesForSitemap,
+  loadMedia,
+  mediaKeyForSite,
+  pagePath,
+  pageSlugFromPath,
+} from '../src';
 
 const seedDir = join(
   dirname(createRequire(import.meta.url).resolve('@allweb/db/testing')),
@@ -77,6 +85,7 @@ describe('media', () => {
       width: 1200,
       height: 675,
       alt: 'Illustration of mountains at dawn',
+      mime: 'image/svg+xml',
     });
     expect(m.size).toBe(1);
     expect((await loadMedia(b, [id], 'en')).size).toBe(0);
@@ -95,5 +104,33 @@ describe('media', () => {
     [A, false],
   ])('mediaKeyForSite(%s) → %s', (key, ok) => {
     expect(mediaKeyForSite(key, A)).toBe(ok ? key : null);
+  });
+});
+
+describe('sitemap halaman', () => {
+  it('hanya halaman terbit, dengan bahasa yang tersedia', async () => {
+    const list = await listPagesForSitemap(a, NOW);
+    expect(list.map((p) => p.slug)).toEqual(['home', 'tentang']);
+    expect(list[0]?.locales.sort()).toEqual(['en', 'id']);
+    expect(list[0]?.updatedAt).toBeInstanceOf(Date);
+    expect((await listPagesForSitemap(b, NOW)).map((p) => p.slug)).toEqual(['home']);
+  });
+});
+
+describe('redirect', () => {
+  it('dari tabel redirects (301/302), hanya milik situs ini', async () => {
+    expect(await findRedirect(a, '/profil-lama')).toEqual({ location: '/tentang', status: 301 });
+    expect(await findRedirect(a, '/promo')).toEqual({ location: '/blog', status: 302 });
+    expect(await findRedirect(b, '/profil-lama')).toBeNull();
+  });
+  it('garis miring di akhir → tanpa garis miring (query tetap), kecuali beranda bahasa', async () => {
+    expect(await findRedirect(a, '/tentang/', '?x=1')).toEqual({
+      location: '/tentang?x=1',
+      status: 301,
+    });
+    expect(await findRedirect(a, '/a//')).toEqual({ location: '/a', status: 301 });
+    expect(await findRedirect(a, '/en/')).toBeNull();
+    expect(await findRedirect(a, '/')).toBeNull();
+    expect(await findRedirect(a, '/tidak-ada')).toBeNull();
   });
 });

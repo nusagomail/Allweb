@@ -1,0 +1,15 @@
+# 0010: SEO, robots.txt & bot AI, gambar OG otomatis, redirect, IndexNow
+
+- **Status:** Diterima (pemilik, 2026-12-03). Menutup BLUEPRINT §16 no. 5 (kebijakan bot AI default).
+- **Konteks:** Fase 1 tugas 8 (BLUEPRINT §8–9): meta per halaman, canonical, hreflang, OG image otomatis, sitemap & robots dinamis, JSON-LD, redirect, IndexNow.
+- **Keputusan:**
+  - **Bot AI default = pilih-pilih** (`sites.settings.seo.aiBots`: `selective` | `allow` | `block`). `selective` melarang robot yang mengambil konten untuk _melatih_ model (GPTBot, ClaudeBot, Google-Extended, CCBot, dll.) dan mengizinkan robot AI yang _mencari & mengutip_ (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot, dll.). Daftar ada di `packages/core/src/seo/robots.ts` dan perlu ditinjau berkala.
+  - **Hanya production yang diindeks** (`APP_ENV=production` dan situs `active`). Staging/preview: `robots.txt` = `Disallow: /` dan semua halaman `noindex, nofollow`. Halaman 404 selalu `noindex`.
+  - **URL kanonik** memakai domain utama situs (`domains.is_primary`, kini ikut di `ResolvedSite.primaryHostname`); domain lain tetap melayani (tidak di-redirect) tetapi canonical menunjuk domain utama.
+  - **hreflang + x-default** hanya untuk bahasa yang benar-benar punya terjemahan; x-default = bahasa default situs bila tersedia.
+  - **Sitemap:** `/sitemap.xml` (indeks) → `/sitemap-<bahasa>.xml` berisi halaman, `/blog`, dan artikel yang tampil di bahasa itu, dengan `xhtml:link` alternatif dan `lastmod`.
+  - **Gambar OG otomatis** bila halaman tidak punya gambar raster (SVG tidak didukung platform sosial): `/og/<bahasa>/site.png`, `/og/<bahasa>/page/<slug>.png`, `/og/<bahasa>/post/<slug>.png`. SVG dari templat sendiri (`@allweb/core/og`) dirasterkan dengan **`@resvg/resvg-wasm`** + font Inter Bold subset Latin (31 KB, lisensi OFL). Tidak memakai `satori` (≈27 MB) supaya ringan. Wasm hanya dimuat oleh route OG. URL membawa `?v=<content_version>` → cache `immutable` + Cache API; hanya konten yang tampil publik yang bisa dibuatkan gambar.
+  - **JSON-LD:** beranda `WebSite` + `Organization`/`LocalBusiness` (dari `settings.seo.organization`), halaman lain `BreadcrumbList`, artikel `BlogPosting` + `BreadcrumbList`, `FAQPage` dari blok.
+  - **Redirect:** dicek hanya saat path tidak ditemukan (tanpa query tambahan untuk halaman normal): tabel `redirects` (301/302, tujuan path internal atau URL http/https), lalu path berakhiran `/` → 301 ke versi tanpa `/` (beranda bahasa `/en/` dikecualikan). Ini menggantikan "garis miring di akhir → 404" dari ADR 0008.
+  - **IndexNow:** kunci per situs = id situs tanpa tanda hubung, dilayani di `/<kunci>.txt`. Fungsi `submitIndexNow` siap dipanggil oleh alur publish di admin (tugas 13–14); belum ada yang memanggilnya karena publish belum ada.
+- **Konsekuensi:** Tambahan bundle Worker ±2,5 MB (wasm) tetapi hanya dievaluasi saat gambar OG diminta. Daftar bot AI harus dirawat. Pengaturan SEO per situs (deskripsi default, bot AI, data organisasi) diisi lewat admin di tugas 15.

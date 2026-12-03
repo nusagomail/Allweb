@@ -10,15 +10,20 @@ test.describe('Halaman dari database', () => {
     await expect(page).toHaveTitle('Tentang kami | Situs Demo A');
     await expect(page.locator('h1')).toHaveText('Tentang kami');
     await expect(page.locator('[data-block="rich_text"] h2')).toHaveText('Nilai kami');
-    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+    const types = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) =>
+        els.map((el) => (JSON.parse(el.textContent) as { '@type': string })['@type']),
+      );
+    expect(types.filter((t) => t === 'FAQPage')).toHaveLength(1);
 
     await page.getByTestId('lang-switcher').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/tentang$/);
     await expect(page.locator('h1')).toHaveText('About us');
   });
 
-  for (const path of ['/rahasia', '/nanti', '/home', '/tentang/', '/tidak-ada']) {
-    test(`${path} → 404 (draf/terjadwal/bukan URL kanonik)`, async ({ page }) => {
+  for (const path of ['/rahasia', '/nanti', '/home', '/tidak-ada']) {
+    test(`${path} → 404 (draf/terjadwal/bukan URL kanonik/tidak ada)`, async ({ page }) => {
       expect((await page.goto(path))?.status()).toBe(404);
       await expect(page.getByTestId('not-found')).toBeVisible();
     });
@@ -51,7 +56,9 @@ test.describe('Blog', () => {
     await expect(page.locator('h1')).toHaveText('Memulai situs pertama');
     await expect(page.getByText('Oleh Sari Wulandari')).toBeVisible();
     await expect(page.locator('.prose h2').first()).toHaveText('Langkah-langkah');
-    const ld = await page.locator('script[type="application/ld+json"]').textContent();
+    const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).find(
+      (t) => t.includes('"FAQPage"'),
+    );
     expect(JSON.parse(ld ?? '{}')).toMatchObject({ '@type': 'FAQPage' });
   });
 

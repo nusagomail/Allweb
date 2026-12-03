@@ -1,16 +1,17 @@
 ---
 import { env } from 'cloudflare:workers';
 
-import { createTranslator } from '@allweb/core';
+import { canonicalOrigin, findRedirect } from '@allweb/core';
+import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../lib/contact-config';
+import { isIndexable } from '../lib/seo';
 import { resolveView } from '../lib/views';
 import { getTheme } from '../themes/registry';
 
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
 // Data disiapkan dulu (lib/views.ts) supaya status HTTP diketahui sebelum render.
-const { site, locale, path } = Astro.locals;
-const t = createTranslator(locale);
+const { site, locale, path, contentVersion } = Astro.locals;
 const view = await resolveView({
   db: env.DB,
   site,
@@ -19,8 +20,21 @@ const view = await resolveView({
   now: new Date(),
   url: Astro.url,
   turnstileSiteKey: turnstileSiteKey(),
+  origin: canonicalOrigin(site, Astro.url),
+  indexable: isIndexable(site),
+  contentVersion,
 });
-if (view.kind === 'notFound') Astro.response.status = 404;
+
+if (view.kind === 'notFound') {
+  // Path lama yang dipindah (tabel redirects) atau garis miring di akhir → redirect.
+  const target = await findRedirect(
+    forSite(createDb(env.DB), site.id),
+    Astro.url.pathname,
+    Astro.url.search,
+  );
+  if (target) return Astro.redirect(target.location, target.status);
+  Astro.response.status = 404;
+}
 
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
 const {
@@ -29,11 +43,10 @@ const {
   post: PostView,
   notFound: NotFoundView,
 } = templates;
-const title = view.kind === 'notFound' ? `${t('notFound.title')} | ${site.name}` : view.title;
 const locales = view.kind === 'page' || view.kind === 'post' ? view.locales : undefined;
 ---
 
-<Layout title={title} theme={config} locales={locales}>
+<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={locales}>
   {view.kind === 'page' && (
     <PageView title={view.heading} blocks={view.blocks} ctx={view.ctx} components={components} />
   )}

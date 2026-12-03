@@ -4,3 +4,4 @@ export * from './tenant';
 export * from './i18n';
 export * from './theme';
 export * from './content';
+export * from './seo';

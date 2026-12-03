@@ -7,18 +7,23 @@ import {
   localizePath,
   themeCss,
   type Locale,
+  type SeoMeta,
   type ThemeConfig,
 } from '@allweb/core';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
 
+import SeoHead from '../components/SeoHead.astro';
+
 interface Props {
-  title: string;
+  /** Meta SEO lengkap (judul, deskripsi, canonical, hreflang, Open Graph). */
+  seo: SeoMeta;
+  jsonLd?: readonly Record<string, unknown>[] | undefined;
   theme: ThemeConfig;
   /** Bahasa yang punya versi halaman ini (default: semua bahasa aktif situs). */
   locales?: readonly Locale[] | undefined;
 }
 
-const { title, theme, locales } = Astro.props;
+const { seo, jsonLd, theme, locales } = Astro.props;
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
 const languages = localeAlternates(path, site).filter(
@@ -32,13 +37,12 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
     <!-- Harus sebelum CSS & paint: pasang data-theme dari cookie (ADR 0002, hash CSP: ADR 0003). -->
     <script is:inline set:html={COLOR_MODE_INIT_SCRIPT} />
     <meta name="color-scheme" content="light dark" />
     <!-- Ikon sementara; ikon per situs menyusul di Fase 1. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>{title}</title>
+    <SeoHead seo={seo} jsonLd={jsonLd} />
     <style is:inline set:html={themeCss(theme)} />
   </head>
   <body>

@@ -10,6 +10,8 @@ export interface ResolvedMedia {
   height?: number | undefined;
   /** Alt bawaan media untuk locale halaman. */
   alt: string;
+  /** Tipe MIME, mis. `image/png` (penting untuk Open Graph: SVG tidak didukung). */
+  mime?: string | undefined;
 }
 
 export interface PostSummary {

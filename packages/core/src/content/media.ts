@@ -49,6 +49,7 @@ export async function loadMedia(
         width: row.width ?? undefined,
         height: row.height ?? undefined,
         alt: row.alt[locale] ?? '',
+        mime: row.mime,
       },
     ]),
   );

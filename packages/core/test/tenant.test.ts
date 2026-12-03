@@ -6,6 +6,7 @@ import {
   decideHost,
   getContentVersion,
   invalidateTenant,
+  canonicalOrigin,
   resolveTenant,
   TENANT_KV_PREFIX,
 } from '../src';
@@ -60,6 +61,18 @@ describe('resolveTenant', () => {
     expect((await resolveTenant('a.test', { ...env, memory }))?.id).toBe(a.id);
     expect((await resolveTenant('alias-a.test', { ...env, memory }))?.id).toBe(a.id);
     expect((await resolveTenant('b.test', { ...env, memory }))?.id).toBe(b.id);
+  });
+
+  it('membawa domain utama; origin kanonik memakai domain utama', async () => {
+    await addSite(env.db, 'situs-a', ['a.test', 'alias-a.test']);
+    const site = await resolveTenant('alias-a.test', { ...env, memory: new Map() });
+    expect(site?.primaryHostname).toBe('a.test');
+    if (!site) return;
+    expect(canonicalOrigin(site, new URL('https://alias-a.test/x'))).toBe('https://a.test');
+    expect(canonicalOrigin(site, new URL('http://a.test:4329/x'))).toBe('http://a.test:4329');
+    expect(canonicalOrigin({ primaryHostname: null }, new URL('https://p.dev/x'))).toBe(
+      'https://p.dev',
+    );
   });
 
   it('hostname tak terdaftar → null', async () => {
