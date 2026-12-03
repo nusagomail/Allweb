@@ -17,8 +17,8 @@ test.describe('Halaman utama', () => {
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
 
-    await expect(page).toHaveTitle(/Allweb/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle('Situs Demo A');
+    await expect(page.getByTestId('site-name')).toHaveText('Situs Demo A');
     await expect(page.getByTestId('hostname')).toHaveText('localhost');
 
     // Island Svelte terhidrasi dan merespons interaksi.

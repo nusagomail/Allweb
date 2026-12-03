@@ -52,3 +52,12 @@ Catatan:
 **Preview per PR** (Workers Previews, deploy command `npx wrangler preview`, root directory `/apps/web`) memakai blok `previews` di `wrangler.jsonc` yang selalu menunjuk resource **staging**, tidak pernah production.
 
 ID resource bukan rahasia (aman ada di repo); akses tetap memerlukan kredensial akun.
+
+## Data situs per environment
+
+Website publik hanya melayani hostname yang terdaftar di tabel `domains` (tenant resolver). Hostname lain → 404.
+
+- **Lokal/E2E:** `pnpm --filter @allweb/web db:local` (migrasi + `packages/db/seed/local.sql`).
+- **Staging:** `packages/db/seed/staging.sql` mendaftarkan `allweb-staging.nusagomail.workers.dev` dan URL preview branch sesi (sudah diterapkan 2026-12-03).
+- **Production:** belum ada situs. Sebelum rilis berikutnya, daftarkan situs & domain production (lewat admin di Fase 1, atau SQL dengan persetujuan pemilik). Tanpa itu `allweb.nusagomail.workers.dev` akan menampilkan 404.
+- Setelah mengubah `domains` langsung lewat SQL, cache KV hostname (`tenant:host:<hostname>`) bertahan sampai 5 menit. Hapus key itu untuk efek langsung.

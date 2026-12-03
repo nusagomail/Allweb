@@ -12,7 +12,12 @@
 - [x] 8. CI/CD: GitHub Actions (format, typecheck, lint, tes, build, E2E 3 viewport) di setiap PR; preview per PR (Workers Builds, resource staging); merge ke `main` → Worker `allweb-staging` otomatis (migrasi D1 staging dulu); production hanya dari branch `production` setelah pemilik setuju (ADR 0005)
 - [x] 9. Review fase: laporan `docs/reviews/fase-0.md`; admin staging online di balik Cloudflare Access + verifikasi JWT (`@allweb/auth`); staging web & admin dicek pemilik (2026-12-03) ✅
 
-**Fase 0 selesai.** Berikutnya: Fase 1, tugas 1 (tenant resolver).
+**Fase 0 selesai.**
+
+## Fase 1 — Fondasi
+
+- [x] 1. Tenant resolver (`@allweb/core`): hostname → situs (memori isolate 30 dtk → KV 5 mnt → D1; "tidak ditemukan" di-cache 60 dtk), `www.` → 301, situs tak dikenal/nonaktif → 404 generik, `content_version` per situs di KV. Middleware `apps/web`. 11 tes unit + E2E multi-tenant (2 situs demo di `localhost` & `situs-b.localhost`). Seed: `packages/db/seed/` (lokal & staging)
+- [ ] 2. Skema konten
 
 ## Keputusan pemilik (2026-12-03)
 
