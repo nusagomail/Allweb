@@ -19,9 +19,10 @@ test.describe('i18n: / = bahasa default situs, /<kode>/ = bahasa lain', () => {
   test('Demo B (default en): / Inggris, /id/ Indonesia', async ({ page }) => {
     await page.goto(`${B}/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('h1')).toHaveText('Welcome to Demo B');
     await page.goto(`${B}/id/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.locator('h1')).toHaveText('Situs cepat, rapi, dan mudah dikelola');
+    await expect(page.locator('h1')).toHaveText('Selamat datang di Demo B');
   });
 
   test('prefix bahasa default dialihkan 301 ke URL tanpa prefix', async ({ page }) => {

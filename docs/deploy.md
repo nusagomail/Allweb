@@ -57,7 +57,7 @@ ID resource bukan rahasia (aman ada di repo); akses tetap memerlukan kredensial 
 
 Website publik hanya melayani hostname yang terdaftar di tabel `domains` (tenant resolver). Hostname lain → 404.
 
-- **Lokal/E2E:** `pnpm --filter @allweb/web db:local` (migrasi + `packages/db/seed/local.sql`).
-- **Staging:** `packages/db/seed/staging.sql` mendaftarkan `allweb-staging.nusagomail.workers.dev` dan URL preview branch sesi (sudah diterapkan 2026-12-03).
+- **Lokal/E2E:** `pnpm --filter @allweb/web db:local` (migrasi + `seed/local.sql` + konten `seed/content-local.sql` + gambar demo ke R2 lokal).
+- **Staging:** `packages/db/seed/staging.sql` mendaftarkan `allweb-staging.nusagomail.workers.dev` dan URL preview branch sesi (sudah diterapkan 2026-12-03). Konten demo (halaman, blog, media): `seed/content-staging.sql` + file `seed/media/*.svg` ke bucket `allweb-media-staging` di `<siteId>/demo/<file>`. **Menerapkan ulang `content-staging.sql` menghapus semua konten situs demo staging.**
 - **Production:** belum ada situs. Sebelum rilis berikutnya, daftarkan situs & domain production (lewat admin di Fase 1, atau SQL dengan persetujuan pemilik). Tanpa itu `allweb.nusagomail.workers.dev` akan menampilkan 404.
 - Setelah mengubah `domains` langsung lewat SQL, cache KV hostname (`tenant:host:<hostname>`) bertahan sampai 5 menit. Hapus key itu untuk efek langsung.

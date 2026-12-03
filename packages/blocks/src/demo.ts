@@ -1,14 +1,13 @@
 /**
- * Contoh isi halaman yang memakai SEMUA blok inti, untuk pratinjau tema & tes E2E.
- * Sementara dipakai di beranda sampai halaman dibaca dari database (Fase 1 tugas 6).
- * Gambar contoh berada di `apps/web/public/demo/`.
+ * Contoh isi beranda yang memakai SEMUA blok inti, untuk seed database demo
+ * (packages/db/seed/content.ts) dan tes.
  */
-import type { PostSummary, ResolvedMedia } from './context';
 import type { BlockInput } from './definitions';
 
 type Locale = 'id' | 'en';
 
-const M = {
+/** ID media contoh (baris `media` dibuat oleh seed database, file di packages/db/seed/media). */
+export const DEMO_MEDIA_IDS = {
   hero: '00000000-0000-4000-8000-000000000001',
   photo1: '00000000-0000-4000-8000-000000000002',
   photo2: '00000000-0000-4000-8000-000000000003',
@@ -16,87 +15,7 @@ const M = {
   person: '00000000-0000-4000-8000-000000000005',
   logo: '00000000-0000-4000-8000-000000000006',
 } as const;
-
-export function demoMedia(locale: Locale): Map<string, ResolvedMedia> {
-  const alt = (id: string, en: string) => (locale === 'id' ? id : en);
-  return new Map<string, ResolvedMedia>([
-    [
-      M.hero,
-      {
-        url: '/demo/hero.svg',
-        width: 1200,
-        height: 675,
-        alt: alt('Ilustrasi pegunungan saat fajar', 'Illustration of mountains at dawn'),
-      },
-    ],
-    [
-      M.photo1,
-      {
-        url: '/demo/foto-1.svg',
-        width: 800,
-        height: 600,
-        alt: alt('Bentuk abstrak biru', 'Abstract blue shapes'),
-      },
-    ],
-    [
-      M.photo2,
-      {
-        url: '/demo/foto-2.svg',
-        width: 800,
-        height: 600,
-        alt: alt('Bentuk abstrak hijau', 'Abstract green shapes'),
-      },
-    ],
-    [
-      M.photo3,
-      {
-        url: '/demo/foto-3.svg',
-        width: 800,
-        height: 600,
-        alt: alt('Bentuk abstrak jingga', 'Abstract orange shapes'),
-      },
-    ],
-    [M.person, { url: '/demo/orang.svg', width: 96, height: 96, alt: '' }],
-    [
-      M.logo,
-      { url: '/demo/logo.svg', width: 160, height: 48, alt: alt('Logo mitra', 'Partner logo') },
-    ],
-  ]);
-}
-
-export function demoPosts(locale: Locale): Map<string, PostSummary[]> {
-  const posts: PostSummary[] =
-    locale === 'id'
-      ? [
-          {
-            title: 'Memulai situs pertama',
-            href: '#',
-            excerpt: 'Langkah singkat menyiapkan situs baru.',
-            publishedAt: '2026-11-20',
-          },
-          {
-            title: 'Tips menulis artikel',
-            href: '#',
-            excerpt: 'Struktur artikel yang mudah dibaca.',
-            publishedAt: '2026-11-28',
-          },
-        ]
-      : [
-          {
-            title: 'Starting your first site',
-            href: '#',
-            excerpt: 'Quick steps to set up a new site.',
-            publishedAt: '2026-11-20',
-          },
-          {
-            title: 'Writing tips',
-            href: '#',
-            excerpt: 'An article structure that is easy to read.',
-            publishedAt: '2026-11-28',
-          },
-        ];
-  return new Map([['posts', posts]]);
-}
+const M = DEMO_MEDIA_IDS;
 
 const text = (t: string, marks?: { type: 'bold' | 'italic' }[]) => ({
   type: 'text' as const,

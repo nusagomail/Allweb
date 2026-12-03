@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+import { forSite, toSiteId, type SiteScope } from '@allweb/db';
+import { createTestDb } from '@allweb/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { getPage, loadMedia, mediaKeyForSite, pagePath, pageSlugFromPath } from '../src';
+
+const seedDir = join(
+  dirname(createRequire(import.meta.url).resolve('@allweb/db/testing')),
+  '..',
+  'seed',
+);
+const A = '00000000-0000-4000-8000-00000000000a';
+const NOW = new Date(Date.UTC(2026, 11, 3));
+
+let a: SiteScope;
+let b: SiteScope;
+let dispose: () => Promise<void>;
+beforeAll(async () => {
+  const t = await createTestDb();
+  dispose = t.dispose;
+  for (const file of ['local.sql', 'content-local.sql']) {
+    const sql = readFileSync(join(seedDir, file), 'utf8');
+    await t.d1.exec(sql.replace(/^--.*$/gm, '').replace(/\n/g, ' '));
+  }
+  a = forSite(t.db, toSiteId(A));
+  b = forSite(t.db, toSiteId('00000000-0000-4000-8000-00000000000b'));
+});
+afterAll(async () => {
+  await dispose();
+});
+
+describe('path halaman', () => {
+  it.each([
+    ['/', 'home'],
+    ['/tentang', 'tentang'],
+    ['/tentang-kami-2', 'tentang-kami-2'],
+    ['/home', null],
+    ['/tentang/', null],
+    ['/Tentang', null],
+    ['/a/b', null],
+    ['/blog/x', null],
+  ])('%s → %s', (path, slug) => {
+    expect(pageSlugFromPath(path)).toBe(slug);
+    if (slug) expect(pagePath(slug)).toBe(path);
+  });
+});
+
+describe('getPage', () => {
+  it('halaman terbit dalam bahasa yang diminta', async () => {
+    const home = await getPage(a, { slug: 'home', locale: 'en', now: NOW });
+    expect(home).toMatchObject({ title: 'Home', slug: 'home' });
+    expect(Array.isArray(home?.blocks)).toBe(true);
+    expect(home?.locales.sort()).toEqual(['en', 'id']);
+  });
+
+  it('draf, terjadwal, tidak ada, dan situs lain → null', async () => {
+    expect(await getPage(a, { slug: 'rahasia', locale: 'id', now: NOW })).toBeNull();
+    expect(await getPage(a, { slug: 'nanti', locale: 'id', now: NOW })).toBeNull();
+    expect(await getPage(a, { slug: 'tidak-ada', locale: 'id', now: NOW })).toBeNull();
+    expect(await getPage(b, { slug: 'tentang', locale: 'id', now: NOW })).toBeNull();
+    expect(
+      await getPage(a, { slug: 'nanti', locale: 'id', now: new Date(Date.UTC(2099, 1, 1)) }),
+    ).not.toBeNull();
+  });
+});
+
+describe('media', () => {
+  it('loadMedia: URL /media/<kunci>, alt per bahasa, hanya milik situs', async () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const m = await loadMedia(a, [id, id, 'tidak-ada'], 'en');
+    expect(m.get(id)).toEqual({
+      url: `/media/${A}/demo/hero.svg`,
+      width: 1200,
+      height: 675,
+      alt: 'Illustration of mountains at dawn',
+    });
+    expect(m.size).toBe(1);
+    expect((await loadMedia(b, [id], 'en')).size).toBe(0);
+    expect((await loadMedia(a, [], 'en')).size).toBe(0);
+  });
+
+  it.each([
+    [`${A}/demo/hero.svg`, true],
+    [`${A}/2026/12/foto-1.webp`, true],
+    ['00000000-0000-4000-8000-00000000000b/demo/hero.svg', false],
+    [`${A}/../b/x.svg`, false],
+    [`${A}//x.svg`, false],
+    [`${A}/./x.svg`, false],
+    [`${A}/x y.svg`, false],
+    [`/${A}/x.svg`, false],
+    [A, false],
+  ])('mediaKeyForSite(%s) → %s', (key, ok) => {
+    expect(mediaKeyForSite(key, A)).toBe(ok ? key : null);
+  });
+});

@@ -46,6 +46,16 @@ if (site) {
 
 5. Catatan rollback: D1 tidak punya "down migration" otomatis. Untuk membatalkan, buat migrasi baru yang membalik perubahan, atau pulihkan dengan D1 Time Travel (`wrangler d1 time-travel restore`).
 
+## Data demo (seed)
+
+- `seed/local.sql`, `seed/staging.sql`: situs & domain (UPSERT, idempoten).
+- `seed/content-local.sql`, `seed/content-staging.sql`: halaman, blog, dan media demo, **dihasilkan** dari
+  `seed/content.ts`. Jangan diedit manual: ubah generator lalu jalankan
+  `UPDATE_SEED=1 pnpm --filter @allweb/db test`. Tes memastikan file sesuai generator dan valid untuk skema.
+  File konten diawali penghapusan semua konten situs demo itu.
+- `seed/media/`: gambar demo (diunggah ke R2 di `<siteId>/demo/<file>`).
+- Tes paket lain bisa memakai D1 uji lewat `@allweb/db/testing` (`createTestDb`).
+
 ## Status migrasi
 
 | Migrasi                              | Staging             | Production                  |

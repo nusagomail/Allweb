@@ -5,7 +5,7 @@
  * `site_id = ?` ke setiap SELECT/UPDATE/DELETE dan mengisi `site_id` pada INSERT.
  * Tabel apa pun yang punya kolom `siteId` bisa dipakai.
  */
-import { and, eq, type SQL } from 'drizzle-orm';
+import { and, count, eq, type SQL } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import type { Db } from './client';
@@ -17,6 +17,12 @@ type Insert<T extends SiteScopedTable> = T['$inferInsert'];
 type Select<T extends SiteScopedTable> = T['$inferSelect'];
 /** Nilai insert tanpa siteId (diisi otomatis). */
 export type ScopedInsert<T extends SiteScopedTable> = Omit<Insert<T>, 'siteId'>;
+/** Opsi daftar: urutan dan paginasi. */
+export interface FindManyOptions {
+  orderBy?: SQL | SQL[];
+  limit?: number;
+  offset?: number;
+}
 /** Nilai update: siteId tidak boleh diubah. */
 export type ScopedUpdate<T extends SiteScopedTable> = Partial<Omit<Insert<T>, 'siteId'>>;
 
@@ -31,11 +37,29 @@ export function forSite(db: Db, siteId: SiteId) {
   return {
     siteId,
 
-    async findMany<T extends SiteScopedTable>(table: T, where?: SQL): Promise<Select<T>[]> {
-      return await db
+    async findMany<T extends SiteScopedTable>(
+      table: T,
+      where?: SQL,
+      options: FindManyOptions = {},
+    ): Promise<Select<T>[]> {
+      const orderBy = options.orderBy === undefined ? [] : [options.orderBy].flat();
+      let query = db
         .select()
         .from(table as SQLiteTable)
+        .where(scope(table, where))
+        .orderBy(...orderBy)
+        .$dynamic();
+      if (options.limit !== undefined) query = query.limit(options.limit);
+      if (options.offset !== undefined) query = query.offset(options.offset);
+      return await query;
+    },
+
+    async count(table: SiteScopedTable, where?: SQL): Promise<number> {
+      const [row] = await db
+        .select({ n: count() })
+        .from(table as SQLiteTable)
         .where(scope(table, where));
+      return row?.n ?? 0;
     },
 
     async findFirst<T extends SiteScopedTable>(table: T, where?: SQL): Promise<Select<T> | null> {

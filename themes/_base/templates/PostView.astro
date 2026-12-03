@@ -1,0 +1,173 @@
+---
+import { createTranslator, type PostView } from '@allweb/core';
+
+import type { BlockComponents } from '../blocks';
+import BlockList from '../components/BlockList.astro';
+
+interface Props {
+  post: PostView;
+  components: BlockComponents;
+}
+const { post, components } = Astro.props;
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<article class="post">
+  <header class="post-header">
+    {post.categories.length > 0 && (
+      <p class="eyebrow">
+        {post.categories.map((c) => (
+          <a href={c.href}>{c.name}</a>
+        ))}
+      </p>
+    )}
+    <h1>{post.title}</h1>
+    {post.excerpt && <p class="excerpt">{post.excerpt}</p>}
+    <p class="meta">
+      {post.author && <span>{t('blog.by', { name: post.author.name })}</span>}
+      <time datetime={post.publishedAt.toISOString()}>{dateFormat.format(post.publishedAt)}</time>
+    </p>
+  </header>
+  {post.cover && (
+    <img
+      class="cover"
+      src={post.cover.src}
+      alt={post.cover.alt}
+      width={post.cover.width}
+      height={post.cover.height}
+      fetchpriority="high"
+      decoding="async"
+    />
+  )}
+  <div class="prose" set:html={post.html} />
+  {post.faq.length > 0 && (
+    <section class="post-faq" aria-labelledby="post-faq-title">
+      <h2 id="post-faq-title">{t('blog.faq')}</h2>
+      <BlockList
+        blocks={post.faq}
+        ctx={{ media: new Map(), posts: new Map() }}
+        components={components}
+      />
+    </section>
+  )}
+  <footer class="post-footer">
+    {post.tags.length > 0 && (
+      <p class="tags">
+        <span>{t('blog.tags')}:</span>
+        {post.tags.map((tag) => (
+          <a href={tag.href}>#{tag.name}</a>
+        ))}
+      </p>
+    )}
+    {post.author && (
+      <aside class="author" aria-label={t('blog.aboutAuthor')}>
+        {post.author.avatar && (
+          <img
+            src={post.author.avatar.src}
+            alt=""
+            width="64"
+            height="64"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        <div>
+          <strong>{post.author.name}</strong>
+          {post.author.bio && <p>{post.author.bio}</p>}
+        </div>
+      </aside>
+    )}
+    <p>
+      <a href={post.blogHref}>← {t('blog.title')}</a>
+    </p>
+  </footer>
+</article>
+
+<style>
+  .post {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .eyebrow {
+    display: flex;
+    gap: 0.75rem;
+    margin: 1rem 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  h1 {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    margin: 0 0 0.75rem;
+    text-wrap: balance;
+  }
+  .excerpt {
+    font-size: 1.125rem;
+    color: var(--color-muted);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+  .cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 1.5rem 0;
+    border-radius: var(--radius);
+  }
+  .prose :global(h2) {
+    margin: 2rem 0 0.75rem;
+  }
+  .prose :global(blockquote) {
+    margin: 1.5rem 0;
+    padding-left: 1rem;
+    border-left: 4px solid var(--color-border);
+    color: var(--color-muted);
+  }
+  .prose :global(pre) {
+    overflow-x: auto;
+    padding: 1rem;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+  }
+  .post-faq {
+    margin-top: 2.5rem;
+  }
+  .post-faq h2 {
+    margin-bottom: 0;
+  }
+  .post-footer {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+  .author {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+  }
+  .author img {
+    border-radius: 50%;
+    flex: none;
+  }
+  .author p {
+    margin: 0.25rem 0 0;
+    color: var(--color-muted);
+  }
+</style>
