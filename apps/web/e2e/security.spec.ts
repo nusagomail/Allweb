@@ -14,11 +14,16 @@ const expectSecurityHeaders = (res: APIResponse) => {
   expect(h['strict-transport-security']).toBeUndefined();
 };
 
-/** Kumpulkan pelanggaran CSP yang dilaporkan browser. */
+/**
+ * Kumpulkan pelanggaran CSP KEBIJAKAN KITA yang dilaporkan browser. Pesan dari iframe pihak
+ * ketiga (YouTube, Turnstile) diabaikan: mereka punya CSP sendiri di luar kendali kita.
+ */
 function watchCsp(page: Page): string[] {
   const violations: string[] = [];
   page.on('console', (msg) => {
-    if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+    const from = msg.location().url;
+    const ours = from === '' || new URL(from).port === '4329';
+    if (ours && /Content Security Policy/i.test(msg.text())) violations.push(msg.text());
   });
   return violations;
 }
@@ -74,7 +79,10 @@ test.describe('CSP di browser', () => {
     test(`tidak ada pelanggaran CSP: ${path}`, async ({ page }) => {
       const violations = watchCsp(page);
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
+      // Bukan 'networkidle': embed & Turnstile (internet) membuat jaringan tidak pernah diam.
+      // Tunggu island selesai hidrasi (Astro menghapus atribut `ssr` setelahnya).
+      await page.waitForLoadState('load');
+      await page.waitForFunction(() => document.querySelector('astro-island[ssr]') === null);
       expect(violations).toEqual([]);
     });
   }
