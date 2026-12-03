@@ -17,7 +17,8 @@
 ## Fase 1 — Fondasi
 
 - [x] 1. Tenant resolver (`@allweb/core`): hostname → situs (memori isolate 30 dtk → KV 5 mnt → D1; "tidak ditemukan" di-cache 60 dtk), `www.` → 301, situs tak dikenal/nonaktif → 404 generik, `content_version` per situs di KV. Middleware `apps/web`. 11 tes unit + E2E multi-tenant (2 situs demo di `localhost` & `situs-b.localhost`). Seed: `packages/db/seed/` (lokal & staging)
-- [ ] 2. Skema konten
+- [x] 2. Skema konten: 14 tabel (migrasi `0001_content`), semua ber-`site_id`, FK komposit `(id, site_id)` mencegah relasi lintas situs di tingkat database, validasi Zod untuk JSON & input publik; 15 tes baru. Production: migrasi diterapkan saat rilis berikutnya
+- [ ] 3. i18n inti
 
 ## Keputusan pemilik (2026-12-03)
 

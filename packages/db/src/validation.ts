@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { SITE_STATUSES } from './schema';
+import { CONTACT_STATUSES, LOCALES, REDIRECT_CODES, SITE_STATUSES } from './schema';
 
 /** Hostname: lowercase, tanpa port/skema/titik di akhir, label DNS valid. */
 export const hostnameSchema = z
@@ -13,7 +13,7 @@ export const hostnameSchema = z
     'Hostname tidak valid',
   );
 
-export const localeSchema = z.enum(['id', 'en']);
+export const localeSchema = z.enum(LOCALES);
 
 export const siteSlugSchema = z
   .string()
@@ -36,3 +36,81 @@ export const createSiteInputSchema = z
   });
 
 export type CreateSiteInput = z.input<typeof createSiteInputSchema>;
+
+// ---- Konten (Fase 1 tugas 2) -------------------------------------------------
+
+/** Slug konten (halaman, artikel, kategori, tag): huruf kecil, angka, tanda hubung. */
+export const contentSlugSchema = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung');
+
+/** Teks multi-bahasa { id?, en? }, minimal satu bahasa terisi. */
+export const localizedTextSchema = z
+  .partialRecord(localeSchema, z.string().trim().min(1).max(500))
+  .refine((v) => Object.keys(v).length > 0, { error: 'Isi minimal satu bahasa' });
+
+/** Path internal situs: diawali '/', tanpa skema/host, tanpa '//' (cegah open redirect). */
+export const sitePathSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .regex(/^\/(?!\/)[^\s\\]*$/, 'Path harus diawali / dan tanpa spasi');
+
+const hrefSchema = z.union([
+  sitePathSchema,
+  z.url({ protocol: /^https?$/ }),
+  z.string().regex(/^(mailto|tel):\S+$/),
+]);
+
+export interface NavItemInput {
+  label: string;
+  href: string;
+  children?: NavItemInput[] | undefined;
+}
+const navItemBase = z.strictObject({ label: z.string().trim().min(1).max(80), href: hrefSchema });
+/** Menu maksimal 2 tingkat. */
+export const navItemsSchema: z.ZodType<NavItemInput[]> = z
+  .array(navItemBase.extend({ children: z.array(navItemBase).max(20).optional() }))
+  .max(20);
+
+export const faqSchema = z
+  .array(
+    z.object({
+      question: z.string().trim().min(1).max(300),
+      answer: z.string().trim().min(1).max(3000),
+    }),
+  )
+  .max(30);
+
+export const authorLinksSchema = z
+  .array(
+    z.object({ label: z.string().trim().min(1).max(60), url: z.url({ protocol: /^https?$/ }) }),
+  )
+  .max(10);
+
+export const redirectInputSchema = z
+  .object({
+    fromPath: sitePathSchema,
+    toPath: z.union([sitePathSchema, z.url({ protocol: /^https$/ })]),
+    code: z.union(REDIRECT_CODES.map((c) => z.literal(c))).default(301),
+  })
+  .refine((v) => v.fromPath !== v.toPath, {
+    error: 'Redirect ke dirinya sendiri',
+    path: ['toPath'],
+  });
+
+/** Input form kontak publik (BLUEPRINT §11: semua input publik divalidasi Zod). */
+export const contactMessageInputSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.email().max(254),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{6,25}$/, 'Nomor telepon tidak valid')
+    .optional(),
+  message: z.string().trim().min(1).max(5000),
+});
+
+export const contactStatusSchema = z.enum(CONTACT_STATUSES);
