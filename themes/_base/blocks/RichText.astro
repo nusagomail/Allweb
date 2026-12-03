@@ -1,0 +1,50 @@
+---
+import { richTextToHtml, type BlockContext, type BlockOf } from '@allweb/blocks';
+
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'rich_text'>;
+  ctx: BlockContext;
+}
+const { block } = Astro.props;
+// Aman: HTML dihasilkan dari dokumen tervalidasi dengan escape penuh (lihat rich-text.ts).
+const html = richTextToHtml(block.data.doc);
+---
+
+<Section id={block.id} type="rich_text" width="content">
+  <div class="prose" set:html={html} />
+</Section>
+
+<style>
+  .prose :global(h2) {
+    font-size: 1.75rem;
+  }
+  .prose :global(:is(h2, h3, h4)) {
+    margin: 2rem 0 0.75rem;
+  }
+  .prose :global(:is(h2, h3, h4):first-child) {
+    margin-top: 0;
+  }
+  .prose :global(blockquote) {
+    margin: 1.5rem 0;
+    padding-left: 1rem;
+    border-left: 4px solid var(--color-border);
+    color: var(--color-muted);
+  }
+  .prose :global(pre) {
+    overflow-x: auto;
+    padding: 1rem;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+  }
+  .prose :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .prose :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    margin: 2rem 0;
+  }
+</style>

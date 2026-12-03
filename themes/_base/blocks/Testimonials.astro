@@ -1,0 +1,78 @@
+---
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+
+import Img from './Img.astro';
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'testimonials'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { title, items } = block.data;
+---
+
+<Section id={block.id} type="testimonials" title={title}>
+  <ul class="list">
+    {items.map((item) => (
+      <li>
+        <figure class="quote">
+          <blockquote>
+            <p>{item.quote}</p>
+          </blockquote>
+          <figcaption>
+            {item.photo && <Img class="photo" image={item.photo} ctx={ctx} />}
+            <span>
+              <strong>{item.name}</strong>
+              {item.role && <span class="role">{item.role}</span>}
+            </span>
+          </figcaption>
+        </figure>
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  .quote {
+    margin: 0;
+    height: 100%;
+    padding: 1.5rem;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+  }
+  blockquote {
+    margin: 0 0 1rem;
+    font-size: 1.125rem;
+  }
+  blockquote p {
+    margin: 0;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  figcaption > span {
+    display: flex;
+    flex-direction: column;
+  }
+  .role {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+  :global(.photo) {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+</style>

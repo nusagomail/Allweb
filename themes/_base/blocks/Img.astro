@@ -1,0 +1,27 @@
+---
+// Gambar dari media library. Media yang sudah dihapus → tidak dirender (halaman tetap tampil).
+import { resolveImage, type BlockContext, type ImageRef } from '@allweb/blocks';
+
+interface Props {
+  image: ImageRef;
+  ctx: BlockContext;
+  eager?: boolean;
+  sizes?: string;
+  class?: string;
+}
+const { image, ctx, eager = false, class: className } = Astro.props;
+const img = resolveImage(image, ctx);
+---
+
+{img && (
+  <img
+    class={className}
+    src={img.src}
+    alt={img.alt}
+    width={img.width}
+    height={img.height}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : 'auto'}
+    decoding="async"
+  />
+)}

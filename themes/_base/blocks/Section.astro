@@ -1,0 +1,30 @@
+---
+// Pembungkus standar setiap blok: anchor (#id blok), jarak vertikal, judul opsional.
+interface Props {
+  id: string;
+  type: string;
+  title?: string | undefined;
+  width?: 'content' | 'wide' | 'full';
+}
+const { id, type, title, width = 'wide' } = Astro.props;
+---
+
+<section id={id} class:list={['block', `block--${width}`]} data-block={type}>
+  {title && <h2 class="block-title">{title}</h2>}
+  <slot />
+</section>
+
+<style>
+  .block {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+    scroll-margin-top: 1rem;
+  }
+  .block--content {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .block-title {
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+    margin: 0 0 1.25rem;
+  }
+</style>

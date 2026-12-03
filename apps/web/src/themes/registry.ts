@@ -1,18 +1,33 @@
 /**
  * Registry tema statis: slug → modul (BLUEPRINT §4). Statis supaya bundler hanya
  * memasukkan tema yang terdaftar dan tidak ada import dinamis dari data database.
- * Slug tak dikenal → fallback ke `_base`.
+ * Slug tak dikenal → fallback ke `_base`. Blok yang tidak disediakan tema → komponen `_base`.
  */
 import type { ThemeConfig } from '@allweb/core';
-import baseConfig from '@allweb/theme-base/theme.config';
+import { blocks as baseBlocks, type BlockComponents } from '@allweb/theme-base/blocks';
 import BaseLayout from '@allweb/theme-base/layouts/BaseLayout.astro';
+import baseConfig from '@allweb/theme-base/theme.config';
 
 export interface ThemeModule {
   config: ThemeConfig;
   Layout: typeof BaseLayout;
+  /** Lengkap: blok milik tema + fallback `_base`. */
+  blocks: BlockComponents;
 }
 
-const base: ThemeModule = { config: baseConfig, Layout: BaseLayout };
+interface ThemeDefinition {
+  config: ThemeConfig;
+  Layout?: typeof BaseLayout;
+  blocks?: Partial<BlockComponents>;
+}
+
+const define = (theme: ThemeDefinition): ThemeModule => ({
+  config: theme.config,
+  Layout: theme.Layout ?? BaseLayout,
+  blocks: { ...baseBlocks, ...theme.blocks },
+});
+
+const base = define({ config: baseConfig });
 
 export const THEMES: Readonly<Record<string, ThemeModule>> = {
   _base: base,

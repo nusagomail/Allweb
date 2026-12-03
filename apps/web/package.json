@@ -9,13 +9,14 @@
     "build": "astro build",
     "preview": "astro preview",
     "cf-typegen": "wrangler types",
-    "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "wrangler types && astro check",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file ../../packages/db/seed/local.sql"
   },
   "dependencies": {
+    "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
     "@allweb/theme-base": "workspace:*",

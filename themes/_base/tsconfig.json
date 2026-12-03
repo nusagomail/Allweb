@@ -1,4 +1,10 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "include": ["theme.config.ts"]
+  "extends": ["astro/tsconfigs/strictest", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["astro/client"]
+  },
+  // Tipe Astro.locals berasal dari apps/web (aplikasi yang merender tema).
+  "include": ["**/*.ts", "**/*.astro", "../../apps/web/src/env.d.ts"],
+  "exclude": ["node_modules", "dist"]
 }

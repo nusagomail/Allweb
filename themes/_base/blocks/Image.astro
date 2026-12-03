@@ -1,0 +1,40 @@
+---
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+
+import Img from './Img.astro';
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'image'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { image, caption, width } = block.data;
+---
+
+<Section id={block.id} type="image" width={width === 'content' ? 'content' : 'wide'}>
+  <figure class:list={[{ 'figure--full': width === 'full' }]}>
+    <Img image={image} ctx={ctx} />
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>
+</Section>
+
+<style>
+  figure {
+    margin: 0;
+  }
+  figure :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .figure--full :global(img) {
+    border-radius: 0;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+</style>
