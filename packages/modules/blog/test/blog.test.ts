@@ -6,7 +6,15 @@ import { forSite, toSiteId, type Db, type SiteScope } from '@allweb/db';
 import { createTestDb } from '@allweb/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { blogPath, findTerm, getPost, listPosts, matchBlogRoute, type BlogRoute } from '../src';
+import {
+  blogPath,
+  findTerm,
+  getPost,
+  listPosts,
+  listPostsForSitemap,
+  matchBlogRoute,
+  type BlogRoute,
+} from '../src';
 
 const seedDir = join(
   dirname(createRequire(import.meta.url).resolve('@allweb/db/testing')),
@@ -131,5 +139,21 @@ describe('query blog (data seed lokal)', () => {
     expect((await listPosts(b, { locale: 'id', now: NOW, limit: 50 })).total).toBe(0);
     expect(await getPost(b, { slug: 'memulai-situs-pertama', locale: 'id', now: NOW })).toBeNull();
     expect(await findTerm(b, 'category', 'tips', 'id')).toBeNull();
+  });
+});
+
+describe('sitemap artikel', () => {
+  it('hanya artikel terbit (bukan draf/terjadwal), terbaru dulu, dengan bahasanya', async () => {
+    const list = await listPostsForSitemap(a, NOW);
+    const slugs = list.map((p) => p.slug);
+    expect(slugs).toHaveLength(12);
+    expect(slugs).not.toContain('terjadwal');
+    expect(slugs).not.toContain('draf');
+    expect(list.find((p) => p.slug === 'hanya-indonesia')?.locales).toEqual(['id']);
+    expect(await listPostsForSitemap(forSite(db, B), NOW)).toEqual([]);
+  });
+  it('detail artikel membawa updatedAt', async () => {
+    const post = await getPost(a, { slug: 'memulai-situs-pertama', locale: 'id', now: NOW });
+    expect(post?.updatedAt).toBeInstanceOf(Date);
   });
 });

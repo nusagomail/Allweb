@@ -23,7 +23,8 @@
 - [x] 5. Sistem blok: `@allweb/blocks` berisi schema Zod 13 blok inti (amplop `{id,type,v,data}`), `parseBlocks` toleran (blok rusak dilewati), rich text Tiptap → HTML aman, tautan & embed dengan allowlist, JSON-LD FAQPage. 13 komponen render di `themes/_base/blocks/` plus fallback per blok di registry. Beranda sementara menampilkan contoh semua blok (`@allweb/blocks/demo`). ADR 0007; 35 tes unit + 6 skenario E2E × 3 viewport. Tema `_base` kini punya `astro check` sendiri
 - [x] 6. Halaman & blog publik: halaman dari D1 (`/`, `/<slug>`), modul `@allweb/module-blog` (daftar + paginasi, detail, kategori, tag, artikel terjadwal, hanya situs dengan `modules.blog`), template tema `_base` (`templates/`), blok `post_list` berisi artikel sungguhan, media disajikan dari R2 di `/media/<siteId>/…` dengan header aman, pemilih bahasa hanya untuk terjemahan yang ada, `forSite` mendukung urutan/paginasi/count. Konten demo dihasilkan dari `seed/content.ts`. ADR 0008; tes unit core/blog/db + 18 skenario E2E baru × 3 viewport. Catatan: menu navigasi dari database menyusul bersama admin navigasi (tugas 15)
 - [x] 7. Kontak: modul `@allweb/module-contact` (validasi Zod, honeypot, Turnstile, rate limit 5/menit per situs+IP, simpan ke `contact_messages` tanpa IP, email notifikasi lewat Cloudflare Email Service), endpoint `POST /api/contact` (redirect 303 kembali ke form dengan pesan status id/en), form di tema `_base` tanpa island. ADR 0009; 25 tes unit + 7 skenario E2E × 3 viewport. **Menunggu pemilik:** widget Turnstile sungguhan + domain email (lihat `docs/deploy.md`); sampai saat itu staging memakai kunci uji Turnstile dan email belum dikirim (pesan tetap tersimpan)
-- [ ] 8. SEO
+- [x] 8. SEO: meta per halaman (title, description, canonical ke domain utama, hreflang + x-default, Open Graph, Twitter card), JSON-LD (WebSite, Organization/LocalBusiness, BreadcrumbList, BlogPosting, FAQPage), `robots.txt` dinamis dengan kebijakan bot AI per situs (default pilih-pilih), sitemap indeks + per bahasa, gambar OG otomatis PNG (resvg wasm, font Inter subset), redirect dari tabel `redirects` + garis miring di akhir → 301, file kunci & klien IndexNow (dipanggil saat publish di admin nanti). Hanya production yang diindeks; staging/preview `noindex`. ADR 0010; tes unit core/blog + 10 skenario E2E baru × 3 viewport
+- [ ] 9. GEO
 
 ## Keputusan pemilik (2026-12-03)
 
@@ -36,3 +37,4 @@
 - CSP berbasis hash (bukan nonce), agar kompatibel dengan edge cache. → ADR 0003.
 - Skill dipasang permanen di scope project (repo).
 - Email notifikasi: **Cloudflare Email Service** (BLUEPRINT §16 no.2). → ADR 0009.
+- Bot AI default: **pilih-pilih** (pencari AI boleh, pelatih model dilarang; BLUEPRINT §16 no.5). → ADR 0010.

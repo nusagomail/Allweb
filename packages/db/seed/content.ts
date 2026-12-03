@@ -89,6 +89,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
     `DELETE FROM tags WHERE site_id = ${q(siteId)};`,
     `DELETE FROM authors WHERE site_id = ${q(siteId)};`,
     `DELETE FROM media WHERE site_id = ${q(siteId)};`,
+    `DELETE FROM redirects WHERE site_id = ${q(siteId)};`,
     '',
   ];
 
@@ -422,6 +423,17 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         })),
       ),
     ),
+    // Contoh redirect (dikelola admin di tugas 15): URL lama → halaman baru.
+    insert('redirects', [
+      {
+        id: id('redirect-lama'),
+        ...site,
+        from_path: '/profil-lama',
+        to_path: '/tentang',
+        code: 301,
+      },
+      { id: id('redirect-promo'), ...site, from_path: '/promo', to_path: '/blog', code: 302 },
+    ]),
   );
   return out.join('\n');
 }

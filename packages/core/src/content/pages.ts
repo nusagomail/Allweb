@@ -4,7 +4,7 @@
  * terjemahan di bahasa yang diminta.
  */
 import { pageTranslations, pages, type Locale, type SiteScope } from '@allweb/db';
-import { and, eq, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 
 export const HOME_SLUG = 'home';
 
@@ -28,6 +28,10 @@ export interface PublishedPage {
   blocks: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Gambar Open Graph pilihan (media id) untuk bahasa ini. */
+  ogImageId: string | null;
+  /** Perubahan terakhir halaman atau terjemahan ini. */
+  updatedAt: Date;
   locales: Locale[];
 }
 
@@ -54,6 +58,37 @@ export async function getPage(
     blocks: tr.blocks,
     seoTitle: tr.seoTitle,
     seoDescription: tr.seoDescription,
+    ogImageId: tr.ogImageId,
+    updatedAt: new Date(Math.max(page.updatedAt.getTime(), tr.updatedAt.getTime())),
     locales: translations.map((t) => t.locale),
   };
+}
+
+export interface SitemapPage {
+  slug: string;
+  updatedAt: Date;
+  locales: Locale[];
+}
+
+/** Semua halaman yang tampil publik (untuk sitemap), dengan bahasa yang tersedia. */
+export async function listPagesForSitemap(scope: SiteScope, now: Date): Promise<SitemapPage[]> {
+  const list = await scope.findMany(
+    pages,
+    and(eq(pages.status, 'published'), or(isNull(pages.publishedAt), lte(pages.publishedAt, now))),
+    { orderBy: asc(pages.slug) },
+  );
+  if (list.length === 0) return [];
+  const translations = await scope.findMany(
+    pageTranslations,
+    inArray(
+      pageTranslations.pageId,
+      list.map((p) => p.id),
+    ),
+  );
+  return list.flatMap((page) => {
+    const trs = translations.filter((t) => t.pageId === page.id);
+    if (trs.length === 0) return [];
+    const updated = Math.max(page.updatedAt.getTime(), ...trs.map((t) => t.updatedAt.getTime()));
+    return [{ slug: page.slug, updatedAt: new Date(updated), locales: trs.map((t) => t.locale) }];
+  });
 }

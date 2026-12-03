@@ -6,7 +6,9 @@
   "description": "Mesin bersama: tenant resolver, i18n, SEO, cache, security headers, utils.",
   "exports": {
     ".": "./src/index.ts",
-    "./theme": "./src/theme/index.ts"
+    "./theme": "./src/theme/index.ts",
+    "./og": "./src/og/index.ts",
+    "./og/inter-bold-latin.bin": "./src/og/assets/inter-bold-latin.bin"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -15,8 +17,9 @@
   "dependencies": {
     "@allweb/blocks": "workspace:*",
     "@allweb/db": "workspace:*",
-    "zod": "^4.6.7",
-    "drizzle-orm": "^0.45.4"
+    "@resvg/resvg-wasm": "2.6.2",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",

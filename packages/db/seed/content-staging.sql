@@ -5,6 +5,7 @@ DELETE FROM categories WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM tags WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM authors WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM media WHERE site_id = '5a000000-0000-4000-8000-000000000001';
+DELETE FROM redirects WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 
 INSERT INTO media (id, site_id, r2_key, mime, size, width, height, alt, folder) VALUES
   ('00000000-0000-4000-8000-000000000001', '5a000000-0000-4000-8000-000000000001', '5a000000-0000-4000-8000-000000000001/demo/hero.svg', 'image/svg+xml', 0, 1200, 675, '{"id":"Ilustrasi pegunungan saat fajar","en":"Illustration of mountains at dawn"}', 'demo'),
@@ -101,3 +102,7 @@ INSERT INTO post_tags (post_id, tag_id, site_id) VALUES
   ('demo-staging-post-memulai-situs-pertama', 'demo-staging-tag-pemula', '5a000000-0000-4000-8000-000000000001'),
   ('demo-staging-post-memulai-situs-pertama', 'demo-staging-tag-desain', '5a000000-0000-4000-8000-000000000001'),
   ('demo-staging-post-catatan-1', 'demo-staging-tag-pemula', '5a000000-0000-4000-8000-000000000001');
+
+INSERT INTO redirects (id, site_id, from_path, to_path, code) VALUES
+  ('demo-staging-redirect-lama', '5a000000-0000-4000-8000-000000000001', '/profil-lama', '/tentang', 301),
+  ('demo-staging-redirect-promo', '5a000000-0000-4000-8000-000000000001', '/promo', '/blog', 302);

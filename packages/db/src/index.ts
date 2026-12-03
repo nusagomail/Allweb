@@ -1,7 +1,13 @@
 // Paket database: skema Drizzle, migrasi, dan helper query yang selalu di-scope siteId.
 export { createDb, type Db } from './client';
 export { newId, siteIdSchema, toSiteId, type SiteId } from './ids';
-export { createSite, findSiteByHostname, getSiteById, listSites } from './platform';
+export {
+  createSite,
+  findPrimaryHostname,
+  findSiteByHostname,
+  getSiteById,
+  listSites,
+} from './platform';
 export {
   forSite,
   type FindManyOptions,

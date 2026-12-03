@@ -3,7 +3,7 @@
  * tabel tanpa filter site_id: tabel `sites` itu sendiri dan pencarian domain
  * untuk tenant resolver. Semua query konten wajib lewat `forSite()`.
  */
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import type { Db } from './client';
 import { newId, type SiteId } from './ids';
@@ -22,6 +22,16 @@ export async function findSiteByHostname(db: Db, hostname: string): Promise<Site
     .where(eq(domains.hostname, parsed.data))
     .limit(1);
   return rows[0]?.site ?? null;
+}
+
+/** Hostname utama situs (`domains.is_primary`), untuk URL kanonik. */
+export async function findPrimaryHostname(db: Db, siteId: SiteId): Promise<string | null> {
+  const rows = await db
+    .select({ hostname: domains.hostname })
+    .from(domains)
+    .where(and(eq(domains.siteId, siteId), eq(domains.isPrimary, true)))
+    .limit(1);
+  return rows[0]?.hostname ?? null;
 }
 
 export async function getSiteById(db: Db, siteId: SiteId): Promise<Site | null> {

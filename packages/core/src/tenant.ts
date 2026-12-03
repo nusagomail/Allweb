@@ -5,6 +5,7 @@
  * Hasil "tidak ditemukan" juga di-cache sebentar supaya hostname asing tidak membebani D1.
  */
 import {
+  findPrimaryHostname,
   findSiteByHostname,
   hostnameSchema,
   localeSchema,
@@ -24,6 +25,8 @@ export const resolvedSiteSchema = z.object({
   status: z.enum(['draft', 'active', 'disabled']),
   settings: z.record(z.string(), z.unknown()),
   modules: z.record(z.string(), z.unknown()),
+  /** Hostname utama (domain kanonik). `null` bila belum ada domain utama. */
+  primaryHostname: z.string().nullable(),
 });
 export type ResolvedSite = z.infer<typeof resolvedSiteSchema>;
 
@@ -90,11 +93,25 @@ export async function resolveTenant(
   if (cached.success) return remember(cached.data.site);
 
   const row = await findSiteByHostname(deps.db, hostname);
-  const site = row ? resolvedSiteSchema.parse(row) : null;
+  const site = row
+    ? resolvedSiteSchema.parse({
+        ...row,
+        primaryHostname: await findPrimaryHostname(deps.db, row.id),
+      })
+    : null;
   await deps.kv.put(key, JSON.stringify({ site }), {
     expirationTtl: site ? KV_TTL_FOUND : KV_TTL_NOT_FOUND,
   });
   return remember(site);
+}
+
+/**
+ * Origin kanonik situs untuk URL absolut (canonical, sitemap, OG): domain utama bila ada,
+ * selain itu origin request (mis. URL preview).
+ */
+export function canonicalOrigin(site: Pick<ResolvedSite, 'primaryHostname'>, url: URL): string {
+  if (!site.primaryHostname || site.primaryHostname === url.hostname) return url.origin;
+  return `https://${site.primaryHostname}`;
 }
 
 /** Panggil dari admin setelah domain/situs berubah. Memori isolate lain kedaluwarsa ≤ 30 detik. */

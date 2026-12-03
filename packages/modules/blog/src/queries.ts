@@ -34,6 +34,8 @@ export interface PostListItem {
 }
 
 export interface PostDetail extends PostListItem {
+  /** Perubahan terakhir artikel atau terjemahan ini. */
+  updatedAt: Date;
   content: RichTextDocument;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -172,6 +174,7 @@ export async function getPost(
     excerpt: tr.excerpt,
     coverMediaId: row.coverMediaId,
     publishedAt: row.publishedAt,
+    updatedAt: new Date(Math.max(row.updatedAt.getTime(), tr.updatedAt.getTime())),
     content: content.success ? content.data : { type: 'doc', content: [] },
     seoTitle: tr.seoTitle,
     seoDescription: tr.seoDescription,
@@ -198,4 +201,34 @@ export async function findTerm(
   const table = kind === 'category' ? categories : tags;
   const row = await scope.findFirst(table, eq(table.slug, slug));
   return row ? { id: row.id, slug: row.slug, name: localized(row.name, locale, row.slug) } : null;
+}
+
+export interface SitemapPost {
+  slug: string;
+  updatedAt: Date;
+  locales: Locale[];
+}
+
+/** Semua artikel yang sudah terbit (untuk sitemap), dengan bahasa yang tersedia. */
+export async function listPostsForSitemap(scope: SiteScope, now: Date): Promise<SitemapPost[]> {
+  const where = and(
+    eq(posts.status, 'published'),
+    isNotNull(posts.publishedAt),
+    lte(posts.publishedAt, now),
+  );
+  const rows = await scope.findMany(posts, where, { orderBy: desc(posts.publishedAt) });
+  if (rows.length === 0) return [];
+  const translations = await scope.findMany(
+    postTranslations,
+    inArray(
+      postTranslations.postId,
+      rows.map((r) => r.id),
+    ),
+  );
+  return rows.flatMap((row) => {
+    const trs = translations.filter((t) => t.postId === row.id);
+    if (trs.length === 0) return [];
+    const updated = Math.max(row.updatedAt.getTime(), ...trs.map((t) => t.updatedAt.getTime()));
+    return [{ slug: row.slug, updatedAt: new Date(updated), locales: trs.map((t) => t.locale) }];
+  });
 }
