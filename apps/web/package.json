@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "cf-typegen": "wrangler types",
-    "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+    "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
