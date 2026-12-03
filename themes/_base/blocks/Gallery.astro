@@ -13,7 +13,7 @@ const { title, images, columns } = block.data;
 ---
 
 <Section id={block.id} type="gallery" title={title}>
-  <ul class="gallery" style={`--cols:${String(columns)}`}>
+  <ul class="gallery" data-cols={columns}>
     {images.map((image) => (
       <li>
         <Img image={image} ctx={ctx} />
@@ -33,7 +33,13 @@ const { title, images, columns } = block.data;
   }
   @media (min-width: 48rem) {
     .gallery {
-      grid-template-columns: repeat(var(--cols), 1fr);
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .gallery[data-cols='2'] {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .gallery[data-cols='4'] {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
   .gallery :global(img) {

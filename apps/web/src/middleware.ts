@@ -2,9 +2,17 @@
  * Alur request BLUEPRINT §5 langkah 1–3: normalisasi hostname (www → 301),
  * tenant resolver (hostname → situs; tak dikenal / nonaktif → 404 generik),
  * lalu locale dari path (`/` = bahasa default situs, `/en/...` = bahasa lain).
+ * Langkah 6: security headers di SETIAP respons, termasuk 404 & redirect (ADR 0012).
  */
-import { decideHost, decideLocale, getContentVersion, resolveTenant } from '@allweb/core';
+import {
+  decideHost,
+  decideLocale,
+  getContentVersion,
+  resolveTenant,
+  withSecurityHeaders,
+} from '@allweb/core';
 import { createDb } from '@allweb/db';
+import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
 
@@ -16,7 +24,16 @@ const notFound = (): Response =>
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });
 
+/** Path lebih panjang dari ini tidak mungkin konten sah; tolak sebelum menyentuh database. */
+const MAX_PATH_LENGTH = 1024;
+
 export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await handle(context, next);
+  return withSecurityHeaders(response, { https: context.url.protocol === 'https:' });
+});
+
+async function handle(context: APIContext, next: MiddlewareNext): Promise<Response> {
+  if (context.url.pathname.length > MAX_PATH_LENGTH) return notFound();
   const host = decideHost(context.url);
   if (host.kind === 'redirect') return context.redirect(host.location, 301);
   if (host.kind === 'invalid') return notFound();
@@ -32,4 +49,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.path = lang.path;
   context.locals.contentVersion = await getContentVersion(env.CACHE, site.id);
   return next();
-});
+}

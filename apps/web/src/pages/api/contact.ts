@@ -3,6 +3,7 @@
  * Pola POST → 303 redirect → GET: hasil ditampilkan di halaman asal lewat `?contact=`.
  * Pemeriksaan Origin (anti CSRF) sudah dilakukan Astro (`security.checkOrigin`).
  */
+import { readFormLimited } from '@allweb/core';
 import { createDb, forSite } from '@allweb/db';
 import { contactRedirectPath, readContactSettings, submitContact } from '@allweb/module-contact';
 import type { APIRoute } from 'astro';
@@ -17,19 +18,9 @@ const redirect = (location: string): Response =>
 
 export const POST: APIRoute = async ({ request, locals, url }) => {
   const { site } = locals;
-  const type = request.headers.get('content-type') ?? '';
-  const length = Number(request.headers.get('content-length') ?? '0');
-  if (
-    !/^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type) ||
-    length > MAX_BODY_BYTES
-  ) {
-    return new Response('Bad request', { status: 400, headers: { 'cache-control': 'no-store' } });
-  }
-
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
+  // Batas ukuran ditegakkan saat membaca (bukan hanya dari Content-Length), ADR 0012.
+  const form = await readFormLimited(request, MAX_BODY_BYTES);
+  if (!form) {
     return new Response('Bad request', { status: 400, headers: { 'cache-control': 'no-store' } });
   }
 

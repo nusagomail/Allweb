@@ -6,3 +6,4 @@ export * from './theme';
 export * from './content';
 export * from './seo';
 export * from './geo';
+export * from './security';
