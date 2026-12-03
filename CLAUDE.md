@@ -39,6 +39,7 @@ Node ≥ 22.23, pnpm dikunci di `packageManager`. TypeScript 6.0 (ADR 0004).
 - Rencanakan singkat → tulis tes → implementasi → `pnpm check` + tes.
 - Commit kecil dengan pesan jelas (bahasa Indonesia boleh). **Satu PR per tugas** dari branch sesi ke `main`.
 - **Merge sendiri** jika semua pemeriksaan lolos (izin pemilik, 2026-12-03). Kalau ada yang gagal, perbaiki dulu atau laporkan.
+- Deploy (ADR 0005): PR → preview, merge `main` → staging otomatis, production hanya lewat branch `production` **setelah pemilik setuju** (`docs/deploy.md`).
 - Perbarui `docs/PROGRESS.md` di setiap PR. Keputusan arsitektur baru dicatat di `docs/decisions/NNNN-judul.md`.
 
 ## Berhenti & tanya pemilik untuk

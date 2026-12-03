@@ -9,7 +9,7 @@
 - [x] 5. Resource Cloudflare: D1, R2, KV untuk staging & production (lokasi APAC), binding `DB`/`MEDIA`/`CACHE` + `APP_ENV` di wrangler.jsonc kedua app; Workers Builds `allweb` diarahkan ke `apps/web`
 - [x] 6. packages/db: Drizzle + D1, migrasi `0000_init` (sites, domains) diterapkan ke staging & production, helper `forSite()` yang mewajibkan siteId, 15 tes (D1 lokal via Miniflare) termasuk isolasi antar-situs
 - [x] 7. Testing: Vitest (`pnpm test`, masuk `pnpm check`) + Playwright E2E 3 viewport HP/tablet/desktop (`pnpm test:e2e`, build produksi di workerd); tes contoh: render island Svelte & halaman utama (status 200, hidrasi island, tanpa error/404, tanpa scroll horizontal). Panduan: `docs/testing.md`
-- [ ] 8. CI/CD
+- [x] 8. CI/CD: GitHub Actions (format, typecheck, lint, tes, build, E2E 3 viewport) di setiap PR; preview per PR (Workers Builds, resource staging); merge ke `main` → Worker `allweb-staging` otomatis (migrasi D1 staging dulu); production hanya dari branch `production` setelah pemilik setuju (ADR 0005)
 - [ ] 9. Review fase
 
 ## Keputusan pemilik (2026-12-03)
