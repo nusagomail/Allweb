@@ -4,7 +4,7 @@
 
 - [x] 1. Setup skills: disetujui & terpasang (lihat `docs/skills-inventory.md`)
 - [x] 2. Monorepo: pnpm workspaces, TypeScript 6.0 strict, ESLint (typed), Prettier, struktur folder §4, ADR 0001–0004
-- [ ] 3. CLAUDE.md
+- [x] 3. CLAUDE.md: konvensi ringkas (merujuk BLUEPRINT, WORKPLAN, ADR)
 - [ ] 4. Kerangka apps/web & apps/admin
 - [ ] 5. Resource Cloudflare
 - [ ] 6. packages/db
@@ -18,7 +18,7 @@
 - Islands & admin UI: **Svelte** (BLUEPRINT §16 no.1).
 - Domain admin: `*.workers.dev` untuk Fase 0, `admin.<domain-utama>` di Fase 1 (§16 no.4).
 - Paket Cloudflare Workers Paid disetujui.
-- Alur kerja: satu PR per tugas dari branch sesi.
+- Alur kerja: satu PR per tugas dari branch sesi; Claude boleh merge sendiri jika pemeriksaan lolos.
 - Dark mode: CSS `prefers-color-scheme` + skrip kecil pembaca cookie (bukan render server), agar kompatibel dengan edge cache. → ADR 0002.
 - CSP berbasis hash (bukan nonce), agar kompatibel dengan edge cache. → ADR 0003.
 - Skill dipasang permanen di scope project (repo).
