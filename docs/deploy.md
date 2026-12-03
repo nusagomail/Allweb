@@ -23,4 +23,6 @@ Catatan:
 | `MEDIA` (R2) | `allweb-media-production`                                      | `allweb-media-staging`                                      |
 | `CACHE` (KV) | `allweb-cache-production` (`98e3b971199142ae93a239729f0edf00`) | `allweb-cache-staging` (`9c317257e6de41648f7002a447cd257b`) |
 
+**Preview per PR** (Workers Previews, deploy command `npx wrangler preview`, root directory `/apps/web`) memakai blok `previews` di `wrangler.jsonc` yang selalu menunjuk resource **staging**, tidak pernah production.
+
 ID resource bukan rahasia (aman ada di repo); akses tetap memerlukan kredensial akun.
