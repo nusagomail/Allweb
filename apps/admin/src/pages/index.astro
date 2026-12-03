@@ -1,7 +1,8 @@
 ---
 import HelloIsland from '../components/HelloIsland.svelte';
 
-// Kerangka Fase 0. Verifikasi JWT Cloudflare Access ditambahkan di Fase 1.
+// Kerangka Fase 0. Akses dijaga Cloudflare Access + middleware (src/middleware.ts).
+const { email } = Astro.locals.user;
 ---
 
 <html lang="id">
@@ -15,6 +16,9 @@ import HelloIsland from '../components/HelloIsland.svelte';
     <main>
       <h1>Halo dari apps/admin</h1>
       <p>Dashboard admin untuk semua website.</p>
+      <p>
+        Masuk sebagai <strong>{email}</strong>
+      </p>
       <HelloIsland client:load />
     </main>
   </body>

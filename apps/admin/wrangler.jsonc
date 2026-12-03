@@ -6,9 +6,16 @@
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Admin hanya lewat workers.dev yang dilindungi Cloudflare Access; URL preview per versi dimatikan.
+  "preview_urls": false,
 
   // ---- Production (default) ----
-  "vars": { "APP_ENV": "production" },
+  // ACCESS_AUD kosong = semua request ditolak (aplikasi Access production belum dibuat).
+  "vars": {
+    "APP_ENV": "production",
+    "ACCESS_TEAM_DOMAIN": "throbbing-glitter-55a4.cloudflareaccess.com",
+    "ACCESS_AUD": "",
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -23,7 +30,11 @@
   // ---- Preview per branch/PR (Workers Previews) ----
   // Selalu memakai resource STAGING, tidak pernah production.
   "previews": {
-    "vars": { "APP_ENV": "preview" },
+    "vars": {
+      "APP_ENV": "preview",
+      "ACCESS_TEAM_DOMAIN": "throbbing-glitter-55a4.cloudflareaccess.com",
+      "ACCESS_AUD": "",
+    },
     "d1_databases": [
       {
         "binding": "DB",
@@ -39,7 +50,12 @@
   "env": {
     // ---- Staging ----
     "staging": {
-      "vars": { "APP_ENV": "staging" },
+      // AUD aplikasi Access "allweb-admin-staging" (bukan rahasia; dipakai untuk verifikasi JWT).
+      "vars": {
+        "APP_ENV": "staging",
+        "ACCESS_TEAM_DOMAIN": "throbbing-glitter-55a4.cloudflareaccess.com",
+        "ACCESS_AUD": "6bb3165731584aa3b6905f6bb4ea4c237374e03c08778c2c3501e9a2fe8f89f3",
+      },
       "d1_databases": [
         {
           "binding": "DB",
