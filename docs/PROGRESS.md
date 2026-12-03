@@ -22,7 +22,8 @@
 - [x] 4. Sistem tema: kontrak `defineTheme` (token warna light/dark, font, radius, lebar) di `@allweb/core/theme`, tema `_base` (`themes/_base`, paket `@allweb/theme-base`) dengan `BaseLayout`, registry statis `apps/web/src/themes/registry.ts` (slug tak dikenal → `_base`), dark mode tanpa flash (CSS `prefers-color-scheme` + skrip inline pembaca cookie `theme`, hash CSP siap untuk ADR 0003), tombol Sistem/Terang/Gelap (island Svelte `@allweb/ui`, `client:idle`). Tes: kontras WCAG AA otomatis untuk setiap tema terdaftar, hash skrip, 4 skenario E2E × 3 viewport
 - [x] 5. Sistem blok: `@allweb/blocks` berisi schema Zod 13 blok inti (amplop `{id,type,v,data}`), `parseBlocks` toleran (blok rusak dilewati), rich text Tiptap → HTML aman, tautan & embed dengan allowlist, JSON-LD FAQPage. 13 komponen render di `themes/_base/blocks/` plus fallback per blok di registry. Beranda sementara menampilkan contoh semua blok (`@allweb/blocks/demo`). ADR 0007; 35 tes unit + 6 skenario E2E × 3 viewport. Tema `_base` kini punya `astro check` sendiri
 - [x] 6. Halaman & blog publik: halaman dari D1 (`/`, `/<slug>`), modul `@allweb/module-blog` (daftar + paginasi, detail, kategori, tag, artikel terjadwal, hanya situs dengan `modules.blog`), template tema `_base` (`templates/`), blok `post_list` berisi artikel sungguhan, media disajikan dari R2 di `/media/<siteId>/…` dengan header aman, pemilih bahasa hanya untuk terjemahan yang ada, `forSite` mendukung urutan/paginasi/count. Konten demo dihasilkan dari `seed/content.ts`. ADR 0008; tes unit core/blog/db + 18 skenario E2E baru × 3 viewport. Catatan: menu navigasi dari database menyusul bersama admin navigasi (tugas 15)
-- [ ] 7. Kontak
+- [x] 7. Kontak: modul `@allweb/module-contact` (validasi Zod, honeypot, Turnstile, rate limit 5/menit per situs+IP, simpan ke `contact_messages` tanpa IP, email notifikasi lewat Cloudflare Email Service), endpoint `POST /api/contact` (redirect 303 kembali ke form dengan pesan status id/en), form di tema `_base` tanpa island. ADR 0009; 25 tes unit + 7 skenario E2E × 3 viewport. **Menunggu pemilik:** widget Turnstile sungguhan + domain email (lihat `docs/deploy.md`); sampai saat itu staging memakai kunci uji Turnstile dan email belum dikirim (pesan tetap tersimpan)
+- [ ] 8. SEO
 
 ## Keputusan pemilik (2026-12-03)
 
@@ -34,3 +35,4 @@
 - Dark mode: CSS `prefers-color-scheme` + skrip kecil pembaca cookie (bukan render server), agar kompatibel dengan edge cache. → ADR 0002.
 - CSP berbasis hash (bukan nonce), agar kompatibel dengan edge cache. → ADR 0003.
 - Skill dipasang permanen di scope project (repo).
+- Email notifikasi: **Cloudflare Email Service** (BLUEPRINT §16 no.2). → ADR 0009.

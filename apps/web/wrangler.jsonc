@@ -8,7 +8,17 @@
   "observability": { "enabled": true },
 
   // ---- Production (default) ----
-  "vars": { "APP_ENV": "production" },
+  // TURNSTILE_SITE_KEY kosong = form kontak nonaktif sampai widget Turnstile production dibuat
+  // (pemilik). Secret-nya lewat `wrangler secret put TURNSTILE_SECRET_KEY`. Lihat ADR 0009.
+  "vars": { "APP_ENV": "production", "TURNSTILE_SITE_KEY": "" },
+  // Rate limit form kontak: maks. 5 kiriman / 60 detik per situs + IP. Tanpa biaya tambahan.
+  "ratelimits": [
+    {
+      "name": "CONTACT_RATE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 },
+    },
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -23,7 +33,15 @@
   // ---- Preview per branch/PR (Workers Previews) ----
   // Selalu memakai resource STAGING, tidak pernah production.
   "previews": {
-    "vars": { "APP_ENV": "preview" },
+    // Kunci uji resmi Turnstile (publik): selalu lolos. Ganti setelah widget staging dibuat.
+    "vars": { "APP_ENV": "preview", "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" },
+    "ratelimits": [
+      {
+        "name": "CONTACT_RATE_LIMIT",
+        "namespace_id": "1002",
+        "simple": { "limit": 5, "period": 60 },
+      },
+    ],
     "d1_databases": [
       {
         "binding": "DB",
@@ -39,7 +57,15 @@
   "env": {
     // ---- Staging ----
     "staging": {
-      "vars": { "APP_ENV": "staging" },
+      // Kunci uji resmi Turnstile (publik): selalu lolos. Ganti setelah widget staging dibuat.
+      "vars": { "APP_ENV": "staging", "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" },
+      "ratelimits": [
+        {
+          "name": "CONTACT_RATE_LIMIT",
+          "namespace_id": "1002",
+          "simple": { "limit": 5, "period": 60 },
+        },
+      ],
       "d1_databases": [
         {
           "binding": "DB",

@@ -43,7 +43,7 @@ export default defineConfig({
   // D1 lokal (migrasi + seed dua situs demo), build produksi, lalu jalankan di workerd.
   // --ignore-lock: tetap di foreground (Astro 7 otomatis ke background bila mendeteksi agen AI).
   webServer: {
-    command: `pnpm db:local && pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
+    command: `([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:local && pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
     url: `http://localhost:${String(PORT)}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000,

@@ -61,3 +61,14 @@ Website publik hanya melayani hostname yang terdaftar di tabel `domains` (tenant
 - **Staging:** `packages/db/seed/staging.sql` mendaftarkan `allweb-staging.nusagomail.workers.dev` dan URL preview branch sesi (sudah diterapkan 2026-12-03). Konten demo (halaman, blog, media): `seed/content-staging.sql` + file `seed/media/*.svg` ke bucket `allweb-media-staging` di `<siteId>/demo/<file>`. **Menerapkan ulang `content-staging.sql` menghapus semua konten situs demo staging.**
 - **Production:** belum ada situs. Sebelum rilis berikutnya, daftarkan situs & domain production (lewat admin di Fase 1, atau SQL dengan persetujuan pemilik). Tanpa itu `allweb.nusagomail.workers.dev` akan menampilkan 404.
 - Setelah mengubah `domains` langsung lewat SQL, cache KV hostname (`tenant:host:<hostname>`) bertahan sampai 5 menit. Hapus key itu untuk efek langsung.
+
+## Form kontak (ADR 0009)
+
+Status sekarang: lokal, preview, dan staging memakai **kunci uji** Turnstile (selalu lolos). Email pemberitahuan **belum** dikirim; pesan tetap tersimpan di tabel `contact_messages`. Production: form tampil "belum aktif" sampai langkah 1 selesai.
+
+Langkah yang dilakukan **pemilik** (Claude menyiapkan konfigurasinya setelah itu):
+
+1. **Turnstile** (gratis): Cloudflare dashboard → **Turnstile** → **Add widget**. Nama: `allweb-production`, mode **Managed**, hostname: domain-domain situs production. Buat juga `allweb-staging` untuk `allweb-staging.nusagomail.workers.dev`. Kirim **Site Key** ke Claude (bukan rahasia). **Secret Key** disimpan sendiri lewat `npx wrangler secret put TURNSTILE_SECRET_KEY` (production) dan `npx wrangler secret put TURNSTILE_SECRET_KEY --env staging` (staging); jangan ditempel di chat.
+2. **Email**: domain pengirim harus ada di Cloudflare. Dashboard → **Compute → Email Service** → aktifkan **Email Routing** dan **Email Sending** untuk domain itu (Cloudflare menambahkan record DNS).
+3. **Alamat penerima**: Email Service → Email Routing → **Destination Addresses** → tambahkan email Anda, lalu klik link verifikasi di kotak masuk.
+4. Beri tahu Claude: domain pengirim (mis. `noreply@domainanda.com`) dan email penerima. Claude lalu menambahkan binding `send_email` (`EMAIL`) + var `CONTACT_FROM` di `wrangler.jsonc` dan mengisi `settings.contact.notifyEmail` situs.

@@ -14,8 +14,8 @@ test.describe('Halaman utama', () => {
       if (res.status() >= 400) errors.push(`${String(res.status())} ${res.url()}`);
     });
 
-    // Iframe pihak ketiga (YouTube) tidak diuji di sini.
-    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+    // Pihak ketiga (iframe YouTube, widget Turnstile) tidak diuji di sini.
+    await page.route(/youtube-nocookie\.com|challenges\.cloudflare\.com/, (route) => route.abort());
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
 

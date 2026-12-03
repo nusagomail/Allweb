@@ -50,5 +50,20 @@ export type Action = z.infer<typeof actionSchema>;
 /** Untuk link keluar situs (http/https absolut). */
 export const isExternalHref = (href: string) => /^https?:/i.test(href);
 
-/** Endpoint form kontak (diimplementasikan di Fase 1 tugas 7). */
+/** Endpoint form kontak (`@allweb/module-contact`, ADR 0009). */
 export const CONTACT_FORM_ACTION = '/api/contact';
+
+/** Hasil kirim form kontak, dibawa kembali ke halaman lewat `?contact=`. */
+export const CONTACT_FORM_STATUSES = [
+  'sent',
+  'invalid',
+  'captcha',
+  'busy',
+  'unavailable',
+  'error',
+] as const;
+export type ContactFormStatus = (typeof CONTACT_FORM_STATUSES)[number];
+
+export function isContactFormStatus(v: unknown): v is ContactFormStatus {
+  return typeof v === 'string' && (CONTACT_FORM_STATUSES as readonly string[]).includes(v);
+}

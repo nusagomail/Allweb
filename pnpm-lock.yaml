@@ -98,6 +98,9 @@ importers:
       '@allweb/module-blog':
         specifier: workspace:*
         version: link:../../packages/modules/blog
+      '@allweb/module-contact':
+        specifier: workspace:*
+        version: link:../../packages/modules/contact
       '@allweb/theme-base':
         specifier: workspace:*
         version: link:../../themes/_base
@@ -247,6 +250,34 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261201.1)
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261201.1
+        version: 5.20261201.1
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      miniflare:
+        specifier: 4.20260730.0
+        version: 4.20260730.0
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/modules/contact:
+    dependencies:
+      '@allweb/blocks':
+        specifier: workspace:*
+        version: link:../../blocks
+      '@allweb/db':
+        specifier: workspace:*
+        version: link:../../db
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261201.1
