@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 
-import { canonicalOrigin, findRedirect } from '@allweb/core';
+import { canonicalOrigin, cspHash, findRedirect, themeCss } from '@allweb/core';
 import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../lib/contact-config';
@@ -37,6 +37,10 @@ if (view.kind === 'notFound') {
 }
 
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
+// Token warna tema dirender Layout sebagai <style> inline; hash-nya harus didaftarkan di
+// sini (sebelum render), karena header CSP dikirim sebelum Layout berjalan (ADR 0012).
+// `Astro.csp` hanya ada bila CSP aktif (build/preview, bukan dev).
+Astro.csp?.insertStyleHash(await cspHash(themeCss(config)));
 const {
   page: PageView,
   blogList: BlogListView,

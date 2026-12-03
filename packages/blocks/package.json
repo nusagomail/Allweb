@@ -6,7 +6,8 @@
   "description": "Definisi tipe blok + schema Zod (kontrak data blok).",
   "exports": {
     ".": "./src/index.ts",
-    "./demo": "./src/demo.ts"
+    "./demo": "./src/demo.ts",
+    "./embed": "./src/embed.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

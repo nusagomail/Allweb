@@ -26,6 +26,10 @@ interface Props {
 const { seo, jsonLd, theme, locales } = Astro.props;
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
+// Token warna tema = <style> inline. Halaman yang memakai layout ini WAJIB mendaftarkan
+// hash-nya ke CSP sebelum render: `Astro.csp?.insertStyleHash(await cspHash(themeCss(theme)))`
+// (ADR 0012); dicek tes E2E "tidak ada pelanggaran CSP".
+const css = themeCss(theme);
 const languages = localeAlternates(path, site).filter(
   (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
 );
@@ -43,7 +47,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     <!-- Ikon sementara; ikon per situs menyusul di Fase 1. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <SeoHead seo={seo} jsonLd={jsonLd} />
-    <style is:inline set:html={themeCss(theme)} />
+    <style is:inline set:html={css} />
   </head>
   <body>
     <a class="skip-link" href="#konten">
