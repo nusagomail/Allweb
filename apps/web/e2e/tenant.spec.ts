@@ -19,7 +19,8 @@ test.describe('Multi-tenant (hostname → situs)', () => {
     await expect(page.getByTestId('site-name')).toHaveText('Situs Demo B');
   });
 
-  for (const host of ['asing.localhost', 'draft.localhost', '127.0.0.1']) {
+  // Hostname berupa IP ditolak oleh decideHost (lihat tes unit @allweb/core).
+  for (const host of ['asing.localhost', 'draft.localhost']) {
     test(`${host} → 404 generik`, async ({ page }) => {
       const res = await page.goto(at(host));
       expect(res?.status()).toBe(404);
