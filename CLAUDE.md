@@ -16,6 +16,7 @@ pnpm install
 pnpm check        # format:check + typecheck + lint + test (wajib lolos sebelum commit)
 pnpm format       # rapikan format
 pnpm build        # build semua app
+pnpm test:e2e     # Playwright 3 viewport (lihat docs/testing.md)
 pnpm --filter @allweb/web dev   # dev server (Astro 7 berjalan di background; hentikan: astro dev stop)
 ```
 

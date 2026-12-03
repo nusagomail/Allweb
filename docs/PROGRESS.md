@@ -8,7 +8,7 @@
 - [x] 4. Kerangka apps/web & apps/admin: Astro 7 SSR + Svelte 5 + @astrojs/cloudflare 14, halaman hello + island; dev & preview (workerd) jalan; ukuran Worker ±141 KiB gzip
 - [x] 5. Resource Cloudflare: D1, R2, KV untuk staging & production (lokasi APAC), binding `DB`/`MEDIA`/`CACHE` + `APP_ENV` di wrangler.jsonc kedua app; Workers Builds `allweb` diarahkan ke `apps/web`
 - [x] 6. packages/db: Drizzle + D1, migrasi `0000_init` (sites, domains) diterapkan ke staging & production, helper `forSite()` yang mewajibkan siteId, 15 tes (D1 lokal via Miniflare) termasuk isolasi antar-situs
-- [ ] 7. Testing
+- [x] 7. Testing: Vitest (`pnpm test`, masuk `pnpm check`) + Playwright E2E 3 viewport HP/tablet/desktop (`pnpm test:e2e`, build produksi di workerd); tes contoh: render island Svelte & halaman utama (status 200, hidrasi island, tanpa error/404, tanpa scroll horizontal). Panduan: `docs/testing.md`
 - [ ] 8. CI/CD
 - [ ] 9. Review fase
 
