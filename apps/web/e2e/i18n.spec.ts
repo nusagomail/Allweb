@@ -7,12 +7,12 @@ test.describe('i18n: / = bahasa default situs, /<kode>/ = bahasa lain', () => {
   test('Demo A: / berbahasa Indonesia, /en/ berbahasa Inggris', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.getByTestId('hello-island')).toContainText('diklik 0 kali');
+    await expect(page.locator('h1')).toHaveText('Situs cepat, rapi, dan mudah dikelola');
 
     await page.getByTestId('lang-switcher').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByTestId('hello-island')).toContainText('clicked 0 times');
+    await expect(page.locator('h1')).toHaveText('Fast, tidy, easy-to-manage sites');
     await expect(page.getByTestId('site-name')).toHaveText('Situs Demo A');
   });
 
@@ -21,7 +21,7 @@ test.describe('i18n: / = bahasa default situs, /<kode>/ = bahasa lain', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.goto(`${B}/id/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.getByTestId('hello-island')).toContainText('diklik 0 kali');
+    await expect(page.locator('h1')).toHaveText('Situs cepat, rapi, dan mudah dikelola');
   });
 
   test('prefix bahasa default dialihkan 301 ke URL tanpa prefix', async ({ page }) => {

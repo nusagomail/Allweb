@@ -9,7 +9,10 @@ Setiap tema berisi:
 - `theme.config.ts`: `export default defineTheme({...})` dari `@allweb/core`, berisi token warna
   **light & dark**, font, radius, lebar konten, dan metadata (slug, nama, deskripsi).
 - `layouts/`: kerangka halaman (`BaseLayout.astro` menerima `title` dan `theme`).
-- `blocks/`: tampilan blok konten (menyusul di Fase 1 tugas 5). Blok yang tidak ada → pakai `_base`.
+- `blocks/`: komponen tampilan per tipe blok (`index.ts` mengekspor peta `tipe → komponen`). Tema lain cukup
+  menyediakan blok yang ingin diganti; sisanya otomatis memakai `_base`. Setiap komponen menerima
+  `{ block, ctx, first }` (`first` = blok pertama → judul hero jadi `<h1>`).
+- `components/BlockList.astro`: merender daftar blok + JSON-LD FAQPage.
 
 Token jadi CSS custom properties: `--color-bg`, `--color-surface`, `--color-text`, `--color-muted`,
 `--color-primary`, `--color-on-primary`, `--color-border`, `--color-focus`, `--font-body`,

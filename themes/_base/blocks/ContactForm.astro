@@ -1,0 +1,82 @@
+---
+// Tampilan form saja. Pengiriman (endpoint, Turnstile, rate limit, email) = Fase 1 tugas 7.
+import { CONTACT_FORM_ACTION, type BlockContext, type BlockOf } from '@allweb/blocks';
+import { createTranslator } from '@allweb/core';
+
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'contact_form'>;
+  ctx: BlockContext;
+}
+const { block } = Astro.props;
+const { title, intro } = block.data;
+const t = createTranslator(Astro.locals.locale);
+const f = (name: string) => `${block.id}-${name}`;
+---
+
+<Section id={block.id} type="contact_form" title={title} width="content">
+  {intro && <p class="intro">{intro}</p>}
+  <form class="form" method="post" action={CONTACT_FORM_ACTION}>
+    <div class="field">
+      <label for={f('name')}>{t('contact.name')}</label>
+      <input id={f('name')} name="name" type="text" required maxlength="100" autocomplete="name" />
+    </div>
+    <div class="field">
+      <label for={f('email')}>{t('contact.email')}</label>
+      <input
+        id={f('email')}
+        name="email"
+        type="email"
+        required
+        maxlength="254"
+        autocomplete="email"
+      />
+    </div>
+    <div class="field">
+      <label for={f('message')}>{t('contact.message')}</label>
+      <textarea id={f('message')} name="message" required maxlength="5000" rows="5"></textarea>
+    </div>
+    <button type="submit">{t('contact.submit')}</button>
+  </form>
+</Section>
+
+<style>
+  .intro {
+    color: var(--color-muted);
+  }
+  .form {
+    display: grid;
+    gap: 1rem;
+  }
+  .field {
+    display: grid;
+    gap: 0.375rem;
+  }
+  label {
+    font-weight: 600;
+  }
+  input,
+  textarea {
+    font: inherit;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radius);
+  }
+  button {
+    justify-self: start;
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+</style>

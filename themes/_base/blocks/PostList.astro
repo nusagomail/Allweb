@@ -1,0 +1,67 @@
+---
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+import { createTranslator } from '@allweb/core';
+
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'post_list'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { title, limit } = block.data;
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
+const posts = (ctx.posts.get(block.id) ?? []).slice(0, limit);
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Section id={block.id} type="post_list" title={title}>
+  {posts.length === 0 ? (
+    <p class="empty">{t('posts.empty')}</p>
+  ) : (
+    <ul class="posts">
+      {posts.map((post) => (
+        <li>
+          <article>
+            <h3>
+              <a href={post.href}>{post.title}</a>
+            </h3>
+            {post.publishedAt && (
+              <time datetime={post.publishedAt}>
+                {dateFormat.format(new Date(post.publishedAt))}
+              </time>
+            )}
+            {post.excerpt && <p>{post.excerpt}</p>}
+          </article>
+        </li>
+      ))}
+    </ul>
+  )}
+</Section>
+
+<style>
+  .empty,
+  time,
+  .posts p {
+    color: var(--color-muted);
+  }
+  .posts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.125rem;
+  }
+  time {
+    font-size: 0.875rem;
+  }
+  .posts p {
+    margin: 0.5rem 0 0;
+  }
+</style>

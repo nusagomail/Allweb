@@ -1,0 +1,68 @@
+---
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+
+import Actions from './Actions.astro';
+import Img from './Img.astro';
+
+interface Props {
+  block: BlockOf<'hero'>;
+  ctx: BlockContext;
+  /** Blok pertama di halaman → judulnya menjadi <h1>. */
+  first: boolean;
+}
+const { block, ctx, first } = Astro.props;
+const { heading, subheading, image, actions, align } = block.data;
+const Heading = first ? 'h1' : 'h2';
+---
+
+<section
+  id={block.id}
+  class:list={['hero', `hero--${align}`, { 'hero--image': image }]}
+  data-block="hero"
+>
+  <div class="hero-text">
+    <Heading class="hero-heading">{heading}</Heading>
+    {subheading && <p class="hero-sub">{subheading}</p>}
+    <Actions actions={actions} />
+  </div>
+  {image && <Img class="hero-img" image={image} ctx={ctx} eager={first} />}
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding-block: clamp(2rem, 6vw, 4.5rem);
+  }
+  @media (min-width: 52rem) {
+    .hero--image {
+      grid-template-columns: 1.1fr 1fr;
+    }
+  }
+  .hero--center {
+    text-align: center;
+    justify-items: center;
+  }
+  .hero--center :global(.actions) {
+    justify-content: center;
+  }
+  .hero-heading {
+    font-size: clamp(2rem, 1.4rem + 3vw, 3.25rem);
+    margin: 0;
+    text-wrap: balance;
+  }
+  .hero-sub {
+    font-size: 1.125rem;
+    color: var(--color-muted);
+    max-width: 40rem;
+  }
+  .hero > * {
+    min-width: 0;
+  }
+  .hero :global(.hero-img) {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+</style>

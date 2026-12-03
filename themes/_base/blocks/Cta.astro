@@ -1,0 +1,39 @@
+---
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+
+import Actions from './Actions.astro';
+
+interface Props {
+  block: BlockOf<'cta'>;
+  ctx: BlockContext;
+}
+const { block } = Astro.props;
+const { heading, text, action } = block.data;
+---
+
+<section id={block.id} class="cta" data-block="cta">
+  <h2>{heading}</h2>
+  {text && <p>{text}</p>}
+  <Actions actions={[action]} />
+</section>
+
+<style>
+  .cta {
+    margin-block: clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(1.5rem, 5vw, 3rem);
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  .cta h2 {
+    margin: 0 0 0.5rem;
+  }
+  .cta p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+  .cta :global(.actions) {
+    justify-content: center;
+  }
+</style>

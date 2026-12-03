@@ -20,7 +20,8 @@
 - [x] 2. Skema konten: 14 tabel (migrasi `0001_content`), semua ber-`site_id`, FK komposit `(id, site_id)` mencegah relasi lintas situs di tingkat database, validasi Zod untuk JSON & input publik; 15 tes baru. Production: migrasi diterapkan saat rilis berikutnya
 - [x] 3. i18n inti: routing per situs (`/` = bahasa default situs, `/<kode>/` = bahasa lain, prefix default → 301), kamus UI id/en ber-tipe ketat, `t()`, `localizePath`/`localeAlternates`, 404 berbahasa sesuai; ADR 0006; 10 tes unit + 5 skenario E2E
 - [x] 4. Sistem tema: kontrak `defineTheme` (token warna light/dark, font, radius, lebar) di `@allweb/core/theme`, tema `_base` (`themes/_base`, paket `@allweb/theme-base`) dengan `BaseLayout`, registry statis `apps/web/src/themes/registry.ts` (slug tak dikenal → `_base`), dark mode tanpa flash (CSS `prefers-color-scheme` + skrip inline pembaca cookie `theme`, hash CSP siap untuk ADR 0003), tombol Sistem/Terang/Gelap (island Svelte `@allweb/ui`, `client:idle`). Tes: kontras WCAG AA otomatis untuk setiap tema terdaftar, hash skrip, 4 skenario E2E × 3 viewport
-- [ ] 5. Sistem blok
+- [x] 5. Sistem blok: `@allweb/blocks` berisi schema Zod 13 blok inti (amplop `{id,type,v,data}`), `parseBlocks` toleran (blok rusak dilewati), rich text Tiptap → HTML aman, tautan & embed dengan allowlist, JSON-LD FAQPage. 13 komponen render di `themes/_base/blocks/` plus fallback per blok di registry. Beranda sementara menampilkan contoh semua blok (`@allweb/blocks/demo`). ADR 0007; 35 tes unit + 6 skenario E2E × 3 viewport. Tema `_base` kini punya `astro check` sendiri
+- [ ] 6. Halaman & blog publik
 
 ## Keputusan pemilik (2026-12-03)
 

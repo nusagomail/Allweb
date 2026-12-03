@@ -6,12 +6,15 @@
   "description": "Tema acuan & fallback untuk semua situs.",
   "exports": {
     "./theme.config": "./theme.config.ts",
-    "./layouts/*.astro": "./layouts/*.astro"
+    "./layouts/*.astro": "./layouts/*.astro",
+    "./blocks": "./blocks/index.ts",
+    "./components/*.astro": "./components/*.astro"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "astro check --root ."
   },
   "dependencies": {
+    "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
     "@allweb/ui": "workspace:*"
   },
@@ -19,6 +22,8 @@
     "astro": "^7.4.14"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
     "typescript": "~6.0.3"
   }
 }

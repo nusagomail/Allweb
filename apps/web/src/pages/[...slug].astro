@@ -1,30 +1,30 @@
 ---
+import { parseBlocks, type BlockContext } from '@allweb/blocks';
+import { DEMO_BLOCKS, demoMedia, demoPosts } from '@allweb/blocks/demo';
 import { createTranslator, localeAlternates } from '@allweb/core';
+import BlockList from '@allweb/theme-base/components/BlockList.astro';
 
-import HelloIsland from '../components/HelloIsland.svelte';
 import { getTheme } from '../themes/registry';
 
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
-// Halaman dari database (blok) menyusul di Fase 1 tugas 6. Sementara: hanya beranda.
+// Sementara beranda menampilkan contoh semua blok; halaman dari database = Fase 1 tugas 6.
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
 const isHome = path === '/';
 if (!isHome) Astro.response.status = 404;
 
-const { config, Layout } = getTheme(site.themeSlug);
+const theme = getTheme(site.themeSlug);
+const { Layout } = theme;
 const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
 const title = isHome ? site.name : `${t('notFound.title')} | ${site.name}`;
+
+const { blocks } = parseBlocks(isHome ? DEMO_BLOCKS[locale] : []);
+const ctx: BlockContext = { media: demoMedia(locale), posts: demoPosts(locale) };
 ---
 
-<Layout title={title} theme={config}>
+<Layout title={title} theme={theme.config}>
   {isHome ? (
-    <>
-      <h1 data-testid="site-name">{site.name}</h1>
-      <p>
-        <a href={homeHref}>{t('nav.home')}</a>
-      </p>
-      <HelloIsland client:visible template={t('demo.clicks')} />
-    </>
+    <BlockList blocks={blocks} ctx={ctx} components={theme.blocks} />
   ) : (
     <>
       <h1 data-testid="not-found">{t('notFound.title')}</h1>

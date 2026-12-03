@@ -1,0 +1,48 @@
+---
+import { isExternalHref, type Action } from '@allweb/blocks';
+
+interface Props {
+  actions: readonly Action[];
+}
+const { actions } = Astro.props;
+---
+
+{actions.length > 0 && (
+  <div class="actions">
+    {actions.map((a) => (
+      <a
+        class:list={['btn', `btn--${a.style}`]}
+        href={a.href}
+        rel={isExternalHref(a.href) ? 'noopener noreferrer' : undefined}
+      >
+        {a.label}
+      </a>
+    ))}
+  </div>
+)}
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--radius);
+    border: 2px solid var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .btn--secondary {
+    color: var(--color-primary);
+  }
+</style>

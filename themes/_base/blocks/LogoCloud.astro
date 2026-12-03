@@ -1,0 +1,48 @@
+---
+import { isExternalHref, type BlockContext, type BlockOf } from '@allweb/blocks';
+
+import Img from './Img.astro';
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'logo_cloud'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { title, logos } = block.data;
+---
+
+<Section id={block.id} type="logo_cloud" title={title}>
+  <ul class="logos">
+    {logos.map((logo) => (
+      <li>
+        {logo.href ? (
+          <a href={logo.href} rel={isExternalHref(logo.href) ? 'noopener noreferrer' : undefined}>
+            <Img image={logo.image} ctx={ctx} />
+          </a>
+        ) : (
+          <Img image={logo.image} ctx={ctx} />
+        )}
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .logos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem 2.5rem;
+  }
+  .logos :global(img) {
+    display: block;
+    height: 2.5rem;
+    width: auto;
+    max-width: 10rem;
+  }
+</style>

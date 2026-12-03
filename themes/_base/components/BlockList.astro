@@ -1,0 +1,21 @@
+---
+// Merender daftar blok yang sudah divalidasi (parseBlocks) dengan komponen tema,
+// plus satu JSON-LD FAQPage bila ada blok faq.
+import { faqJsonLd, serializeJsonLd, type Block, type BlockContext } from '@allweb/blocks';
+
+import type { BlockComponents } from '../blocks';
+
+interface Props {
+  blocks: readonly Block[];
+  ctx: BlockContext;
+  components: BlockComponents;
+}
+const { blocks, ctx, components } = Astro.props;
+const faq = faqJsonLd(blocks);
+---
+
+{blocks.map((block, index) => {
+  const Component = components[block.type];
+  return <Component block={block} ctx={ctx} first={index === 0} />;
+})}
+{faq && <script is:inline type="application/ld+json" set:html={serializeJsonLd(faq)} />}

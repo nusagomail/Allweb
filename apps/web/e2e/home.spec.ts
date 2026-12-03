@@ -14,6 +14,8 @@ test.describe('Halaman utama', () => {
       if (res.status() >= 400) errors.push(`${String(res.status())} ${res.url()}`);
     });
 
+    // Iframe pihak ketiga (YouTube) tidak diuji di sini.
+    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
 
@@ -21,12 +23,11 @@ test.describe('Halaman utama', () => {
     await expect(page.getByTestId('site-name')).toHaveText('Situs Demo A');
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
 
-    // Island Svelte terhidrasi dan merespons interaksi.
-    const island = page.getByTestId('hello-island');
-    await expect(island).toContainText('diklik 0 kali');
+    // Island Svelte (tombol mode warna) terhidrasi dan merespons interaksi.
+    const dark = page.getByTestId('theme-toggle').getByRole('button', { name: 'Gelap' });
     await expect(async () => {
-      await island.click();
-      await expect(island).not.toContainText('diklik 0 kali', { timeout: 500 });
+      await dark.click();
+      await expect(dark).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
     }).toPass();
 
     // Layout tidak melebar melebihi layar (penting di HP).

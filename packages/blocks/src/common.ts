@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/** Teks satu baris (judul, label). Dipangkas, tanpa baris baru. */
+export const shortText = (max = 200) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]*$/, 'Tidak boleh berisi baris baru');
+
+/** Teks polos panjang (boleh beberapa paragraf, dipisah baris kosong). */
+export const longText = (max = 2000) => z.string().trim().min(1).max(max);
+
+/**
+ * Tautan yang aman: path situs (`/…`, bukan `//`), `#anchor`, http(s), mailto, tel.
+ * `javascript:`, `data:` dan sejenisnya ditolak.
+ */
+export const hrefSchema = z.union([
+  z
+    .string()
+    .max(2000)
+    .regex(/^\/(?![/\\])[^\s\\]*$/, 'Path harus diawali /'),
+  z.string().regex(/^#[A-Za-z][\w-]{0,99}$/, 'Anchor tidak valid'),
+  z.url({ protocol: /^https?$/ }).max(2000),
+  z
+    .string()
+    .max(320)
+    .regex(/^mailto:[^\s<>"]+$/),
+  z
+    .string()
+    .max(40)
+    .regex(/^tel:\+?[\d\s()-]+$/),
+]);
+
+/** Referensi gambar dari media library. `alt` mengganti alt bawaan media bila diisi. */
+export const imageRefSchema = z.strictObject({
+  mediaId: z.uuid(),
+  alt: z.string().trim().max(300).optional(),
+});
+export type ImageRef = z.infer<typeof imageRefSchema>;
+
+export const actionSchema = z.strictObject({
+  label: shortText(80),
+  href: hrefSchema,
+  style: z.enum(['primary', 'secondary']).default('primary'),
+});
+export type Action = z.infer<typeof actionSchema>;
+
+/** Untuk link keluar situs (http/https absolut). */
+export const isExternalHref = (href: string) => /^https?:/i.test(href);
+
+/** Endpoint form kontak (diimplementasikan di Fase 1 tugas 7). */
+export const CONTACT_FORM_ACTION = '/api/contact';
