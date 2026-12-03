@@ -17,3 +17,11 @@ Mesin bersama untuk `apps/web` & `apps/admin`.
 ## content_version (`src/content-version.ts`)
 
 `getContentVersion` / `bumpContentVersion` membaca dan menaikkan `site:cv:<siteId>` di KV. Nilainya menjadi bagian dari cache key HTML (BLUEPRINT §5). KV bersifat _eventually consistent_: perubahan bisa butuh ±60 detik untuk sampai ke semua lokasi.
+
+## i18n (`src/i18n/`)
+
+Lihat ADR 0006.
+
+- `decideLocale(url, site)` menentukan `{ locale, path }`, atau redirect 301 untuk prefix bahasa default dan `/en` → `/en/`.
+- `localizePath(path, locale, site)` dan `localeAlternates(path, site)` membuat tautan antarbahasa dan hreflang.
+- `createTranslator(locale)` menghasilkan `t('kunci', { param })` dari kamus `dictionary.ts`. Kunci yang hilang di salah satu bahasa membuat typecheck gagal.

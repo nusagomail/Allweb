@@ -1,8 +1,9 @@
 /**
- * Alur request BLUEPRINT §5 langkah 1–2: normalisasi hostname (www → 301),
- * lalu tenant resolver (hostname → situs). Situs tak dikenal / nonaktif → 404 generik.
+ * Alur request BLUEPRINT §5 langkah 1–3: normalisasi hostname (www → 301),
+ * tenant resolver (hostname → situs; tak dikenal / nonaktif → 404 generik),
+ * lalu locale dari path (`/` = bahasa default situs, `/en/...` = bahasa lain).
  */
-import { decideHost, getContentVersion, resolveTenant } from '@allweb/core';
+import { decideHost, decideLocale, getContentVersion, resolveTenant } from '@allweb/core';
 import { createDb } from '@allweb/db';
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
@@ -23,7 +24,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const site = await resolveTenant(host.hostname, { db: createDb(env.DB), kv: env.CACHE });
   if (site?.status !== 'active') return notFound();
 
+  const lang = decideLocale(context.url, site);
+  if (lang.kind === 'redirect') return context.redirect(lang.location, 301);
+
   context.locals.site = site;
+  context.locals.locale = lang.locale;
+  context.locals.path = lang.path;
   context.locals.contentVersion = await getContentVersion(env.CACHE, site.id);
   return next();
 });

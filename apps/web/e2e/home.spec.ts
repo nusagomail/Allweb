@@ -19,7 +19,7 @@ test.describe('Halaman utama', () => {
 
     await expect(page).toHaveTitle('Situs Demo A');
     await expect(page.getByTestId('site-name')).toHaveText('Situs Demo A');
-    await expect(page.getByTestId('hostname')).toHaveText('localhost');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
 
     // Island Svelte terhidrasi dan merespons interaksi.
     const island = page.getByTestId('hello-island');

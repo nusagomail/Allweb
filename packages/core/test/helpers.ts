@@ -35,7 +35,6 @@ export async function createTestEnv(): Promise<{
     // Binding Miniflare kompatibel dengan tipe Workers, tetapi deklarasi kelasnya dari paket lain.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
     db: createDb(d1),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     kv: kv as unknown as KVNamespace,
     dispose: () => mf.dispose(),
   };
