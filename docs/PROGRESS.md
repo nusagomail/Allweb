@@ -1,7 +1,7 @@
 # Progres
 
 ## Fase 0 — Setup
-- [ ] 1. Setup skills: usulan ditulis di `docs/skills-inventory.md`, **menunggu persetujuan pemilik**
+- [x] 1. Setup skills: disetujui & terpasang (lihat `docs/skills-inventory.md`)
 - [ ] 2. Monorepo
 - [ ] 3. CLAUDE.md
 - [ ] 4. Kerangka apps/web & apps/admin

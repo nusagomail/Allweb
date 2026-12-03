@@ -1,6 +1,6 @@
 # Inventaris Skills & Plugin
 
-> Fase 0, tugas 1 (WORKPLAN Bagian A). Status: **USULAN, menunggu persetujuan pemilik.**
+> Fase 0, tugas 1 (WORKPLAN Bagian A). Status: **DISETUJUI & TERPASANG** (2026-12-03): 2a dan 2b.
 > Tanggal pemeriksaan: 2026-12-03.
 
 ## 1. Sudah terpasang (dari akun claude.ai, otomatis tersedia di setiap sesi)
@@ -25,7 +25,7 @@ Chromium + Playwright sudah terpasang di lingkungan cloud.
 
 Plugin lain yang aktif di akun (legal, keuangan, sales, bio-research, manufaktur, dan lain-lain) **tidak relevan** untuk proyek ini. Tidak berbahaya, tapi menambah "kebisingan". Pemilik boleh menonaktifkannya di pengaturan claude.ai (opsional).
 
-## 2. Diusulkan
+## 2. Disetujui pemilik & terpasang
 
 ### 2a. Skill Astro (komunitas): `incluud/astro-agent-skills`
 
@@ -35,7 +35,7 @@ Plugin lain yang aktif di akun (legal, keuangan, sales, bio-research, manufaktur
 | Commit (pin) | `4b4355ecea8ef4f68c9025f3de5a73c27df59310` (2026-04-23) |
 | Lisensi | MIT |
 | Yang dipasang | Hanya 2 skill: `astro-best-practices` dan `docs-lookup` (masing-masing ±100 baris). Skill lain di repo (create-component, content-collection, add-integration, migrate) tidak dipasang karena tumpang tindih atau tidak dibutuhkan. |
-| Cara pasang | Salin file `SKILL.md` ke `.claude/skills/<nama>/` di repo (scope project), dengan catatan sumber dan commit di header. |
+| Cara pasang | ✅ Terpasang di `.claude/skills/astro-best-practices/` dan `.claude/skills/docs-lookup/` (lisensi: `.claude/skills/LICENSE-incluud-astro-agent-skills`). Disalin file `SKILL.md` ke `.claude/skills/<nama>/` di repo (scope project), dengan catatan sumber dan commit di header. |
 | Kebutuhan yang ditutup | Astro SSR, islands, aksesibilitas, hidrasi minimal (A3: "Astro SSR, islands…"). |
 | **Pemeriksaan A4** | ✅ **Lolos.** Seluruh isi repo (753 baris, 6 SKILL.md + README) dibaca penuh. Hanya teks panduan. Tidak ada script, hook, perintah jaringan, akses file di luar proyek, kode ter-obfuscate, atau instruksi mengabaikan aturan. |
 | Catatan | Ditulis untuk Astro 6, sedangkan versi Astro terbaru saat ini **7.4.14**. Skill ini hanya dipakai sebagai panduan umum; API spesifik versi tetap dicek di dokumentasi resmi (lihat 2b). |
@@ -44,10 +44,10 @@ Plugin lain yang aktif di akun (legal, keuangan, sales, bio-research, manufaktur
 
 | Kandidat | Sumber | Alasan | Status |
 |---|---|---|---|
-| **Astro Docs MCP** | Resmi dari Astro (`https://mcp.docs.astro.build/mcp`, menurut pengetahuan saya) | Diutamakan WORKPLAN A2 langkah 4, karena selalu mengikuti dokumentasi terbaru. | ⚠️ Belum bisa diverifikasi: jaringan sesi cloud ini memblokir `docs.astro.build` dan `mcp.docs.astro.build`. |
-| **Svelte MCP** | Resmi dari tim Svelte (`https://mcp.svelte.dev/mcp`, menurut pengetahuan saya) | Kita memilih Svelte. MCP ini memberi dokumentasi Svelte terbaru plus pengecek kode Svelte. | ⚠️ Sama, belum diverifikasi. |
+| **Astro Docs MCP** | Resmi dari Astro (`https://mcp.docs.astro.build/mcp`, menurut pengetahuan saya) | Diutamakan WORKPLAN A2 langkah 4, karena selalu mengikuti dokumentasi terbaru. | ✅ Terverifikasi: server menjawab `initialize` sebagai "Astro Docs server"; perintah `claude mcp add --transport http astro-docs https://mcp.docs.astro.build/mcp` tercantum di docs.astro.build/en/guides/build-with-ai/. |
+| **Svelte MCP** | Resmi dari tim Svelte (`https://mcp.svelte.dev/mcp`, menurut pengetahuan saya) | Kita memilih Svelte. MCP ini memberi dokumentasi Svelte terbaru plus pengecek kode Svelte. | ✅ Terverifikasi: server menjawab `initialize` sebagai "Svelte MCP" ("The official Svelte MCP server implementation"). |
 
-Cara pasang kalau disetujui dan terverifikasi: file `.mcp.json` di repo (scope project), ditambah izin jaringan untuk host-host berikut di environment cloud: `docs.astro.build`, `mcp.docs.astro.build`, `svelte.dev`, `mcp.svelte.dev`. Mengubah izin jaringan memunculkan **kotak persetujuan** yang harus Anda setujui sendiri.
+Terpasang lewat `.mcp.json` di root repo (scope project). Akses jaringan ke `docs.astro.build`, `mcp.docs.astro.build`, `svelte.dev`, `mcp.svelte.dev` diberikan lewat environment cloud pribadi baru **"Allweb platform"** (disetujui pemilik). Environment Default tidak diubah. Server MCP remote tidak bisa di-pin ke commit; keduanya dikelola langsung oleh vendor resmi.
 
 ## 3. Ditolak
 
