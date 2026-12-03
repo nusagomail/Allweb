@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 
 import { createTranslator } from '@allweb/core';
 
+import { turnstileSiteKey } from '../lib/contact-config';
 import { resolveView } from '../lib/views';
 import { getTheme } from '../themes/registry';
 
@@ -10,7 +11,15 @@ import { getTheme } from '../themes/registry';
 // Data disiapkan dulu (lib/views.ts) supaya status HTTP diketahui sebelum render.
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
-const view = await resolveView({ db: env.DB, site, locale, path, now: new Date() });
+const view = await resolveView({
+  db: env.DB,
+  site,
+  locale,
+  path,
+  now: new Date(),
+  url: Astro.url,
+  turnstileSiteKey: turnstileSiteKey(),
+});
 if (view.kind === 'notFound') Astro.response.status = 404;
 
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);

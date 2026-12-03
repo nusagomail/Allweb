@@ -1,0 +1,26 @@
+{
+  "name": "@allweb/module-contact",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Modul kontak: validasi form, Turnstile, rate limit, simpan pesan, email notifikasi.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@allweb/blocks": "workspace:*",
+    "@allweb/db": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^22.20.7",
+    "miniflare": "4.20260730.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

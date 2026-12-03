@@ -2,7 +2,7 @@
  * Data yang dibutuhkan komponen blok saat render, disiapkan halaman SEBELUM render
  * (satu kali query per jenis data, bukan per blok).
  */
-import type { ImageRef } from './common';
+import type { ContactFormStatus, ImageRef } from './common';
 
 export interface ResolvedMedia {
   url: string;
@@ -23,6 +23,17 @@ export interface BlockContext {
   media: ReadonlyMap<string, ResolvedMedia>;
   /** Hasil kueri untuk tiap blok `post_list`, dikunci dengan id blok. */
   posts: ReadonlyMap<string, readonly PostSummary[]>;
+  /** Untuk blok `contact_form`; tidak ada = halaman tanpa form kontak. */
+  contact?: ContactFormContext | undefined;
+}
+
+export interface ContactFormContext {
+  /** Site key Turnstile (publik). `null` = form belum dikonfigurasi. */
+  siteKey: string | null;
+  /** Path halaman ini (dengan prefix bahasa), dikirim sebagai tujuan kembali. */
+  returnTo: string;
+  /** Hasil kiriman sebelumnya, khusus form dengan id `formId`. */
+  result: { formId: string; status: ContactFormStatus } | null;
 }
 
 export interface ResolvedImage {

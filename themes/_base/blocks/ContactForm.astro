@@ -1,5 +1,6 @@
 ---
-// Tampilan form saja. Pengiriman (endpoint, Turnstile, rate limit, email) = Fase 1 tugas 7.
+// Form kontak tanpa JS milik tema. Satu-satunya skrip: widget Turnstile dari Cloudflare.
+// Alur kirim (validasi, Turnstile, rate limit, simpan, email) ada di @allweb/module-contact.
 import { CONTACT_FORM_ACTION, type BlockContext, type BlockOf } from '@allweb/blocks';
 import { createTranslator } from '@allweb/core';
 
@@ -9,45 +10,134 @@ interface Props {
   block: BlockOf<'contact_form'>;
   ctx: BlockContext;
 }
-const { block } = Astro.props;
+const { block, ctx } = Astro.props;
 const { title, intro } = block.data;
-const t = createTranslator(Astro.locals.locale);
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
 const f = (name: string) => `${block.id}-${name}`;
+const contact = ctx.contact;
+const siteKey = contact?.siteKey ?? null;
+const status = contact?.result?.formId === block.id ? contact.result.status : null;
+const shownStatus = status ?? (siteKey ? null : 'unavailable');
 ---
 
 <Section id={block.id} type="contact_form" title={title} width="content">
   {intro && <p class="intro">{intro}</p>}
+  {shownStatus && (
+    <p
+      class:list={['notice', shownStatus === 'sent' ? 'ok' : 'err']}
+      role={shownStatus === 'sent' ? 'status' : 'alert'}
+      data-contact-status={shownStatus}
+    >
+      {t(`contact.status.${shownStatus}`)}
+    </p>
+  )}
   <form class="form" method="post" action={CONTACT_FORM_ACTION}>
-    <div class="field">
-      <label for={f('name')}>{t('contact.name')}</label>
-      <input id={f('name')} name="name" type="text" required maxlength="100" autocomplete="name" />
-    </div>
-    <div class="field">
-      <label for={f('email')}>{t('contact.email')}</label>
-      <input
-        id={f('email')}
-        name="email"
-        type="email"
-        required
-        maxlength="254"
-        autocomplete="email"
-      />
-    </div>
-    <div class="field">
-      <label for={f('message')}>{t('contact.message')}</label>
-      <textarea id={f('message')} name="message" required maxlength="5000" rows="5"></textarea>
-    </div>
-    <button type="submit">{t('contact.submit')}</button>
+    <fieldset disabled={!siteKey}>
+      <input type="hidden" name="return_to" value={contact?.returnTo ?? '/'} />
+      <input type="hidden" name="form_id" value={block.id} />
+      <input type="hidden" name="locale" value={locale} />
+      <div class="field">
+        <label for={f('name')}>{t('contact.name')}</label>
+        <input
+          id={f('name')}
+          name="name"
+          type="text"
+          required
+          maxlength="100"
+          autocomplete="name"
+        />
+      </div>
+      <div class="field">
+        <label for={f('email')}>{t('contact.email')}</label>
+        <input
+          id={f('email')}
+          name="email"
+          type="email"
+          required
+          maxlength="254"
+          autocomplete="email"
+        />
+      </div>
+      <div class="field">
+        <label for={f('phone')}>
+          {t('contact.phone')} <span class="opt">{t('contact.optional')}</span>
+        </label>
+        <input
+          id={f('phone')}
+          name="phone"
+          type="tel"
+          maxlength="25"
+          pattern="[+]?[0-9 ()\-]{6,25}"
+          autocomplete="tel"
+        />
+      </div>
+      <div class="field">
+        <label for={f('message')}>{t('contact.message')}</label>
+        <textarea id={f('message')} name="message" required maxlength="5000" rows="5"></textarea>
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for={f('website')}>{t('contact.honeypot')}</label>
+        <input id={f('website')} name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      {siteKey && (
+        <div
+          class="cf-turnstile"
+          data-sitekey={siteKey}
+          data-language={locale}
+          data-theme="auto"
+          data-size="flexible"
+        />
+      )}
+      <button type="submit">{t('contact.submit')}</button>
+    </fieldset>
   </form>
+  {siteKey && (
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+  )}
 </Section>
 
 <style>
   .intro {
     color: var(--color-muted);
   }
-  .form {
+  .form fieldset {
     display: grid;
     gap: 1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .opt {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .notice {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid currentColor;
+    font-weight: 600;
+  }
+  .notice.ok {
+    color: var(--color-text);
+    border-color: var(--color-primary);
+  }
+  .notice.err {
+    color: var(--color-text);
+    border-color: var(--color-muted);
+    border-left-width: 0.375rem;
+  }
+  /* Jebakan bot: tidak terlihat & tidak bisa difokus, tetapi tetap ada untuk bot. */
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .cf-turnstile {
+    max-width: 100%;
   }
   .field {
     display: grid;
@@ -78,5 +168,9 @@ const f = (name: string) => `${block.id}-${name}`;
     border: 0;
     border-radius: var(--radius);
     cursor: pointer;
+  }
+  fieldset:disabled button {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 </style>

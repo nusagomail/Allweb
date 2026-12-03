@@ -5,11 +5,13 @@
  */
 import {
   collectMediaIds,
+  isContactFormStatus,
   parseBlocks,
   resolveImage,
   richTextToHtml,
   type Block,
   type BlockContext,
+  type ContactFormContext,
   type PostSummary,
   type ResolvedImage,
 } from '@allweb/blocks';
@@ -57,6 +59,10 @@ interface Request {
   locale: Locale;
   path: string;
   now: Date;
+  /** URL request lengkap (path asli + query hasil form kontak). */
+  url: URL;
+  /** Site key Turnstile publik; `null` = form kontak belum dikonfigurasi. */
+  turnstileSiteKey: string | null;
 }
 
 const NOT_FOUND: View = { kind: 'notFound' };
@@ -131,7 +137,21 @@ async function blockContext(
       }),
     ),
   ]);
-  return { media, posts: new Map(postEntries) };
+  return {
+    media,
+    posts: new Map(postEntries),
+    contact: blocks.some((b) => b.type === 'contact_form') ? contactContext(req) : undefined,
+  };
+}
+
+function contactContext(req: Request): ContactFormContext {
+  const status = req.url.searchParams.get('contact');
+  const formId = req.url.searchParams.get('form');
+  return {
+    siteKey: req.turnstileSiteKey,
+    returnTo: req.url.pathname,
+    result: formId && isContactFormStatus(status) ? { formId, status } : null,
+  };
 }
 
 function image(
