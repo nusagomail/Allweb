@@ -126,6 +126,11 @@ function autoOgImage(req: Request, target: string, alt: string): SeoImage {
 }
 
 /** Media sebagai gambar OG; SVG/tipe lain tidak didukung platform sosial → `undefined`. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const absoluteMediaUrl = (req: Request, media: ResolvedMedia | undefined) =>
+  media ? absoluteUrl(req.origin, media.url) : undefined;
+
 function mediaOgImage(req: Request, media: ResolvedMedia | undefined): SeoImage | undefined {
   if (!media?.mime || !/^image\/(png|jpeg|webp|gif)$/.test(media.mime)) return undefined;
   return {
@@ -387,7 +392,14 @@ async function postView(scope: SiteScope, req: Request, slug: string): Promise<V
         image: ogImage.url,
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
-        authorName: post.author?.name,
+        author: post.author
+          ? {
+              name: post.author.name,
+              description: post.author.bio,
+              image: absoluteMediaUrl(req, media.get(post.author.avatarMediaId ?? '')),
+              sameAs: post.author.links.map((l) => l.url),
+            }
+          : undefined,
         siteUrl: homeUrl,
         siteName: req.site.name,
         inLanguage: req.locale,
@@ -407,6 +419,10 @@ async function postView(scope: SiteScope, req: Request, slug: string): Promise<V
       title: post.title,
       excerpt: post.excerpt,
       publishedAt: post.publishedAt,
+      updatedAt:
+        post.updatedAt.getTime() - post.publishedAt.getTime() >= DAY_MS
+          ? post.updatedAt
+          : undefined,
       cover: image(media, post.coverMediaId),
       html: richTextToHtml(post.content),
       author: post.author
@@ -414,6 +430,7 @@ async function postView(scope: SiteScope, req: Request, slug: string): Promise<V
             name: post.author.name,
             bio: post.author.bio,
             avatar: image(media, post.author.avatarMediaId),
+            links: post.author.links,
           }
         : undefined,
       categories: post.categories.map((c) => ({

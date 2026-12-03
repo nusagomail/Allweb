@@ -113,7 +113,11 @@ describe('query blog (data seed lokal)', () => {
     const post = await getPost(a, { slug: 'memulai-situs-pertama', locale: 'en', now: NOW });
     expect(post).toMatchObject({
       title: 'Starting your first site',
-      author: { name: 'Sari Wulandari', bio: 'Writer and web designer.' },
+      author: {
+        name: 'Sari Wulandari',
+        bio: 'Writer and web designer.',
+        links: [{ label: 'Portofolio', url: 'https://example.com/sari' }],
+      },
       categories: [{ slug: 'tips', name: 'Tips' }],
     });
     // Urut slug: desain, pemula.
@@ -121,6 +125,8 @@ describe('query blog (data seed lokal)', () => {
     expect(post?.locales.sort()).toEqual(['en', 'id']);
     expect(post?.content.content.length).toBeGreaterThan(0);
     expect(post?.faq).toHaveLength(1);
+    // Diubah 3 hari setelah terbit (seed).
+    expect(post && post.updatedAt.getTime() - post.publishedAt.getTime()).toBe(3 * 86_400_000);
   });
 
   it('detail: draf, terjadwal, tanpa terjemahan → null', async () => {

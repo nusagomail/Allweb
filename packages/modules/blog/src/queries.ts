@@ -5,6 +5,7 @@
  */
 import { richTextSchema, type RichTextDocument } from '@allweb/blocks';
 import {
+  authorLinksSchema,
   authors,
   categories,
   postCategories,
@@ -40,7 +41,13 @@ export interface PostDetail extends PostListItem {
   seoTitle: string | null;
   seoDescription: string | null;
   faq: { question: string; answer: string }[];
-  author: { name: string; bio: string | null; avatarMediaId: string | null } | null;
+  author: {
+    name: string;
+    bio: string | null;
+    avatarMediaId: string | null;
+    /** Profil penulis (situs pribadi, LinkedIn, dll.); hanya yang valid. */
+    links: { label: string; url: string }[];
+  } | null;
   categories: Term[];
   tags: Term[];
   /** Bahasa yang punya terjemahan artikel ini (untuk pemilih bahasa). */
@@ -144,6 +151,12 @@ async function termsFor(
   return rows.map((r) => ({ id: r.id, slug: r.slug, name: localized(r.name, locale, r.slug) }));
 }
 
+/** Tautan penulis dari database divalidasi ulang; yang rusak dibuang, bukan error. */
+function authorLinks(raw: unknown): { label: string; url: string }[] {
+  const parsed = authorLinksSchema.safeParse(raw);
+  return parsed.success ? parsed.data : [];
+}
+
 export async function getPost(
   scope: SiteScope,
   opts: { slug: string; locale: Locale; now: Date },
@@ -184,6 +197,7 @@ export async function getPost(
           name: author.name,
           bio: author.bio[opts.locale] ?? null,
           avatarMediaId: author.avatarMediaId,
+          links: authorLinks(author.links),
         }
       : null,
     categories: cats,

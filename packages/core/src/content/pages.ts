@@ -70,8 +70,7 @@ export interface SitemapPage {
   locales: Locale[];
 }
 
-/** Semua halaman yang tampil publik (untuk sitemap), dengan bahasa yang tersedia. */
-export async function listPagesForSitemap(scope: SiteScope, now: Date): Promise<SitemapPage[]> {
+async function publishedPagesWithTranslations(scope: SiteScope, now: Date) {
   const list = await scope.findMany(
     pages,
     and(eq(pages.status, 'published'), or(isNull(pages.publishedAt), lte(pages.publishedAt, now))),
@@ -85,10 +84,33 @@ export async function listPagesForSitemap(scope: SiteScope, now: Date): Promise<
       list.map((p) => p.id),
     ),
   );
-  return list.flatMap((page) => {
-    const trs = translations.filter((t) => t.pageId === page.id);
+  return list.map((page) => ({ page, trs: translations.filter((t) => t.pageId === page.id) }));
+}
+
+/** Semua halaman yang tampil publik (untuk sitemap), dengan bahasa yang tersedia. */
+export async function listPagesForSitemap(scope: SiteScope, now: Date): Promise<SitemapPage[]> {
+  return (await publishedPagesWithTranslations(scope, now)).flatMap(({ page, trs }) => {
     if (trs.length === 0) return [];
     const updated = Math.max(page.updatedAt.getTime(), ...trs.map((t) => t.updatedAt.getTime()));
     return [{ slug: page.slug, updatedAt: new Date(updated), locales: trs.map((t) => t.locale) }];
   });
+}
+
+export interface LlmsPage {
+  slug: string;
+  title: string;
+  description: string | null;
+}
+
+/** Halaman publik dalam satu bahasa (untuk `llms.txt`): beranda dulu, lalu urut slug. */
+export async function listPagesForLlms(
+  scope: SiteScope,
+  locale: Locale,
+  now: Date,
+): Promise<LlmsPage[]> {
+  const out = (await publishedPagesWithTranslations(scope, now)).flatMap(({ page, trs }) => {
+    const tr = trs.find((t) => t.locale === locale);
+    return tr ? [{ slug: page.slug, title: tr.title, description: tr.seoDescription }] : [];
+  });
+  return [...out.filter((p) => p.slug === HOME_SLUG), ...out.filter((p) => p.slug !== HOME_SLUG)];
 }
