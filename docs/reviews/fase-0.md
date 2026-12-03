@@ -17,7 +17,7 @@
 ## Catatan & risiko terbuka
 
 1. **Admin production belum online.** Butuh aplikasi Access production + persetujuan rilis. Admin staging sudah online dan terkunci.
-2. **Cek manual pemilik di staging.** Ini syarat tugas 9 (WORKPLAN) dan belum dilakukan.
+2. ~~Cek manual pemilik di staging~~: ✅ dilakukan pemilik 2026-12-03 (web staging + admin staging dengan login Access, tampil "Masuk sebagai" email pemilik, island berfungsi).
 3. **Status langganan Workers Paid belum terverifikasi.** Token Claude tidak punya akses billing; pemilik bisa cek di dashboard Cloudflare → Billing.
 4. Halaman saat ini masih kerangka "Halo". Tenant resolver, tema, dan i18n masuk Fase 1.
 
@@ -26,3 +26,7 @@
 - 8 PR (#1–#8), semuanya lolos pemeriksaan sebelum merge.
 - Ukuran Worker ±141 KiB gzip, startup ±18 ms.
 - Isolasi data antar-situs dijaga `forSite()` dan dibuktikan oleh tes.
+
+## Keputusan
+
+**Fase 0 diterima** oleh pemilik (2026-12-03).
