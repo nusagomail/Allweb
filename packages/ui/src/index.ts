@@ -1,3 +1,3 @@
 // Komponen dasar bersama yang aksesibel dan responsif.
-// Diisi mulai Fase 0/1 (lihat BLUEPRINT.md §4).
+// Komponen Svelte diimpor langsung lewat path, mis. `@allweb/ui/ThemeToggle.svelte`.
 export {};

@@ -2,3 +2,4 @@
 export * from './content-version';
 export * from './tenant';
 export * from './i18n';
+export * from './theme';

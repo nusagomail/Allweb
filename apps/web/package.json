@@ -18,6 +18,8 @@
   "dependencies": {
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
+    "@allweb/theme-base": "workspace:*",
+    "@allweb/ui": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",
     "astro": "^7.4.14",

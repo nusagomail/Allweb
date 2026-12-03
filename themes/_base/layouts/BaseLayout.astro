@@ -1,0 +1,155 @@
+---
+// Kerangka halaman tema dasar. Tema lain boleh memakai ulang atau menggantinya.
+import {
+  COLOR_MODE_INIT_SCRIPT,
+  createTranslator,
+  localeAlternates,
+  themeCss,
+  type ThemeConfig,
+} from '@allweb/core';
+import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
+
+interface Props {
+  title: string;
+  theme: ThemeConfig;
+}
+
+const { title, theme } = Astro.props;
+const { site, locale, path } = Astro.locals;
+const t = createTranslator(locale);
+const languages = localeAlternates(path, site).filter((alt) => alt.locale !== locale);
+const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
+---
+
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <!-- Harus sebelum CSS & paint: pasang data-theme dari cookie (ADR 0002, hash CSP: ADR 0003). -->
+    <script is:inline set:html={COLOR_MODE_INIT_SCRIPT} />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Ikon sementara; ikon per situs menyusul di Fase 1. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    <style is:inline set:html={themeCss(theme)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#konten">
+      {t('a11y.skipToContent')}
+    </a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="site-name" href={homeHref}>
+          {site.name}
+        </a>
+        <div class="header-tools">
+          <nav aria-label={t('lang.label')} data-testid="lang-switcher">
+            {languages.map((alt) => (
+              <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>
+                {t(`lang.name.${alt.locale}`)}
+              </a>
+            ))}
+          </nav>
+          <ThemeToggle
+            client:idle
+            label={t('theme.label')}
+            labels={{ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') }}
+          />
+        </div>
+      </div>
+    </header>
+    <main id="konten" class="container">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <p>{t('footer.copyright', { year: new Date().getUTCFullYear(), site: site.name })}</p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    line-height: 1.25;
+  }
+  a {
+    color: var(--color-primary);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .container {
+    width: 100%;
+    max-width: var(--content-width);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  main {
+    flex: 1;
+    padding-block: 2rem;
+  }
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -10rem;
+    padding: 0.5rem 1rem;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+  .site-header {
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+  }
+  .site-name {
+    color: var(--color-text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .header-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+  .site-footer {
+    border-top: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+</style>
