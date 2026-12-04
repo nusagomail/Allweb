@@ -1,0 +1,338 @@
+/**
+ * Deskripsi formulir editor blok di admin (ADR 0015). Tidak mengganti schema Zod: validasi
+ * tetap `parseBlock()` di server. File ini hanya memberi label berbahasa Indonesia dan jenis
+ * isian per field. Tes memastikan setiap field schema punya pasangan di sini (dan sebaliknya).
+ */
+import type { BlockType } from './definitions';
+
+export type FieldSpec =
+  | { kind: 'text'; key: string; label: string; required?: boolean; max: number; hint?: string }
+  | { kind: 'textarea'; key: string; label: string; required?: boolean; max: number }
+  | { kind: 'number'; key: string; label: string; min: number; max: number }
+  | {
+      kind: 'select';
+      key: string;
+      label: string;
+      options: readonly { value: string | number; label: string }[];
+    }
+  | { kind: 'href'; key: string; label: string; required?: boolean }
+  | { kind: 'image'; key: string; label: string; required?: boolean }
+  | { kind: 'group'; key: string; label: string; required?: boolean; fields: readonly FieldSpec[] }
+  | {
+      kind: 'list';
+      key: string;
+      label: string;
+      itemLabel: string;
+      min: number;
+      max: number;
+      /** Item berupa objek dengan field ini. */
+      fields: readonly FieldSpec[];
+    }
+  | { kind: 'imageList'; key: string; label: string; min: number; max: number }
+  | { kind: 'richtext'; key: string; label: string };
+
+export interface EmbedVariantSpec {
+  value: string;
+  label: string;
+  fields: readonly FieldSpec[];
+}
+
+export interface BlockFormSpec {
+  label: string;
+  description: string;
+  fields: readonly FieldSpec[];
+  /** Hanya `embed`: field tambahan bergantung pada `provider`. */
+  variants?: { key: string; label: string; options: readonly EmbedVariantSpec[] };
+}
+
+const title: FieldSpec = { kind: 'text', key: 'title', label: 'Judul bagian', max: 200 };
+const actionFields: readonly FieldSpec[] = [
+  { kind: 'text', key: 'label', label: 'Teks tombol', required: true, max: 80 },
+  { kind: 'href', key: 'href', label: 'Tautan', required: true },
+  {
+    kind: 'select',
+    key: 'style',
+    label: 'Gaya',
+    options: [
+      { value: 'primary', label: 'Utama' },
+      { value: 'secondary', label: 'Kedua' },
+    ],
+  },
+];
+
+const embedCommon: readonly FieldSpec[] = [
+  { kind: 'text', key: 'title', label: 'Judul (untuk pembaca layar)', required: true, max: 200 },
+  {
+    kind: 'select',
+    key: 'aspect',
+    label: 'Rasio',
+    options: [
+      { value: '16:9', label: '16:9 (lebar)' },
+      { value: '4:3', label: '4:3' },
+      { value: '1:1', label: '1:1 (persegi)' },
+    ],
+  },
+];
+
+export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
+  hero: {
+    label: 'Hero (pembuka)',
+    description: 'Judul besar di bagian atas halaman, dengan gambar dan tombol.',
+    fields: [
+      { kind: 'text', key: 'heading', label: 'Judul', required: true, max: 200 },
+      { kind: 'textarea', key: 'subheading', label: 'Subjudul', max: 500 },
+      { kind: 'image', key: 'image', label: 'Gambar' },
+      {
+        kind: 'list',
+        key: 'actions',
+        label: 'Tombol',
+        itemLabel: 'Tombol',
+        min: 0,
+        max: 2,
+        fields: actionFields,
+      },
+      {
+        kind: 'select',
+        key: 'align',
+        label: 'Perataan',
+        options: [
+          { value: 'start', label: 'Kiri' },
+          { value: 'center', label: 'Tengah' },
+        ],
+      },
+    ],
+  },
+  rich_text: {
+    label: 'Teks',
+    description: 'Paragraf teks.',
+    fields: [{ kind: 'richtext', key: 'doc', label: 'Isi' }],
+  },
+  image: {
+    label: 'Gambar',
+    description: 'Satu gambar dengan keterangan.',
+    fields: [
+      { kind: 'image', key: 'image', label: 'Gambar', required: true },
+      { kind: 'text', key: 'caption', label: 'Keterangan', max: 300 },
+      {
+        kind: 'select',
+        key: 'width',
+        label: 'Lebar',
+        options: [
+          { value: 'content', label: 'Sebatas teks' },
+          { value: 'wide', label: 'Lebar' },
+          { value: 'full', label: 'Penuh' },
+        ],
+      },
+    ],
+  },
+  gallery: {
+    label: 'Galeri',
+    description: 'Kumpulan gambar dalam kisi.',
+    fields: [
+      title,
+      { kind: 'imageList', key: 'images', label: 'Gambar', min: 1, max: 24 },
+      {
+        kind: 'select',
+        key: 'columns',
+        label: 'Kolom',
+        options: [
+          { value: 2, label: '2' },
+          { value: 3, label: '3' },
+          { value: 4, label: '4' },
+        ],
+      },
+    ],
+  },
+  features: {
+    label: 'Keunggulan',
+    description: 'Daftar poin dengan judul dan penjelasan.',
+    fields: [
+      title,
+      { kind: 'textarea', key: 'intro', label: 'Pengantar', max: 500 },
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Poin',
+        itemLabel: 'Poin',
+        min: 1,
+        max: 12,
+        fields: [
+          { kind: 'text', key: 'title', label: 'Judul', required: true, max: 120 },
+          { kind: 'textarea', key: 'text', label: 'Penjelasan', required: true, max: 500 },
+        ],
+      },
+    ],
+  },
+  cta: {
+    label: 'Ajakan (CTA)',
+    description: 'Kotak ajakan dengan satu tombol.',
+    fields: [
+      { kind: 'text', key: 'heading', label: 'Judul', required: true, max: 200 },
+      { kind: 'textarea', key: 'text', label: 'Teks', max: 500 },
+      { kind: 'group', key: 'action', label: 'Tombol', required: true, fields: actionFields },
+    ],
+  },
+  testimonials: {
+    label: 'Testimoni',
+    description: 'Kutipan dari pelanggan.',
+    fields: [
+      title,
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Testimoni',
+        itemLabel: 'Testimoni',
+        min: 1,
+        max: 12,
+        fields: [
+          { kind: 'textarea', key: 'quote', label: 'Kutipan', required: true, max: 1000 },
+          { kind: 'text', key: 'name', label: 'Nama', required: true, max: 100 },
+          { kind: 'text', key: 'role', label: 'Peran/jabatan', max: 120 },
+          { kind: 'image', key: 'photo', label: 'Foto' },
+        ],
+      },
+    ],
+  },
+  faq: {
+    label: 'Tanya jawab (FAQ)',
+    description: 'Pertanyaan umum; juga dibaca mesin pencari.',
+    fields: [
+      title,
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Pertanyaan',
+        itemLabel: 'Pertanyaan',
+        min: 1,
+        max: 30,
+        fields: [
+          { kind: 'text', key: 'question', label: 'Pertanyaan', required: true, max: 300 },
+          { kind: 'textarea', key: 'answer', label: 'Jawaban', required: true, max: 3000 },
+        ],
+      },
+    ],
+  },
+  contact_form: {
+    label: 'Form kontak',
+    description: 'Formulir pesan; pesan masuk ke admin.',
+    fields: [title, { kind: 'textarea', key: 'intro', label: 'Pengantar', max: 500 }],
+  },
+  post_list: {
+    label: 'Artikel terbaru',
+    description: 'Daftar artikel blog terbaru (butuh modul blog).',
+    fields: [
+      title,
+      { kind: 'number', key: 'limit', label: 'Jumlah artikel', min: 1, max: 12 },
+      {
+        kind: 'text',
+        key: 'category',
+        label: 'Slug kategori (opsional)',
+        max: 120,
+        hint: 'Kosongkan untuk semua kategori.',
+      },
+    ],
+  },
+  stats: {
+    label: 'Angka',
+    description: 'Angka-angka penting.',
+    fields: [
+      title,
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Angka',
+        itemLabel: 'Angka',
+        min: 1,
+        max: 8,
+        fields: [
+          { kind: 'text', key: 'value', label: 'Nilai', required: true, max: 20 },
+          { kind: 'text', key: 'label', label: 'Keterangan', required: true, max: 100 },
+        ],
+      },
+    ],
+  },
+  logo_cloud: {
+    label: 'Logo',
+    description: 'Deretan logo mitra atau klien.',
+    fields: [
+      title,
+      {
+        kind: 'list',
+        key: 'logos',
+        label: 'Logo',
+        itemLabel: 'Logo',
+        min: 1,
+        max: 24,
+        fields: [
+          { kind: 'image', key: 'image', label: 'Gambar logo', required: true },
+          { kind: 'href', key: 'href', label: 'Tautan (opsional)' },
+        ],
+      },
+    ],
+  },
+  embed: {
+    label: 'Video / peta',
+    description: 'YouTube, Vimeo, atau Google Maps.',
+    fields: [],
+    variants: {
+      key: 'provider',
+      label: 'Sumber',
+      options: [
+        {
+          value: 'youtube',
+          label: 'YouTube',
+          fields: [
+            {
+              kind: 'text',
+              key: 'videoId',
+              label: 'ID video YouTube',
+              required: true,
+              max: 11,
+              hint: 'Contoh: dari youtube.com/watch?v=aqz-KE-bpKQ, ID-nya aqz-KE-bpKQ.',
+            },
+            ...embedCommon,
+          ],
+        },
+        {
+          value: 'vimeo',
+          label: 'Vimeo',
+          fields: [
+            {
+              kind: 'text',
+              key: 'videoId',
+              label: 'ID video Vimeo (angka)',
+              required: true,
+              max: 12,
+            },
+            ...embedCommon,
+          ],
+        },
+        {
+          value: 'google_maps',
+          label: 'Google Maps',
+          fields: [
+            { kind: 'text', key: 'query', label: 'Alamat / nama tempat', required: true, max: 300 },
+            ...embedCommon,
+          ],
+        },
+      ],
+    },
+  },
+};
+
+/** Data awal blok baru (belum tentu valid: isian wajib masih kosong). */
+export const BLOCK_STARTERS: Record<BlockType, Record<string, unknown>> = {
+  hero: { heading: '', actions: [], align: 'start' },
+  rich_text: { doc: { type: 'doc', content: [] } },
+  image: { width: 'content' },
+  gallery: { images: [], columns: 3 },
+  features: { items: [{ title: '', text: '' }] },
+  cta: { heading: '', action: { label: '', href: '', style: 'primary' } },
+  testimonials: { items: [{ quote: '', name: '' }] },
+  faq: { items: [{ question: '', answer: '' }] },
+  contact_form: {},
+  post_list: { limit: 6 },
+  stats: { items: [{ value: '', label: '' }] },
+  logo_cloud: { logos: [] },
+  embed: { provider: 'youtube', videoId: '', title: '', aspect: '16:9' },
+};

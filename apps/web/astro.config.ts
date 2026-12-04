@@ -19,6 +19,9 @@ export default defineConfig({
     // Gambar ditangani lewat R2 + Cloudflare image transformations (BLUEPRINT §3),
     // jadi binding Images otomatis tidak dipakai/di-provision.
     imageService: 'passthrough',
+    // Data lokal (D1/KV/R2) dipakai bersama apps/web & apps/admin: perubahan dari admin
+    // langsung terlihat di situs lokal, dan pratinjau draf bisa diuji (ADR 0015).
+    persistState: { path: '../../.wrangler/state' },
   }),
   // Sesi Astro tidak dipakai; mencegah KV SESSION di-provision otomatis saat deploy.
   session: false,

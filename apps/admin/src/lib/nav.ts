@@ -22,7 +22,7 @@ export interface SiteNavItem {
 
 export const SITE_NAV: readonly SiteNavItem[] = [
   { key: 'overview', label: 'Ringkasan', sub: '' },
-  { key: 'pages', label: 'Halaman', sub: null },
+  { key: 'pages', label: 'Halaman', sub: 'pages' },
   { key: 'blog', label: 'Blog', sub: null },
   { key: 'media', label: 'Media', sub: null },
   { key: 'navigation', label: 'Navigasi', sub: null },

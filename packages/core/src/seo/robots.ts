@@ -32,7 +32,7 @@ export const AI_SEARCH_BOTS = [
 ] as const;
 
 /** Path yang tidak perlu dirayapi (endpoint, bukan halaman). */
-const PRIVATE_PATHS = ['/api/'];
+const PRIVATE_PATHS = ['/api/', '/preview/'];
 
 export interface RobotsInput {
   /** Origin kanonik, mis. `https://contoh.id`. */

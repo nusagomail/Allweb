@@ -23,16 +23,19 @@ import {
   buildSeo,
   createTranslator,
   getPage,
+  getPreviewPage,
   HOME_SLUG,
   loadMedia,
   localizePath,
   organizationJsonLd,
+  pagePath,
   pageSlugFromPath,
   readSeoSettings,
   websiteJsonLd,
   type BlogListView,
   type Locale,
   type PostView,
+  type PublishedPage,
   type ResolvedSite,
   type SeoImage,
   type SeoInput,
@@ -158,7 +161,36 @@ export async function resolveView(req: Request): Promise<View> {
   if (!slug) return notFound(req);
   const page = await getPage(scope, { slug, locale: req.locale, now: req.now });
   if (!page) return notFound(req);
+  return pageView(scope, req, page, blogEnabled);
+}
 
+/**
+ * Pratinjau draf dari admin (ADR 0015): token → halaman + bahasa. Selalu noindex.
+ * `null` = token salah/kedaluwarsa; pemanggil menjawab 404.
+ */
+export async function resolvePreviewView(
+  req: Omit<Request, 'locale' | 'path'>,
+  token: string,
+): Promise<{ view: View; locale: Locale; path: string } | null> {
+  const scope = forSite(createDb(req.db), req.site.id);
+  const page = await getPreviewPage(scope, token, req.now);
+  if (!page) return null;
+  const path = pagePath(page.slug);
+  const full: Request = { ...req, locale: page.locale, path, indexable: false };
+  return {
+    view: await pageView(scope, full, page, req.site.modules['blog'] === true),
+    locale: page.locale,
+    path,
+  };
+}
+
+async function pageView(
+  scope: SiteScope,
+  req: Request,
+  page: PublishedPage,
+  blogEnabled: boolean,
+): Promise<View> {
+  const slug = page.slug;
   const { blocks, issues } = parseBlocks(page.blocks);
   if (issues.length > 0) {
     console.warn(

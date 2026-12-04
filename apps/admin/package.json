@@ -9,18 +9,21 @@
     "build": "astro build",
     "preview": "astro preview",
     "cf-typegen": "wrangler types",
-    "typecheck": "wrangler types && astro check",
+    "typecheck": "wrangler types && astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "deploy": "wrangler deploy",
     "test:e2e": "playwright test",
-    "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file ../../packages/db/seed/local.sql && wrangler d1 execute DB --local --file ../../packages/db/seed/content-local.sql && wrangler d1 execute DB --local --file e2e/seed-audit.sql"
+    "db:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/content-local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file e2e/seed-audit.sql",
+    "db:e2e": "wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file e2e/seed-audit.sql"
   },
   "dependencies": {
     "@allweb/auth": "workspace:*",
+    "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",
     "astro": "^7.4.14",
+    "drizzle-orm": "^0.45.4",
     "svelte": "^5.60.0"
   },
   "devDependencies": {

@@ -23,6 +23,8 @@ const ACTION_LABELS: Record<string, string> = {
   'page.update': 'Mengubah halaman',
   'page.publish': 'Menerbitkan halaman',
   'page.delete': 'Menghapus halaman',
+  'page.discard_draft': 'Membuang draf halaman',
+  'page.change_slug': 'Mengubah alamat halaman',
   'post.create': 'Membuat artikel',
   'post.update': 'Mengubah artikel',
   'post.publish': 'Menerbitkan artikel',

@@ -9,7 +9,7 @@
  */
 
 /** Prefix path yang TIDAK lewat cache HTML (punya aturan sendiri atau dinamis). */
-export const CACHE_BYPASS_PREFIXES = ['/api/', '/og/', '/media/', '/_'] as const;
+export const CACHE_BYPASS_PREFIXES = ['/api/', '/og/', '/media/', '/preview/', '/_'] as const;
 
 /**
  * Parameter pelacakan yang tidak memengaruhi isi halaman. Dibuang dari kunci, supaya
