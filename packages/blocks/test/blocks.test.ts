@@ -11,6 +11,7 @@ import {
   paragraphs,
   parseBlock,
   parseBlocks,
+  focalClass,
   resolveImage,
   serializeJsonLd,
 } from '../src';
@@ -161,6 +162,33 @@ describe('media & JSON-LD', () => {
     });
     expect(resolveImage({ mediaId: MEDIA, alt: 'Ganti' }, ctx)?.alt).toBe('Ganti');
     expect(resolveImage({ mediaId: crypto.randomUUID() }, ctx)).toBeUndefined();
+  });
+
+  it('resolveImage: srcset diteruskan, titik fokus jadi kelas (kelipatan 10)', () => {
+    const ctx = {
+      media: new Map([
+        [
+          MEDIA,
+          {
+            url: '/m.jpg',
+            alt: '',
+            srcset: '/480.webp 480w, /m.jpg 1200w',
+            focalX: 23,
+            focalY: 86,
+          },
+        ],
+      ]),
+      posts: new Map(),
+    };
+    expect(resolveImage({ mediaId: MEDIA }, ctx)).toMatchObject({
+      srcset: '/480.webp 480w, /m.jpg 1200w',
+      focalClass: 'fx-20 fy-90',
+    });
+    expect(focalClass(50, 50)).toBeUndefined();
+    expect(focalClass(54, 46)).toBeUndefined();
+    expect(focalClass()).toBeUndefined();
+    expect(focalClass(0, 100)).toBe('fx-0 fy-100');
+    expect(focalClass(-5, 140)).toBe('fx-0 fy-100');
   });
 
   it('satu FAQPage untuk semua blok faq; serialisasi aman untuk <script>', () => {

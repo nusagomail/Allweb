@@ -4,6 +4,8 @@ import { createTranslator, type PostView } from '@allweb/core';
 import type { BlockComponents } from '../blocks';
 import BlockList from '../components/BlockList.astro';
 
+import '../styles/focal.css';
+
 interface Props {
   post: PostView;
   components: BlockComponents;
@@ -42,8 +44,10 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone
   </header>
   {post.cover && (
     <img
-      class="cover"
+      class:list={['cover', post.cover.focalClass]}
       src={post.cover.src}
+      srcset={post.cover.srcset}
+      sizes={post.cover.srcset ? '(min-width: 48rem) 48rem, 100vw' : undefined}
       alt={post.cover.alt}
       width={post.cover.width}
       height={post.cover.height}
@@ -75,7 +79,10 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone
       <aside class="author" aria-label={t('blog.aboutAuthor')}>
         {post.author.avatar && (
           <img
+            class={post.author.avatar.focalClass}
             src={post.author.avatar.src}
+            srcset={post.author.avatar.srcset}
+            sizes={post.author.avatar.srcset ? '64px' : undefined}
             alt=""
             width="64"
             height="64"
@@ -197,6 +204,7 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone
     border-radius: var(--radius);
   }
   .author img {
+    object-fit: cover;
     border-radius: 50%;
     flex: none;
   }

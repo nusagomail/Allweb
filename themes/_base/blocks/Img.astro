@@ -1,22 +1,35 @@
 ---
 // Gambar dari media library. Media yang sudah dihapus → tidak dirender (halaman tetap tampil).
+// `srcset` dari versi WebP kecil (dibuat saat unggah, ADR 0023); titik fokus lewat kelas
+// `fx-NN fy-NN` (bukan style inline: CSP berbasis hash, ADR 0012).
 import { resolveImage, type BlockContext, type ImageRef } from '@allweb/blocks';
+
+import '../styles/focal.css';
 
 interface Props {
   image: ImageRef;
   ctx: BlockContext;
   eager?: boolean;
+  /** Lebar tampil untuk memilih versi dari `srcset`; bawaan: selebar kolom konten. */
   sizes?: string;
   class?: string;
 }
-const { image, ctx, eager = false, class: className } = Astro.props;
+const {
+  image,
+  ctx,
+  eager = false,
+  sizes = '(min-width: 72rem) 72rem, 100vw',
+  class: className,
+} = Astro.props;
 const img = resolveImage(image, ctx);
 ---
 
 {img && (
   <img
-    class={className}
+    class:list={[className, img.focalClass]}
     src={img.src}
+    srcset={img.srcset}
+    sizes={img.srcset ? sizes : undefined}
     alt={img.alt}
     width={img.width}
     height={img.height}

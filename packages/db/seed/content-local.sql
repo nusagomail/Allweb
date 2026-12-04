@@ -8,13 +8,13 @@ DELETE FROM media WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 DELETE FROM redirects WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 DELETE FROM navigation WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 
-INSERT INTO media (id, site_id, r2_key, mime, size, width, height, alt, folder) VALUES
-  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/hero.svg', 'image/svg+xml', 0, 1200, 675, '{"id":"Ilustrasi pegunungan saat fajar","en":"Illustration of mountains at dawn"}', 'demo'),
-  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-1.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak biru","en":"Abstract blue shapes"}', 'demo'),
-  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-2.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak hijau","en":"Abstract green shapes"}', 'demo'),
-  ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-3.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak jingga","en":"Abstract orange shapes"}', 'demo'),
-  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/orang.svg', 'image/svg+xml', 0, 96, 96, '{"id":"","en":""}', 'demo'),
-  ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/logo.svg', 'image/svg+xml', 0, 160, 48, '{"id":"Logo mitra","en":"Partner logo"}', 'demo');
+INSERT INTO media (id, site_id, r2_key, mime, size, width, height, alt, folder, name) VALUES
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/hero.svg', 'image/svg+xml', 0, 1200, 675, '{"id":"Ilustrasi pegunungan saat fajar","en":"Illustration of mountains at dawn"}', 'demo', 'hero.svg'),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-1.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak biru","en":"Abstract blue shapes"}', 'demo', 'foto-1.svg'),
+  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-2.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak hijau","en":"Abstract green shapes"}', 'demo', 'foto-2.svg'),
+  ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/foto-3.svg', 'image/svg+xml', 0, 800, 600, '{"id":"Bentuk abstrak jingga","en":"Abstract orange shapes"}', 'demo', 'foto-3.svg'),
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/orang.svg', 'image/svg+xml', 0, 96, 96, '{"id":"","en":""}', 'demo', 'orang.svg'),
+  ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/logo.svg', 'image/svg+xml', 0, 160, 48, '{"id":"Logo mitra","en":"Partner logo"}', 'demo', 'logo.svg');
 
 INSERT INTO pages (id, slug, status, published_at, site_id) VALUES
   ('demo-a-page-home', 'home', 'published', 1790820000000, '00000000-0000-4000-8000-00000000000a'),

@@ -84,7 +84,7 @@ test.describe('Dashboard', () => {
       'page',
     );
     await expect(menu.getByRole('link', { name: 'Blog' })).toBeVisible();
-    await expect(menu.getByText('Media')).toContainText('segera');
+    await expect(menu.getByRole('link', { name: 'Media' })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('blog');
     await noHorizontalScroll(page);
 

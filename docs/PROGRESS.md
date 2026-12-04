@@ -39,6 +39,17 @@
 - [x] 21. Review keamanan & fase: laporan `docs/reviews/fase-1.md` (review keamanan manual, semua kriteria §14 terpenuhi kecuali item yang menunggu domain/kunci pemilik); tes pemindai `packages/db/test/tenant-guard.test.ts` memastikan tidak ada query mentah di luar `forSite()`/`platform.ts`; temuan `pnpm audit` di alat pengembangan ditambal lewat `overrides` (0 temuan). **Menunggu:** cek staging oleh pemilik
 - [x] 22. Tampilan modern (permintaan pemilik 2026-12-04): skill desain `ui-ux-pro-max` + `frontend-ui-engineering` terpasang (docs/skills-inventory.md §2c); header baru: ikon tema, tombol bahasa ID | EN, menu hamburger di HP; desain `_base` & Samudra disegarkan (ADR 0022). **Menunggu:** cek staging oleh pemilik bersama tugas 21
 
+**Fase 1 selesai** (diterima pemilik 2026-12-04, `docs/reviews/fase-1.md`).
+
+## Fase 2 — Konten Kaya
+
+- [x] 1. Media library: unggah langsung ke R2 (beberapa file sekaligus, folder), versi WebP 480/960/1600 px dibuat di browser admin (tanpa biaya transformasi), server memeriksa jenis & ukuran dari isi file, grid + cari (nama & alt) + saring folder, detail: nama, folder, alt per bahasa, titik fokus, info, daftar pemakaian, hapus hanya bila tidak dipakai. Situs publik memakai `srcset` + kelas titik fokus. Migrasi 0004 (hanya tambah kolom). ADR 0023; tes unit db/core/blocks + 3 skenario E2E admin × 3 viewport
+- [ ] 2. Blok media: galeri lanjutan, video (R2 / Stream)
+- [ ] 3. Animasi & transisi: View Transitions, util animasi CSS/scroll, `prefers-reduced-motion`
+- [ ] 4. Modul tools: kerangka alat + blok `tool` + 1 kalkulator contoh
+- [ ] 5. Cek performa ulang: budget tetap terpenuhi
+- [ ] 6. Review fase (BLUEPRINT §14 Fase 2)
+
 ## Keputusan pemilik (2026-12-03)
 
 - Repo: `nusagomail/Allweb`.
@@ -51,3 +62,4 @@
 - Skill dipasang permanen di scope project (repo).
 - Email notifikasi: **Cloudflare Email Service** (BLUEPRINT §16 no.2). → ADR 0009.
 - Bot AI default: **pilih-pilih** (pencari AI boleh, pelatih model dilarang; BLUEPRINT §16 no.5). → ADR 0010.
+- Fase 1 diterima (2026-12-04). Media: versi ukuran gambar dibuat di browser admin, bukan Cloudflare Images (tanpa biaya). → ADR 0023.

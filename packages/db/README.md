@@ -64,3 +64,4 @@ if (site) {
 | `0001_content.sql` (14 tabel konten)                   | otomatis saat merge | ⏳ sebelum rilis berikutnya |
 | `0002_page_drafts.sql` (draf halaman, token pratinjau) | otomatis saat merge | ⏳ sebelum rilis berikutnya |
 | `0003_post_drafts.sql` (draf artikel, token artikel)   | otomatis saat merge | ⏳ sebelum rilis berikutnya |
+| `0004_media_library.sql` (nama, fokus, versi media)    | otomatis saat merge | ⏳ sebelum rilis berikutnya |

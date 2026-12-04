@@ -1,0 +1,237 @@
+---
+/**
+ * Media library per situs (Fase 2 tugas 1, ADR 0023): unggah, cari, saring folder, grid.
+ * Cari & saring tanpa JavaScript (form GET); unggah lewat island (versi WebP dibuat di browser).
+ */
+import { listMediaFolders, listMediaLibrary } from '@allweb/core';
+import { mediaFolderSchema } from '@allweb/db';
+
+import MediaUploader from '../../../../components/media/MediaUploader.svelte';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { formatBytes } from '../../../../lib/format';
+import { adminMediaUrl, MIME_LABELS, thumbKey } from '../../../../lib/media';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const here = sitePath(site.slug, 'media');
+
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim().slice(0, 100);
+const folderParam = params.get('folder');
+// `?folder=` kosong / tidak ada = semua folder; `?folder=/` = akar saja.
+const folderParsed =
+  folderParam === '/'
+    ? { success: true as const, data: '' }
+    : mediaFolderSchema.safeParse(folderParam ?? '');
+const folder = folderParam && folderParsed.success ? folderParsed.data : undefined;
+const page = Number(params.get('page') ?? '1') || 1;
+
+const [result, folders] = await Promise.all([
+  listMediaLibrary(scope, { q, folder, page }),
+  listMediaFolders(scope),
+]);
+
+const link = (over: Record<string, string | number | undefined>) => {
+  const p = new URLSearchParams();
+  const merged = { q, folder: folderParam ?? undefined, page: undefined, ...over };
+  for (const [k, v] of Object.entries(merged)) {
+    if (v !== undefined && v !== '' && !(k === 'page' && String(v) === '1')) p.set(k, String(v));
+  }
+  const s = p.toString();
+  return s ? `${here}?${s}` : here;
+};
+
+const DONE: Record<string, string> = {
+  uploaded: 'Gambar berhasil diunggah.',
+  deleted: 'Media dihapus.',
+};
+const done = DONE[params.get('done') ?? ''];
+---
+
+<AdminLayout title={`Media · ${site.name}`} site={site} active="media">
+  <h1>Media</h1>
+  <p class="muted">
+    Semua gambar situs ini. Unggah sekali, lalu pakai di halaman, artikel, dan pengaturan.
+  </p>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+
+  <MediaUploader
+    client:idle
+    uploadUrl={`/api/sites/${site.slug}/media`}
+    folder={folder ?? ''}
+    folders={folders}
+  />
+
+  <form method="get" class="filters" role="search" aria-label="Cari media">
+    <label>
+      <span>Cari</span>
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="nama atau teks alternatif"
+        maxlength="100"
+      />
+    </label>
+    <label>
+      <span>Folder</span>
+      <select name="folder">
+        <option value="" selected={folder === undefined}>
+          Semua folder
+        </option>
+        <option value="/" selected={folder === ''}>
+          (Tanpa folder)
+        </option>
+        {folders.map((f) => (
+          <option value={f} selected={folder === f}>
+            {f}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button type="submit">Terapkan</button>
+  </form>
+
+  <p class="muted count" data-testid="media-count">
+    {result.total} media{q && ` cocok dengan “${q}”`}
+  </p>
+
+  {result.items.length === 0 ? (
+    <p class="card empty">
+      {q || folder !== undefined
+        ? 'Tidak ada media yang cocok. Coba kata lain atau pilih “Semua folder”.'
+        : 'Belum ada media. Unggah gambar pertama di atas.'}
+    </p>
+  ) : (
+    <ul class="grid" data-testid="media-grid">
+      {result.items.map((m) => (
+        <li class="item">
+          <a href={sitePath(site.slug, `media/${m.id}`)} class="thumb-link">
+            <span class="thumb">
+              <img
+                src={adminMediaUrl(site.slug, thumbKey(m))}
+                alt={m.alt[site.defaultLocale as 'id' | 'en'] ?? ''}
+                loading="lazy"
+                decoding="async"
+                width={m.width ?? undefined}
+                height={m.height ?? undefined}
+              />
+            </span>
+            <span class="name">{m.name || '(tanpa nama)'}</span>
+          </a>
+          <span class="meta muted">
+            {MIME_LABELS[m.mime] ?? m.mime}
+            {m.width && m.height ? ` · ${String(m.width)}×${String(m.height)}` : ''} ·{' '}
+            {formatBytes(m.size)}
+            {m.folder && ` · ${m.folder}`}
+          </span>
+          {Object.keys(m.alt).length === 0 && <span class="badge warn">Tanpa alt</span>}
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {result.pages > 1 && (
+    <nav class="pager" aria-label="Halaman media">
+      {result.page > 1 && <a href={link({ page: result.page - 1 })}>← Sebelumnya</a>}
+      <span>
+        Halaman {result.page} dari {result.pages}
+      </span>
+      {result.page < result.pages && <a href={link({ page: result.page + 1 })}>Berikutnya →</a>}
+    </nav>
+  )}
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+  }
+  .filters label {
+    display: grid;
+    gap: 0.2rem;
+    flex: 1 1 12rem;
+  }
+  .count {
+    margin: 1rem 0 0.75rem;
+  }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
+  .item {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    min-width: 0;
+  }
+  .thumb-link {
+    display: grid;
+    gap: 0.35rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .thumb {
+    display: block;
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: repeating-conic-gradient(var(--bg) 0% 25%, var(--surface) 0% 50%) 50% / 16px 16px;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .thumb-link:hover .thumb {
+    border-color: var(--accent);
+  }
+  .name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    font-size: 0.8125rem;
+  }
+  .warn {
+    justify-self: start;
+    background: var(--soft);
+    color: var(--warn);
+    font-size: 0.75rem;
+  }
+  .empty {
+    text-align: center;
+  }
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+  .pager a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>

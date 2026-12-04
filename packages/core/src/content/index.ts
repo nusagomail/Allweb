@@ -5,3 +5,5 @@ export * from './redirects';
 export * from './editing';
 export * from './page-editor';
 export * from './navigation';
+export * from './media-library';
+export * from './image-info';

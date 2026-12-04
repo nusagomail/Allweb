@@ -41,7 +41,7 @@ rahasia) agar admin bisa mengecek koneksi domain (ADR 0018).
 
 ## Menunggu pemilik
 
-1. **Cek manual staging** (langkah di laporan ke pemilik), lalu terima Fase 1.
+1. ~~Cek manual staging, lalu terima Fase 1~~ ✅ 2026-12-04.
 2. Widget Turnstile sungguhan + secret (`docs/deploy.md`).
 3. Domain usaha: email notifikasi (Cloudflare Email Service), `admin.<domain-utama>`, Custom Domain situs.
 4. Rilis production hanya atas permintaan pemilik (skill `release`).
@@ -49,4 +49,4 @@ rahasia) agar admin bisa mengecek koneksi domain (ADR 0018).
 
 ## Keputusan
 
-Menunggu cek pemilik.
+**Fase 1 diterima** oleh pemilik (2026-12-04): "Sudah cek, Fase 1 OK".

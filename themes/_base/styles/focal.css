@@ -1,0 +1,74 @@
+/*
+ * Titik fokus gambar media (ADR 0023): kelas `fx-NN fy-NN` dari resolveImage/focalClass.
+ * Lewat kelas, bukan style inline, karena CSP berbasis hash (ADR 0012). Berefek hanya pada
+ * gambar yang dipotong (object-fit: cover). Nama kelas unik, jadi aman walau global.
+ */
+:where(.fx-0, .fx-10, .fx-20, .fx-30, .fx-40, .fx-50, .fx-60, .fx-70, .fx-80, .fx-90, .fx-100) {
+  object-position: var(--fx) var(--fy);
+}
+.fx-0 {
+  --fx: 0%;
+}
+.fx-10 {
+  --fx: 10%;
+}
+.fx-20 {
+  --fx: 20%;
+}
+.fx-30 {
+  --fx: 30%;
+}
+.fx-40 {
+  --fx: 40%;
+}
+.fx-50 {
+  --fx: 50%;
+}
+.fx-60 {
+  --fx: 60%;
+}
+.fx-70 {
+  --fx: 70%;
+}
+.fx-80 {
+  --fx: 80%;
+}
+.fx-90 {
+  --fx: 90%;
+}
+.fx-100 {
+  --fx: 100%;
+}
+.fy-0 {
+  --fy: 0%;
+}
+.fy-10 {
+  --fy: 10%;
+}
+.fy-20 {
+  --fy: 20%;
+}
+.fy-30 {
+  --fy: 30%;
+}
+.fy-40 {
+  --fy: 40%;
+}
+.fy-50 {
+  --fy: 50%;
+}
+.fy-60 {
+  --fy: 60%;
+}
+.fy-70 {
+  --fy: 70%;
+}
+.fy-80 {
+  --fy: 80%;
+}
+.fy-90 {
+  --fy: 90%;
+}
+.fy-100 {
+  --fy: 100%;
+}

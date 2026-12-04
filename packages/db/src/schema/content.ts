@@ -57,6 +57,16 @@ export interface NavItem {
   href: string;
   children?: NavItem[];
 }
+/**
+ * Versi ukuran sebuah gambar (WebP), dibuat di browser admin saat unggah (ADR 0023).
+ * Disimpan di R2 di samping file asli; dipakai untuk `srcset`.
+ */
+export interface MediaVariant {
+  width: number;
+  height: number;
+  r2Key: string;
+  size: number;
+}
 export interface AuthorLink {
   label: string;
   url: string;
@@ -91,11 +101,25 @@ export const media = sqliteTable(
       .notNull()
       .default(sql`'{}'`),
     folder: text('folder').notNull().default(''),
+    /** Nama tampilan di admin (bawaan: nama file asli). */
+    name: text('name').notNull().default(''),
+    /**
+     * Titik fokus dalam persen (0–100), dipakai `object-position` saat gambar dipotong.
+     * Rentang divalidasi Zod (`mediaUpdateSchema`); CHECK sengaja tidak dipakai supaya migrasi
+     * cukup ADD COLUMN tanpa membuat ulang tabel yang dirujuk FK.
+     */
+    focalX: integer('focal_x').notNull().default(50),
+    focalY: integer('focal_y').notNull().default(50),
+    variants: text('variants', { mode: 'json' })
+      .$type<MediaVariant[]>()
+      .notNull()
+      .default(sql`'[]'`),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex('media_id_site').on(t.id, t.siteId),
     index('media_site_folder_idx').on(t.siteId, t.folder),
+    index('media_site_created_idx').on(t.siteId, t.createdAt),
     check('media_size_positive', sql`${t.size} >= 0`),
   ],
 );

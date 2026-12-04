@@ -14,6 +14,7 @@ import {
   nextScheduledPage,
   loadMedia,
   mediaKeyForSite,
+  mediaSrcset,
   pagePath,
   pageSlugFromPath,
 } from '../src';
@@ -88,10 +89,23 @@ describe('media', () => {
       height: 675,
       alt: 'Illustration of mountains at dawn',
       mime: 'image/svg+xml',
+      focalX: 50,
+      focalY: 50,
     });
     expect(m.size).toBe(1);
     expect((await loadMedia(b, [id], 'en')).size).toBe(0);
     expect((await loadMedia(a, [], 'en')).size).toBe(0);
+  });
+
+  it('mediaSrcset: versi kecil urut naik + file asli terbesar; SVG/tanpa versi → tidak ada', () => {
+    const v = (width: number) => ({ width, r2Key: `${A}/m/x/${String(width)}.webp` });
+    expect(
+      mediaSrcset({ r2Key: `${A}/m/x/original.jpg`, width: 1200, variants: [v(960), v(480)] }),
+    ).toBe(
+      `/media/${A}/m/x/480.webp 480w, /media/${A}/m/x/960.webp 960w, /media/${A}/m/x/original.jpg 1200w`,
+    );
+    expect(mediaSrcset({ r2Key: `${A}/x.svg`, width: null, variants: [v(480)] })).toBeUndefined();
+    expect(mediaSrcset({ r2Key: `${A}/x.png`, width: 400, variants: [] })).toBeUndefined();
   });
 
   it.each([
