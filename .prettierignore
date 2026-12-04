@@ -6,6 +6,7 @@ dist
 coverage
 playwright-report
 test-results
+.lighthouseci
 
 # Dokumen dari pemilik: jangan diformat ulang otomatis
 BLUEPRINT.md

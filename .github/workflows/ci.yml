@@ -56,3 +56,29 @@ jobs:
             apps/web/test-results/
             apps/admin/test-results/
           retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (HP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @allweb/web exec playwright install --with-deps chromium
+      # Budget (lighthouserc.cjs): skor ≥ 90 semua kategori, LCP < 2,5 dtk, CLS < 0,1, TBT < 200 ms.
+      - name: Ukur & cek budget
+        working-directory: apps/web
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+          pnpm lighthouse
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: apps/web/.lighthouseci/
+          retention-days: 14

@@ -25,3 +25,21 @@
 - Data: seed lokal yang sama dengan `apps/web` + `e2e/seed-audit.sql`.
 
 Di CI (tugas 8), Vitest berjalan di setiap PR, dan Playwright menyusul di pipeline yang sama.
+
+## Lighthouse CI (budget performa, ADR 0021)
+
+```sh
+CHROME_PATH=/path/ke/chrome pnpm --filter @allweb/web lighthouse
+```
+
+Skrip ini menjalankan seed lokal, build, `astro preview`, lalu mengukur 5 halaman (Demo A: beranda,
+blog, artikel, `/en/`; Demo B bertema Samudra) masing-masing 3 kali dengan preset **mobile**
+Lighthouse. Nilai yang dipakai adalah median. Budget ada di `apps/web/lighthouserc.cjs`; job CI
+"Lighthouse (HP)" gagal jika ada yang melewati batas:
+
+- skor ≥ 90 untuk performance, accessibility, best-practices, SEO, dan agentic-browsing;
+- LCP < 2,5 dtk, CLS < 0,1, TBT < 200 ms. TBT dipakai sebagai pengganti INP, yang tidak bisa
+  diukur di lab.
+
+Laporan HTML/JSON tersimpan di `apps/web/.lighthouseci/` (artifact CI `lighthouse-reports`) dan
+tidak diunggah ke server publik. Di sandbox Claude, pakai `CHROME_PATH=/opt/pw-browsers/chromium`.
