@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { openMenu } from './menu';
+
 // Demo B memakai tema Samudra (seed lokal); Demo A tetap _base. BLUEPRINT §14 Fase 1:
 // dua situs, dua desain berbeda dari satu Worker.
 const B = 'http://situs-b.localhost:4329/';
@@ -49,6 +51,7 @@ test.describe('Tema Samudra', () => {
 
   test('tombol mode warna & pilihan bahasa tetap berfungsi', async ({ page }) => {
     await page.goto(B);
+    await openMenu(page);
     await expect(page.getByTestId('theme-toggle')).toBeVisible();
     await page.getByTestId('lang-switcher').getByRole('link').first().click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');

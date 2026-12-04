@@ -111,11 +111,11 @@
 /* Header */
 .t-samudra .sm-header-inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding-block: 1rem;
+  gap: 1rem 1.5rem;
+  min-height: 4.5rem;
+  padding-block: 0.75rem;
 }
 .t-samudra .sm-site-name {
   font-family: var(--font-heading);

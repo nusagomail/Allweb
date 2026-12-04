@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { openMenu } from './menu';
+
 // Warna latar tema _base (lihat themes/_base/theme.config.ts).
 const LIGHT_BG = 'rgb(255, 255, 255)';
-const DARK_BG = 'rgb(15, 17, 21)';
+const DARK_BG = 'rgb(16, 17, 20)';
 
 const bodyBg = (page: Page) =>
   page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -44,6 +46,7 @@ test.describe('Mode warna (ADR 0002)', () => {
   test('tombol pilihan tersimpan setelah reload, dan "Sistem" menghapusnya', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
+    await openMenu(page);
     const toggle = page.getByTestId('theme-toggle');
     const dark = toggle.getByRole('button', { name: 'Gelap' });
     await expect(toggle.getByRole('button', { name: 'Sistem' })).toHaveAttribute(
@@ -61,6 +64,7 @@ test.describe('Mode warna (ADR 0002)', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await bodyBg(page)).toBe(DARK_BG);
+    await openMenu(page);
     await expect(async () => {
       await expect(dark).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
     }).toPass();
@@ -73,6 +77,7 @@ test.describe('Mode warna (ADR 0002)', () => {
 
   test('label tombol mengikuti bahasa situs', async ({ page }) => {
     await page.goto('http://situs-b.localhost:4329/');
+    await openMenu(page);
     await expect(
       page.getByTestId('theme-toggle').getByRole('button', { name: 'Dark' }),
     ).toBeVisible();

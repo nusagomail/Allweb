@@ -12,6 +12,8 @@ import {
   type SiteNavigation,
   type ThemeConfig,
 } from '@allweb/core';
+import HeaderMenu from '@allweb/theme-base/components/HeaderMenu.astro';
+import LangSwitch from '@allweb/theme-base/components/LangSwitch.astro';
 import SeoHead from '@allweb/theme-base/components/SeoHead.astro';
 import SiteNav from '@allweb/theme-base/components/SiteNav.astro';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
@@ -28,13 +30,11 @@ interface Props {
 }
 
 const { seo, jsonLd, theme, locales, nav } = Astro.props;
-const { site, locale, path } = Astro.locals;
+const { site, locale } = Astro.locals;
 const t = createTranslator(locale);
 // Hash CSP token tema didaftarkan halaman sebelum render (ADR 0012).
 const css = themeCss(theme);
-const languages = localeAlternates(path, site).filter(
-  (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
-);
+const languageNames = { id: t('lang.name.id'), en: t('lang.name.en') };
 const blogHref =
   site.modules['blog'] === true && (nav?.header.length ?? 0) === 0
     ? localizePath('/blog', locale, site)
@@ -63,27 +63,27 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
           <a class="sm-site-name" href={homeHref} data-testid="site-name">
             {site.name}
           </a>
-          <SiteNav
-            items={nav?.header ?? []}
-            label={t('nav.main')}
-            variant="header"
-            testId="site-nav"
-          />
-          <div class="sm-tools">
-            {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
-            <nav aria-label={t('lang.label')} data-testid="lang-switcher">
-              {languages.map((alt) => (
-                <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>
-                  {t(`lang.name.${alt.locale}`)}
-                </a>
-              ))}
-            </nav>
-            <ThemeToggle
-              client:idle
-              label={t('theme.label')}
-              labels={{ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') }}
+          <HeaderMenu label={t('nav.menu')} closeLabel={t('nav.close')}>
+            <SiteNav
+              items={nav?.header ?? []}
+              label={t('nav.main')}
+              variant="header"
+              testId="site-nav"
             />
-          </div>
+            <div class="header-tools sm-tools">
+              {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
+              <LangSwitch label={t('lang.label')} locales={locales} names={languageNames} />
+              <ThemeToggle
+                client:idle
+                label={t('theme.label')}
+                labels={{
+                  system: t('theme.system'),
+                  light: t('theme.light'),
+                  dark: t('theme.dark'),
+                }}
+              />
+            </div>
+          </HeaderMenu>
         </div>
       </div>
       <Wave class="sm-header-wave" />

@@ -37,6 +37,7 @@
 - [x] 19. Lighthouse CI (budget mobile: skor ≥ 90 semua kategori, LCP/CLS/TBT) + Playwright 3 viewport di pipeline (ADR 0021)
 - [x] 20. Skill proyek di `.claude/skills/`: add-site, create-theme, create-block, db-change, seo-geo-check, release (docs/skills-inventory.md §5)
 - [x] 21. Review keamanan & fase: laporan `docs/reviews/fase-1.md` (review keamanan manual, semua kriteria §14 terpenuhi kecuali item yang menunggu domain/kunci pemilik); tes pemindai `packages/db/test/tenant-guard.test.ts` memastikan tidak ada query mentah di luar `forSite()`/`platform.ts`; temuan `pnpm audit` di alat pengembangan ditambal lewat `overrides` (0 temuan). **Menunggu:** cek staging oleh pemilik
+- [x] 22. Tampilan modern (permintaan pemilik 2026-12-04): skill desain `ui-ux-pro-max` + `frontend-ui-engineering` terpasang (docs/skills-inventory.md §2c); header baru: ikon tema, tombol bahasa ID | EN, menu hamburger di HP; desain `_base` & Samudra disegarkan (ADR 0022). **Menunggu:** cek staging oleh pemilik bersama tugas 21
 
 ## Keputusan pemilik (2026-12-03)
 

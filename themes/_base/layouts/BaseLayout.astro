@@ -13,6 +13,8 @@ import {
 } from '@allweb/core';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
 
+import HeaderMenu from '../components/HeaderMenu.astro';
+import LangSwitch from '../components/LangSwitch.astro';
 import SeoHead from '../components/SeoHead.astro';
 import SiteNav from '../components/SiteNav.astro';
 
@@ -28,15 +30,13 @@ interface Props {
 }
 
 const { seo, jsonLd, theme, locales, nav } = Astro.props;
-const { site, locale, path } = Astro.locals;
+const { site, locale } = Astro.locals;
 const t = createTranslator(locale);
 // Token warna tema = <style> inline. Halaman yang memakai layout ini WAJIB mendaftarkan
 // hash-nya ke CSP sebelum render: `Astro.csp?.insertStyleHash(await cspHash(themeCss(theme)))`
 // (ADR 0012); dicek tes E2E "tidak ada pelanggaran CSP".
 const css = themeCss(theme);
-const languages = localeAlternates(path, site).filter(
-  (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
-);
+const languageNames = { id: t('lang.name.id'), en: t('lang.name.en') };
 // Tanpa menu dari admin, tautan blog tetap tampil supaya blog bisa ditemukan.
 const blogHref =
   site.modules['blog'] === true && (nav?.header.length ?? 0) === 0
@@ -66,34 +66,35 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
         <a class="site-name" href={homeHref} data-testid="site-name">
           {site.name}
         </a>
-        <SiteNav
-          items={nav?.header ?? []}
-          label={t('nav.main')}
-          variant="header"
-          testId="site-nav"
-        />
-        <div class="header-tools">
-          {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
-          <nav aria-label={t('lang.label')} data-testid="lang-switcher">
-            {languages.map((alt) => (
-              <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>
-                {t(`lang.name.${alt.locale}`)}
-              </a>
-            ))}
-          </nav>
-          <ThemeToggle
-            client:idle
-            label={t('theme.label')}
-            labels={{ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') }}
+        <HeaderMenu label={t('nav.menu')} closeLabel={t('nav.close')}>
+          <SiteNav
+            items={nav?.header ?? []}
+            label={t('nav.main')}
+            variant="header"
+            testId="site-nav"
           />
-        </div>
+          <div class="header-tools">
+            {blogHref && (
+              <a class="blog-link" href={blogHref}>
+                {t('blog.title')}
+              </a>
+            )}
+            <LangSwitch label={t('lang.label')} locales={locales} names={languageNames} />
+            <ThemeToggle
+              client:idle
+              label={t('theme.label')}
+              labels={{ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') }}
+            />
+          </div>
+        </HeaderMenu>
       </div>
     </header>
     <main id="konten" class="container">
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="container">
+      <div class="container footer-inner">
+        <p class="footer-name">{site.name}</p>
         <SiteNav
           items={nav?.footer ?? []}
           label={t('nav.footer')}
@@ -115,6 +116,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
   }
   body {
     margin: 0;
@@ -124,16 +126,27 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-body);
-    line-height: 1.6;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-heading);
-    line-height: 1.25;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   a {
     color: var(--color-primary);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
   }
   img,
   iframe {
@@ -150,16 +163,17 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     width: 100%;
     max-width: var(--content-width);
     margin-inline: auto;
-    padding-inline: 1rem;
+    padding-inline: 1.25rem;
   }
   main {
     flex: 1;
-    padding-block: 2rem;
+    padding-block: 2.5rem 4rem;
   }
   .skip-link {
     position: absolute;
     left: 1rem;
     top: -10rem;
+    z-index: 40;
     padding: 0.5rem 1rem;
     background: var(--color-surface);
     border-radius: var(--radius);
@@ -167,32 +181,75 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
   .skip-link:focus {
     top: 1rem;
   }
+  /* Header menempel di atas, sedikit tembus pandang. */
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
+    background: var(--color-bg);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .site-header {
+      background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+      backdrop-filter: saturate(180%) blur(14px);
+    }
   }
   .header-inner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-block: 0.75rem;
+    gap: 1rem;
+    min-height: 4rem;
   }
   .site-name {
     color: var(--color-text);
+    font-size: 1.0625rem;
     font-weight: 700;
+    letter-spacing: -0.02em;
     text-decoration: none;
   }
-  .header-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
+  .site-header .site-nav a,
+  .site-header .site-nav summary {
+    padding-inline: 0.875rem;
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-weight: 500;
+  }
+  .site-header .site-nav a:hover,
+  .site-header .site-nav summary:hover {
+    color: var(--color-text);
+    background: var(--color-surface);
+  }
+  .site-header .site-nav a[aria-current='page'] {
+    color: var(--color-text);
+    background: var(--color-surface);
+    font-weight: 600;
+  }
+  .header-tools .blog-link {
+    color: var(--color-text);
+    font-weight: 500;
+    text-decoration: none;
   }
   .site-footer {
+    margin-top: auto;
     border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
     color: var(--color-muted);
     font-size: 0.875rem;
+  }
+  .footer-inner {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 2.5rem;
+  }
+  .footer-name {
+    margin: 0;
+    color: var(--color-text);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .site-footer p {
+    margin: 0;
   }
 </style>

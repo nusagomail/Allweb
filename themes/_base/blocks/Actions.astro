@@ -26,23 +26,39 @@ const { actions } = Astro.props;
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 1.5rem;
+    margin-top: 1.75rem;
   }
   .btn {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    padding: 0.5rem 1.25rem;
+    padding: 0.625rem 1.375rem;
     border-radius: var(--radius);
-    border: 2px solid var(--color-primary);
+    border: 1px solid var(--color-primary);
     font-weight: 600;
     text-decoration: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      transform 150ms ease;
+  }
+  .btn:active {
+    transform: translateY(1px);
   }
   .btn--primary {
     background: var(--color-primary);
     color: var(--color-on-primary);
   }
   .btn--secondary {
-    color: var(--color-primary);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+  .btn--secondary:hover {
+    background: var(--color-surface);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
   }
 </style>

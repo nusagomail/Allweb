@@ -12,3 +12,7 @@ test-results
 BLUEPRINT.md
 WORKPLAN.md
 worker-configuration.d.ts
+
+# Skill pihak ketiga yang disalin apa adanya (data besar, bukan kode proyek)
+.claude/skills/ui-ux-pro-max/
+.claude/skills/frontend-ui-engineering/

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { openMenu } from './menu';
+
 // Data: packages/db/seed/content-local.sql (Demo A: blog aktif; Demo B: tanpa blog).
 const B = 'http://situs-b.localhost:4329';
 
@@ -17,6 +19,7 @@ test.describe('Halaman dari database', () => {
       );
     expect(types.filter((t) => t === 'FAQPage')).toHaveLength(1);
 
+    await openMenu(page);
     await page.getByTestId('lang-switcher').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/tentang$/);
     await expect(page.locator('h1')).toHaveText('About us');
@@ -38,6 +41,7 @@ test.describe('Blog', () => {
   test('daftar artikel, paginasi, dan detail', async ({ page }) => {
     await page.goto('/');
     // Menu Demo A: "Blog" punya sub-menu (kategori) → buka dulu.
+    await openMenu(page);
     const nav = page.getByTestId('site-nav');
     await nav.locator('summary', { hasText: 'Blog' }).click();
     await nav.getByRole('link', { name: 'Blog', exact: true }).click();
@@ -81,6 +85,7 @@ test.describe('Blog', () => {
     await page.goto('/blog/hanya-indonesia');
     await expect(page.getByTestId('lang-switcher').getByRole('link')).toHaveCount(0);
     await page.goto('/blog/memulai-situs-pertama');
+    await openMenu(page);
     await expect(page.getByTestId('lang-switcher').getByRole('link')).toHaveCount(1);
   });
 

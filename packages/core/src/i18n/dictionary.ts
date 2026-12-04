@@ -59,6 +59,8 @@ const id = {
   'notFound.back': 'Kembali ke beranda',
   'footer.copyright': '© {year} {site}. Hak cipta dilindungi.',
   'nav.main': 'Menu utama',
+  'nav.menu': 'Buka menu',
+  'nav.close': 'Tutup menu',
   'nav.footer': 'Menu bawah',
   'demo.clicks': 'Islands aktif: diklik {count} kali',
 } as const;
@@ -123,6 +125,8 @@ const en = {
   'notFound.back': 'Back to home',
   'footer.copyright': '© {year} {site}. All rights reserved.',
   'nav.main': 'Main menu',
+  'nav.menu': 'Open menu',
+  'nav.close': 'Close menu',
   'nav.footer': 'Footer menu',
   'demo.clicks': 'Islands active: clicked {count} times',
 } as const satisfies Record<MessageKey, string>;
