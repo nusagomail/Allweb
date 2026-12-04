@@ -1,0 +1,179 @@
+/*
+ * Gaya global tema Samudra. CSS ini ikut terbundel di setiap halaman (registry tema statis),
+ * jadi SEMUA aturan wajib di bawah `.t-samudra` (kelas di <html>) supaya tidak bocor ke tema lain.
+ */
+
+/*
+ * Pita "laut dalam": header, hero, footer. Token warna tema ditimpa di dalam pita, jadi
+ * komponen bersama (menu, tombol mode warna, tombol aksi) otomatis memakai warna pita.
+ * Nilai-nilai ini dicek kontrasnya oleh apps/web/test/themes.test.ts (WCAG AA).
+ */
+.t-samudra .sm-tide {
+  --color-bg: #0d2b31;
+  --color-surface: #16404a;
+  --color-text: #eaf3f1;
+  --color-muted: #b5cfcb;
+  --color-primary: #f2b35b;
+  --color-on-primary: #0d2b31;
+  --color-border: #2d5a62;
+  --color-focus: #f2b35b;
+}
+/* Bidang berwarna pita (ombak di luar bidang ini memakai warna yang sama lewat currentColor). */
+.t-samudra .sm-band {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+/* Mode gelap: pita sedikit lebih terang dari halaman supaya tetap terbaca sebagai pita. */
+@supports (color: light-dark(#000, #fff)) {
+  .t-samudra .sm-tide {
+    --color-bg: light-dark(#0d2b31, #11414c);
+    --color-surface: light-dark(#16404a, #1a5260);
+  }
+}
+
+/* Dasar halaman. Sengaja tidak bergantung pada CSS global _base (bisa saja tidak terbundel). */
+.t-samudra *,
+.t-samudra *::before,
+.t-samudra *::after {
+  box-sizing: border-box;
+}
+.t-samudra body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: 1.65;
+}
+.t-samudra a {
+  color: var(--color-primary);
+}
+.t-samudra img {
+  max-width: 100%;
+  height: auto;
+}
+.t-samudra :focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.t-samudra .container {
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+.t-samudra .skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+.t-samudra .skip-link:focus {
+  top: 1rem;
+}
+.t-samudra h1,
+.t-samudra h2,
+.t-samudra h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.t-samudra main {
+  flex: 1;
+  padding-block: 2.5rem 4rem;
+}
+
+/* Tepi ombak: SVG inline yang diwarnai warna pita. */
+.t-samudra .sm-wave {
+  display: block;
+  width: 100%;
+  height: clamp(1.25rem, 4vw, 2.75rem);
+  color: var(--color-bg);
+}
+.t-samudra .sm-wave--top {
+  transform: scaleY(-1);
+}
+/* Tumpang 1px dengan bidang pita supaya tidak ada garis rambut di sambungan. */
+.t-samudra .sm-band + .sm-wave {
+  margin-top: -1px;
+}
+.t-samudra .sm-wave + .sm-band {
+  margin-top: -1px;
+}
+
+/* Header */
+.t-samudra .sm-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1rem;
+}
+.t-samudra .sm-site-name {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.t-samudra .sm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.t-samudra .sm-band a {
+  color: var(--color-text);
+}
+.t-samudra .sm-band .site-nav a[aria-current='page'] {
+  text-decoration-color: var(--color-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+/* Header langsung menyatu dengan hero pertama: ombak header disembunyikan. */
+.t-samudra body:has(main > [data-block='hero']:first-child) .sm-header-wave {
+  display: none;
+}
+.t-samudra body:has(main > [data-block='hero']:first-child) main {
+  padding-top: 0;
+}
+
+/* Footer */
+.t-samudra .sm-footer {
+  margin-top: auto;
+  font-size: 0.9375rem;
+}
+.t-samudra .sm-footer-inner {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.5rem 2.5rem;
+}
+.t-samudra .sm-footer-name {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  margin: 0;
+}
+.t-samudra .sm-footer p {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+/* Tombol aksi blok: kapsul. Spesifisitas (0,3,0) > gaya ter-scope _base (0,2,0). */
+.t-samudra .actions .btn {
+  border-radius: 999px;
+  padding-inline: 1.5rem;
+}
+
+/* Judul bagian blok: serif, sedikit lebih besar dari _base. */
+.t-samudra .block .block-title {
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+}

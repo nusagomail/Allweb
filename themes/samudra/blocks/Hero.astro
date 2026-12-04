@@ -1,0 +1,98 @@
+---
+// Hero Samudra: pita laut dalam selebar layar dengan judul serif besar dan tepi ombak.
+// Hero pertama menyatu dengan header (lihat styles/theme.css).
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+import Actions from '@allweb/theme-base/blocks/Actions.astro';
+import Img from '@allweb/theme-base/blocks/Img.astro';
+
+import Wave from '../components/Wave.astro';
+
+interface Props {
+  block: BlockOf<'hero'>;
+  ctx: BlockContext;
+  first: boolean;
+}
+const { block, ctx, first } = Astro.props;
+const { heading, subheading, image, actions, align } = block.data;
+const Heading = first ? 'h1' : 'h2';
+---
+
+<section
+  id={block.id}
+  class:list={['sm-tide', 'hero', `hero--${align}`, { 'hero--image': image, 'hero--first': first }]}
+  data-block="hero"
+>
+  <div class="sm-band band">
+    <div class="container inner">
+      <div class="text">
+        <Heading class="heading">{heading}</Heading>
+        {subheading && <p class="sub">{subheading}</p>}
+        <Actions actions={actions} />
+      </div>
+      {image && <Img class="hero-img" image={image} ctx={ctx} eager={first} />}
+    </div>
+  </div>
+  <Wave />
+</section>
+
+<style>
+  /* Keluar dari .container <main> supaya pita selebar layar (body: overflow-x clip). */
+  .hero {
+    margin-inline: calc(50% - 50vw);
+  }
+  .hero:not(.hero--first) {
+    margin-block: 2rem;
+  }
+  .band {
+    padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(1.5rem, 4vw, 3rem);
+  }
+  .hero--first .band {
+    padding-top: clamp(1.5rem, 5vw, 4rem);
+  }
+  .inner {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+  }
+  .inner > * {
+    min-width: 0;
+  }
+  @media (min-width: 52rem) {
+    .hero--image .inner {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+  .heading {
+    margin: 0;
+    max-width: 16ch;
+    font-size: clamp(2.5rem, 1.6rem + 4.2vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 1.25rem 0 0;
+    max-width: 38rem;
+    font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
+    color: var(--color-muted);
+  }
+  .hero--center .text {
+    text-align: center;
+    justify-items: center;
+  }
+  .hero--center .heading,
+  .hero--center .sub {
+    margin-inline: auto;
+  }
+  .hero--center :global(.actions) {
+    justify-content: center;
+  }
+  .hero :global(.actions) {
+    margin-top: 2rem;
+  }
+  .hero :global(.hero-img) {
+    display: block;
+    width: 100%;
+    border-radius: calc(var(--radius) * 1.6);
+  }
+</style>

@@ -30,4 +30,6 @@ Token jadi CSS custom properties: `--color-bg`, `--color-surface`, `--color-text
 
 1. Salin folder ini ke `themes/<slug>/`, ganti `name` paket dan `slug` di `theme.config.ts`.
 2. Daftarkan di `apps/web/src/themes/registry.ts`.
-3. Tes kontras (`apps/web/test/themes.test.ts`) otomatis memeriksa tema baru (WCAG AA).
+3. Tambahkan juga ke `THEME_CATALOG` (`packages/core/src/site-settings.ts`) dengan nama & deskripsi yang sama.
+4. CSS global tema: scope di bawah kelas pada `<html>` (lihat `themes/samudra`, ADR 0019).
+5. Tes kontras (`apps/web/test/themes.test.ts`) otomatis memeriksa tema baru (WCAG AA).

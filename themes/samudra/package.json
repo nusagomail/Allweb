@@ -1,0 +1,30 @@
+{
+  "name": "@allweb/theme-samudra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tema Samudra: pita laut dalam, judul serif besar, tepi ombak.",
+  "exports": {
+    "./theme.config": "./theme.config.ts",
+    "./layouts/*.astro": "./layouts/*.astro",
+    "./blocks": "./blocks/index.ts",
+    "./styles/*.css": "./styles/*.css"
+  },
+  "scripts": {
+    "typecheck": "astro check --root ."
+  },
+  "dependencies": {
+    "@allweb/blocks": "workspace:*",
+    "@allweb/core": "workspace:*",
+    "@allweb/theme-base": "workspace:*",
+    "@allweb/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
+    "typescript": "~6.0.3"
+  }
+}

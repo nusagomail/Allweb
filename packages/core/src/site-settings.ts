@@ -19,6 +19,12 @@ export const THEME_CATALOG = [
     name: 'Dasar',
     description: 'Tema acuan yang bersih dan netral; fallback untuk semua tema.',
   },
+  {
+    slug: 'samudra',
+    name: 'Samudra',
+    description:
+      'Pita laut dalam dengan tepi ombak dan judul serif besar; cocok untuk usaha pesisir.',
+  },
 ] as const satisfies readonly { slug: string; name: string; description: string }[];
 
 /** Modul yang bisa dinyalakan per situs (`sites.modules`). */
