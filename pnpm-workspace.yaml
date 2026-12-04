@@ -16,3 +16,11 @@ packageExtensions:
     dependencies:
       '@emnapi/core': ^1.11.3
       '@emnapi/runtime': ^1.11.3
+
+# Tambalan keamanan dependency alat pengembangan (wrangler/miniflare/drizzle-kit), bukan kode
+# yang berjalan di Worker. Hapus begitu versi induknya sudah memakai versi aman (tugas 21).
+overrides:
+  'undici@>=7.0.0 <7.30.1': ^7.30.5
+  'ws@>=8.0.0 <8.23.0': ^8.23.1
+  'sharp@<0.35.5': ^0.35.6
+  'esbuild@<=0.24.2': ^0.25.12
