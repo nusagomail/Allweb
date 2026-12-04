@@ -1,0 +1,338 @@
+---
+/**
+ * Domain situs (BLUEPRINT §5 & §12, ADR 0018): daftar, tambah, jadikan utama, hapus, cek
+ * koneksi, dan checklist menyambungkan domain di Cloudflare. Admin hanya mencatat domain;
+ * Custom Domain di Cloudflare dibuat pemilik (butuh akses akun).
+ */
+import {
+  addDomain,
+  checkDomain,
+  invalidateTenant,
+  listDomains,
+  removeDomain,
+  setPrimaryDomain,
+  type DomainCheck,
+} from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { env } from 'cloudflare:workers';
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { audit } from '../../../lib/audit';
+import { sitePath } from '../../../lib/paths';
+import { afterPublish } from '../../../lib/publish';
+import { loadSite } from '../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { db, site, scope } = loaded;
+const here = sitePath(site.slug, 'domains');
+
+let error: string | null = null;
+let draft = '';
+let checks: Map<string, DomainCheck> | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 4 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  const action = field('action');
+  /** Hostname berubah → cache tenant & URL kanonik situs ikut berubah. */
+  const refresh = async (hostnames: string[]) => {
+    const all = new Set([...hostnames, ...(await listDomains(scope)).map((d) => d.hostname)]);
+    await Promise.all([...all].map((h) => invalidateTenant(env.CACHE, h)));
+    await afterPublish(site, [], (task) => {
+      Astro.locals.cfContext.waitUntil(task);
+    });
+  };
+  if (action === 'add') {
+    draft = field('hostname');
+    const result = await addDomain(db, scope, draft);
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'domain.add',
+        entity: 'domain',
+        entityId: result.value.id,
+        diff: { hostname: result.value.hostname, primary: result.value.isPrimary },
+      });
+      await refresh([result.value.hostname]);
+      return Astro.redirect(`${here}?done=added`, 303);
+    }
+    error = result.issues[0]?.message ?? 'Domain tidak valid';
+    Astro.response.status = 422;
+  } else if (action === 'primary') {
+    const row = await setPrimaryDomain(scope, field('id'));
+    if (row) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'domain.primary',
+        entity: 'domain',
+        entityId: row.id,
+        diff: { hostname: row.hostname },
+      });
+      await refresh([]);
+    }
+    return Astro.redirect(`${here}?done=primary`, 303);
+  } else if (action === 'remove') {
+    const row = await removeDomain(scope, field('id'));
+    if (row) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'domain.remove',
+        entity: 'domain',
+        entityId: row.id,
+        diff: { hostname: row.hostname },
+      });
+      await refresh([row.hostname]);
+    }
+    return Astro.redirect(`${here}?done=removed`, 303);
+  } else if (action === 'check') {
+    const list = await listDomains(scope);
+    const results = await Promise.all(list.map((d) => checkDomain(d.hostname, site.id)));
+    checks = new Map(list.map((d, i) => [d.id, results[i] ?? { status: 'unreachable' }]));
+  }
+}
+
+const rows = await listDomains(scope);
+const DONE: Record<string, string> = {
+  added: 'Domain ditambahkan. Ikuti langkah di bawah untuk menyambungkannya di Cloudflare.',
+  primary: 'Domain utama diganti.',
+  removed: 'Domain dihapus dari situs ini.',
+};
+const params = Astro.url.searchParams;
+const done = DONE[params.get('done') ?? ''];
+const created = params.get('created') === '1';
+const appEnv: string = env.APP_ENV;
+// Worker yang melayani situs publik di lingkungan ini (lihat wrangler.jsonc apps/web).
+const workerName = appEnv === 'production' ? 'allweb' : 'allweb-staging';
+const CHECK_TEXT: Record<DomainCheck['status'], string> = {
+  connected: 'Tersambung ✓',
+  other: 'Belum tersambung ke situs ini',
+  unreachable: 'Belum bisa dihubungi',
+};
+const example = rows[0]?.hostname ?? 'tokoanda.com';
+---
+
+<AdminLayout title={`Domain · ${site.name}`} site={site} active="domains">
+  <h1>Domain</h1>
+  {created && (
+    <p class="notice" role="status">
+      Situs “{site.name}” dibuat sebagai draf.{' '}
+      {rows.length > 0
+        ? 'Sambungkan domainnya mengikuti langkah di bawah.'
+        : 'Tambahkan domain bila sudah siap.'}{' '}
+      Isi beranda di <a href={sitePath(site.slug, 'pages')}>Halaman</a>.
+    </p>
+  )}
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+
+  {rows.length === 0 ? (
+    <p class="muted">Situs ini belum punya domain.</p>
+  ) : (
+    <ul class="domains" data-testid="domain-list">
+      {rows.map((d) => {
+        const check = checks?.get(d.id);
+        return (
+          <li class="card" data-hostname={d.hostname}>
+            <p class="host">
+              <strong>{d.hostname}</strong>
+              {d.isPrimary && <span class="badge">utama</span>}
+            </p>
+            {check && (
+              <p class:list={['check', check.status]} data-testid="domain-check">
+                {CHECK_TEXT[check.status]}
+              </p>
+            )}
+            <div class="actions">
+              {!d.isPrimary && (
+                <form method="post">
+                  <input type="hidden" name="action" value="primary" />
+                  <input type="hidden" name="id" value={d.id} />
+                  <button type="submit">Jadikan utama</button>
+                </form>
+              )}
+              <details class="delete">
+                <summary>Hapus</summary>
+                <form method="post">
+                  <input type="hidden" name="action" value="remove" />
+                  <input type="hidden" name="id" value={d.id} />
+                  <p>
+                    Situs tidak lagi tampil di {d.hostname}. Custom Domain di Cloudflare tetap ada
+                    sampai Anda menghapusnya sendiri.
+                  </p>
+                  <button type="submit" class="danger">
+                    Ya, hapus
+                  </button>
+                </form>
+              </details>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+  {rows.length > 0 && (
+    <form method="post" class="check-form">
+      <input type="hidden" name="action" value="check" />
+      <button type="submit">Cek koneksi domain</button>
+      <small class="muted">Memeriksa apakah setiap domain sudah membuka situs ini.</small>
+    </form>
+  )}
+
+  <form method="post" class="card add" aria-labelledby="add-domain">
+    <h2 id="add-domain">Tambah domain</h2>
+    {error && (
+      <p class="error" role="alert">
+        {error}
+      </p>
+    )}
+    <input type="hidden" name="action" value="add" />
+    <label>
+      <span>Domain</span>
+      <input
+        name="hostname"
+        required
+        maxlength="253"
+        placeholder="tokoanda.com"
+        autocapitalize="none"
+        spellcheck="false"
+        value={draft}
+      />
+    </label>
+    <small class="muted">Tanpa https:// dan tanpa www. Domain pertama menjadi domain utama.</small>
+    <button type="submit">Tambah domain</button>
+  </form>
+
+  <section class="card checklist" aria-labelledby="checklist-title">
+    <h2 id="checklist-title">Langkah menyambungkan domain di Cloudflare</h2>
+    <p class="muted">
+      Dilakukan sekali per domain oleh pemilik akun Cloudflare. Mengubah domain tidak ada biayanya
+      di Cloudflare (biaya domain tetap dari tempat Anda membelinya).
+    </p>
+    <ol>
+      <li>
+        Pastikan domain <strong>{example}</strong> sudah ditambahkan ke akun Cloudflare yang sama
+        dengan platform ini dan statusnya <strong>Active</strong>. Bila belum: Cloudflare →
+        <strong>Add a domain</strong>, lalu ganti nameserver di tempat Anda membeli domain sesuai
+        petunjuk Cloudflare (bisa butuh beberapa jam).
+      </li>
+      <li>
+        Di Cloudflare buka <strong>Workers &amp; Pages</strong> → pilih Worker
+        <code>{workerName}</code> → <strong>Settings</strong> →<strong>Domains &amp; Routes</strong>{' '}
+        → <strong>Add</strong> →<strong>Custom Domain</strong>.
+      </li>
+      <li>
+        Ketik <code>{example}</code> lalu pilih <strong>Add Custom Domain</strong>. Bila ditolak
+        karena sudah ada record DNS untuk nama itu, hapus dulu record lama tersebut di menu
+        <strong>DNS</strong> (pastikan tidak dipakai untuk hal lain).
+      </li>
+      <li>
+        Ulangi langkah 2–3 untuk <code>www.{example}</code>. Pengunjung yang membuka alamat www
+        otomatis diarahkan ke <code>{example}</code>.
+      </li>
+      <li>
+        Tunggu beberapa menit sampai sertifikat keamanan (HTTPS) siap, lalu tekan
+        <strong>Cek koneksi domain</strong> di atas sampai muncul “Tersambung ✓”.
+      </li>
+      <li>
+        Isi dan terbitkan <a href={sitePath(site.slug, 'pages')}>Beranda</a>, lalu aktifkan situs di{' '}
+        <a href={sitePath(site.slug, 'settings#general')}>Pengaturan → Umum</a>. Selama masih draf,
+        domain menampilkan “tidak ditemukan”.
+      </li>
+    </ol>
+  </section>
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .domains {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .host {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .check {
+    margin: 0.25rem 0 0;
+    font-weight: 600;
+  }
+  .check.connected {
+    color: var(--ok);
+  }
+  .check.other,
+  .check.unreachable {
+    color: var(--danger);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 0.5rem;
+  }
+  .actions form {
+    margin: 0;
+  }
+  .check-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+  .add {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 36rem;
+    margin-bottom: 1.5rem;
+  }
+  .add h2 {
+    margin: 0;
+  }
+  .add label {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .add button {
+    justify-self: start;
+  }
+  .error {
+    color: var(--danger);
+  }
+  .checklist ol {
+    display: grid;
+    gap: 0.6rem;
+    padding-left: 1.5rem;
+  }
+  .checklist li {
+    overflow-wrap: anywhere;
+  }
+  .delete summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--danger);
+  }
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>

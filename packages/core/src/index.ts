@@ -9,3 +9,5 @@ export * from './geo';
 export * from './security';
 export * from './cache';
 export * from './site-settings';
+export * from './domains';
+export * from './site-wizard';

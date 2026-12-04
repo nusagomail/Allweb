@@ -1,5 +1,6 @@
 ---
-import { createDb, findPrimaryHostname, getSiteBySlug, listAuditLog } from '@allweb/db';
+import { listPagesForAdmin } from '@allweb/core';
+import { createDb, findPrimaryHostname, forSite, getSiteBySlug, listAuditLog } from '@allweb/db';
 import { env } from 'cloudflare:workers';
 
 import ActivityList from '../../../components/ActivityList.astro';
@@ -11,10 +12,23 @@ const db = createDb(env.DB);
 const site = await getSiteBySlug(db, Astro.params['slug'] ?? '');
 if (!site) return Astro.rewrite('/404');
 
-const [host, recent] = await Promise.all([
+const [host, recent, pages] = await Promise.all([
   findPrimaryHostname(db, site.id),
   listAuditLog(db, { siteId: site.id, limit: 5 }),
+  listPagesForAdmin(forSite(db, site.id), new Date()),
 ]);
+const homeLive = pages.some((p) => p.slug === 'home' && p.liveLocales.length > 0);
+// Checklist persiapan situs baru (ADR 0018); hilang setelah semua selesai.
+const steps = [
+  { done: host !== null, text: 'Tambah & sambungkan domain', href: sitePath(site.slug, 'domains') },
+  { done: homeLive, text: 'Isi dan terbitkan beranda', href: sitePath(site.slug, 'pages') },
+  {
+    done: site.status === 'active',
+    text: 'Aktifkan situs',
+    href: sitePath(site.slug, 'settings#general'),
+  },
+];
+const pending = steps.some((s) => !s.done);
 const modules = Object.entries(site.modules)
   .filter(([, on]) => on)
   .map(([name]) => name);
@@ -22,6 +36,20 @@ const modules = Object.entries(site.modules)
 
 <AdminLayout title={site.name} site={site} active="overview">
   <h1>{site.name}</h1>
+  {pending && (
+    <section class="card setup" aria-labelledby="setup-title" data-testid="setup-checklist">
+      <h2 id="setup-title">Menyiapkan situs</h2>
+      <ol>
+        {steps.map((step) => (
+          <li data-done={step.done ? 'ya' : 'belum'}>
+            <span aria-hidden="true">{step.done ? '✓' : '○'}</span>{' '}
+            {step.done ? <s>{step.text}</s> : <a href={step.href}>{step.text}</a>}
+            <span class="sr-only">{step.done ? '(selesai)' : '(belum)'}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
   <div class="card">
     <dl>
       <dt>Status</dt>
@@ -37,7 +65,7 @@ const modules = Object.entries(site.modules)
             {host}
           </a>
         ) : (
-          <span class="muted">belum ada</span>
+          <a href={sitePath(site.slug, 'domains')}>Tambah domain</a>
         )}
       </dd>
       <dt>Bahasa</dt>
@@ -63,6 +91,25 @@ const modules = Object.entries(site.modules)
 </AdminLayout>
 
 <style>
+  .setup {
+    margin-bottom: 1rem;
+  }
+  .setup h2 {
+    margin: 0 0 0.5rem;
+  }
+  .setup ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .setup li {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
   dl {
     display: grid;
     grid-template-columns: auto 1fr;
