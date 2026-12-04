@@ -1,0 +1,75 @@
+---
+/**
+ * Pemilih bahasa ringkas berbentuk kapsul: "ID | EN". Bahasa aktif ditandai `aria-current`,
+ * bahasa lain berupa tautan ke versi halaman ini. Nama lengkap bahasa jadi nama aksesibel
+ * (pembaca layar membaca "English", bukan "EN"). Tidak tampil bila tidak ada terjemahan lain.
+ */
+import { localeAlternates, type Locale } from '@allweb/core';
+
+interface Props {
+  label: string;
+  /** Bahasa yang punya versi halaman ini (default: semua bahasa aktif situs). */
+  locales?: readonly Locale[] | undefined;
+  names: Readonly<Record<string, string>>;
+}
+
+const { label, locales, names } = Astro.props;
+const { site, locale, path } = Astro.locals;
+const items = localeAlternates(path, site).filter(
+  (alt) => alt.locale === locale || !locales || locales.includes(alt.locale),
+);
+const hasOthers = items.some((alt) => alt.locale !== locale);
+---
+
+{hasOthers && (
+  <nav class="lang-switch" aria-label={label} data-testid="lang-switcher">
+    {items.map((alt) =>
+      alt.locale === locale ? (
+        <span aria-current="true" lang={alt.locale} title={names[alt.locale]}>
+          {alt.locale.toUpperCase()}
+        </span>
+      ) : (
+        <a
+          href={alt.path}
+          hreflang={alt.locale}
+          lang={alt.locale}
+          aria-label={names[alt.locale]}
+          title={names[alt.locale]}
+        >
+          {alt.locale.toUpperCase()}
+        </a>
+      ),
+    )}
+  </nav>
+)}
+
+<style>
+  .lang-switch {
+    display: inline-flex;
+    padding: 0.1875rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .lang-switch a,
+  .lang-switch span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.375rem;
+    padding: 0 0.625rem;
+    border-radius: 999px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .lang-switch a:hover {
+    background: var(--color-surface);
+  }
+  .lang-switch [aria-current='true'] {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+</style>

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { openMenu } from './menu';
+
 // Seed lokal: Demo A (localhost) default id + en; Demo B (situs-b.localhost) default en + id.
 const B = 'http://situs-b.localhost:4329';
 
@@ -9,6 +11,7 @@ test.describe('i18n: / = bahasa default situs, /<kode>/ = bahasa lain', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
     await expect(page.locator('h1')).toHaveText('Situs cepat, rapi, dan mudah dikelola');
 
+    await openMenu(page);
     await page.getByTestId('lang-switcher').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');

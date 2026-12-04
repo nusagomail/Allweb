@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { openMenu } from './menu';
+
 test.describe('Halaman utama', () => {
   test('tampil, island bisa diklik, tanpa error & tanpa scroll horizontal', async ({ page }) => {
     const errors: string[] = [];
@@ -24,6 +26,7 @@ test.describe('Halaman utama', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
 
     // Island Svelte (tombol mode warna) terhidrasi dan merespons interaksi.
+    await openMenu(page);
     const dark = page.getByTestId('theme-toggle').getByRole('button', { name: 'Gelap' });
     await expect(async () => {
       await dark.click();

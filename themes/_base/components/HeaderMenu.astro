@@ -1,0 +1,190 @@
+---
+/**
+ * Menu header responsif TANPA JavaScript (Popover API bawaan browser).
+ * - HP/tablet kecil (< 48rem): tombol ☰ membuka panel (popover) berisi slot: menu, bahasa,
+ *   mode warna. Tutup dengan tombol ×, Esc, atau klik di luar panel (light dismiss).
+ * - Layar lebar: panel tampil biasa sebagai baris header (gaya popover ditimpa).
+ * Warna mengikuti token di sekitarnya, jadi tema bisa menimpa token di scope header.
+ */
+interface Props {
+  /** Label tombol buka (mis. "Buka menu"). */
+  label: string;
+  closeLabel: string;
+  id?: string;
+}
+
+const { label, closeLabel, id = 'site-menu' } = Astro.props;
+---
+
+<button
+  type="button"
+  class="menu-btn"
+  popovertarget={id}
+  aria-label={label}
+  title={label}
+  data-testid="menu-button"
+>
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M4 7h16M4 12h16M4 17h16"></path>
+  </svg>
+</button>
+<div id={id} popover class="menu-panel" data-testid="site-menu">
+  <div class="menu-head">
+    <button
+      type="button"
+      class="menu-close"
+      popovertarget={id}
+      popovertargetaction="hide"
+      aria-label={closeLabel}
+      title={closeLabel}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <slot />
+</div>
+
+<style>
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .menu-btn,
+  .menu-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .menu-btn:hover,
+  .menu-close:hover {
+    background: var(--color-surface);
+  }
+
+  /* Panel HP: lembar melayang di bawah tepi atas layar. */
+  .menu-panel {
+    position: fixed;
+    inset: 0.75rem 0.75rem auto;
+    width: auto;
+    max-height: calc(100dvh - 1.5rem);
+    margin: 0;
+    padding: 0.75rem 1.25rem 1.5rem;
+    overflow: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 1.25rem;
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.45);
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+  @starting-style {
+    .menu-panel:popover-open {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+  .menu-panel::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-panel {
+      transition: none;
+    }
+  }
+  .menu-head {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.25rem;
+  }
+  /* Isi panel di HP: menu vertikal besar, alat (bahasa, mode) di bawah. */
+  .menu-panel :global(.site-nav > ul) {
+    flex-direction: column;
+    gap: 0;
+  }
+  .menu-panel :global(.site-nav > ul > li) {
+    border-bottom: 1px solid var(--color-border);
+  }
+  .menu-panel :global(.site-nav > ul > li > a),
+  .menu-panel :global(.site-nav summary) {
+    width: 100%;
+    min-height: 3.25rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+  .menu-panel :global(.header-tools) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  /* Layar lebar: tidak ada tombol; panel = baris header biasa. */
+  @media (min-width: 48rem) {
+    .menu-btn,
+    .menu-head {
+      display: none;
+    }
+    .menu-panel,
+    .menu-panel:popover-open {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 1.5rem;
+      position: static;
+      inset: auto;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      transition: none;
+    }
+    .menu-panel::backdrop {
+      display: none;
+    }
+    .menu-panel :global(.site-nav) {
+      margin-inline: auto;
+    }
+    .menu-panel :global(.site-nav > ul) {
+      flex-direction: row;
+      gap: 0.25rem;
+    }
+    .menu-panel :global(.site-nav > ul > li) {
+      border: 0;
+    }
+    .menu-panel :global(.site-nav > ul > li > a),
+    .menu-panel :global(.site-nav summary) {
+      width: auto;
+      min-height: 2.5rem;
+      font-size: 0.9375rem;
+    }
+    .menu-panel :global(.header-tools) {
+      margin: 0 0 0 auto;
+      flex-wrap: nowrap;
+      gap: 0.75rem;
+    }
+  }
+</style>
