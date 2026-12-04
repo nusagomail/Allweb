@@ -42,6 +42,8 @@ describe('seed demo', () => {
     await run('staging.sql', staging.d1);
     await run('content-staging.sql', staging.d1);
     await run('content-staging.sql', staging.d1);
+    await run('content-staging-pesisir.sql', staging.d1);
+    await run('content-staging-pesisir.sql', staging.d1);
 
     const count = async (table: string, siteId: string, db = d1) =>
       (
@@ -53,6 +55,9 @@ describe('seed demo', () => {
     expect(await count('posts', '00000000-0000-4000-8000-00000000000a')).toBe(14);
     expect(await count('pages', '00000000-0000-4000-8000-00000000000b')).toBe(1);
     expect(await count('posts', '5a000000-0000-4000-8000-000000000001', staging.d1)).toBe(14);
+    // Demo kedua (Rumah Pesisir) tidak menghapus konten demo pertama.
+    expect(await count('pages', '5a000000-0000-4000-8000-000000000002', staging.d1)).toBe(1);
+    expect(await count('domains', '5a000000-0000-4000-8000-000000000002', staging.d1)).toBe(1);
     await staging.dispose();
   });
 
@@ -83,5 +88,17 @@ describe('seed demo', () => {
     for (const row of results) {
       expect(parseBlocks(JSON.parse(row.blocks)).issues).toEqual([]);
     }
+
+    const staging = await createTestDb();
+    await run('staging.sql', staging.d1);
+    await run('content-staging-pesisir.sql', staging.d1);
+    const pesisir = await staging.d1
+      .prepare('SELECT blocks FROM page_translations')
+      .all<{ blocks: string }>();
+    expect(pesisir.results).toHaveLength(2);
+    for (const row of pesisir.results) {
+      expect(parseBlocks(JSON.parse(row.blocks)).issues).toEqual([]);
+    }
+    await staging.dispose();
   });
 });

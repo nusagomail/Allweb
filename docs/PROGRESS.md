@@ -33,7 +33,8 @@
 - [x] 15. Admin: **pesan masuk** per situs + inbox gabungan semua situs (baru → dibaca otomatis, arsip, tandai belum dibaca, hapus, balas lewat email, jumlah pesan baru di menu); **navigasi** header & footer per bahasa (editor island Svelte, 2 tingkat, alamat otomatis menyesuaikan bahasa) yang kini tampil di tema `_base` (sub-menu tanpa JavaScript); **redirect** (tambah/hapus, tolak ganda/putaran/beranda); **pengaturan situs** (nama & status, tema, bahasa, modul blog, SEO default & robot AI, data usaha, email penerima form kontak). Versi pengaturan situs ikut kunci edge cache supaya data lama tidak tercampur. ADR 0017; tes unit core/db/contact + E2E admin (inbox, navigasi, redirect, pengaturan) & situs publik (menu) × 3 viewport
 - [x] 16. Admin: **wizard situs baru** (`/sites/new`: nama, alamat admin otomatis, tema, bahasa, fitur, domain opsional → situs draf + beranda kosong) dan halaman **Domain** per situs (tambah, jadikan utama, hapus, **cek koneksi** lewat `/.well-known/allweb-site`, checklist langkah Custom Domain di Cloudflare). Ringkasan situs menampilkan checklist persiapan. ADR 0018; tes unit core + E2E wizard/domain × 3 viewport
 - [x] 17. Tema kedua (desain berbeda jelas): tema **Samudra** (pita laut dalam, tepi ombak, judul serif); Demo B memakainya (ADR 0019)
-- [ ] 18. Dua situs demo di dua domain (atau dua subdomain staging)
+- [x] 18. Dua situs demo di dua subdomain staging: Demo Staging (Dasar) di `allweb-staging…workers.dev`, Rumah Pesisir (Samudra) di `main-allweb…workers.dev` (ADR 0020)
+- [ ] 19. Lighthouse CI + Playwright multi-viewport di pipeline dengan budget
 
 ## Keputusan pemilik (2026-12-03)
 
