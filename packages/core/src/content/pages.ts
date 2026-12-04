@@ -4,7 +4,7 @@
  * terjemahan di bahasa yang diminta.
  */
 import { pageTranslations, pages, type Locale, type SiteScope } from '@allweb/db';
-import { and, asc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm';
 
 export const HOME_SLUG = 'home';
 
@@ -113,4 +113,14 @@ export async function listPagesForLlms(
     return tr ? [{ slug: page.slug, title: tr.title, description: tr.seoDescription }] : [];
   });
   return [...out.filter((p) => p.slug === HOME_SLUG), ...out.filter((p) => p.slug !== HOME_SLUG)];
+}
+
+/** Waktu terbit halaman terjadwal berikutnya (untuk umur edge cache, ADR 0013). */
+export async function nextScheduledPage(scope: SiteScope, now: Date): Promise<Date | null> {
+  const [next] = await scope.findMany(
+    pages,
+    and(eq(pages.status, 'published'), gt(pages.publishedAt, now)),
+    { orderBy: asc(pages.publishedAt), limit: 1 },
+  );
+  return next?.publishedAt ?? null;
 }

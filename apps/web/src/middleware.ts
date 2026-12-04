@@ -2,6 +2,7 @@
  * Alur request BLUEPRINT §5 langkah 1–3: normalisasi hostname (www → 301),
  * tenant resolver (hostname → situs; tak dikenal / nonaktif → 404 generik),
  * lalu locale dari path (`/` = bahasa default situs, `/en/...` = bahasa lain).
+ * Langkah 4–5: edge cache HTML (lib/edge-cache.ts, ADR 0013).
  * Langkah 6: security headers di SETIAP respons, termasuk 404 & redirect (ADR 0012).
  */
 import {
@@ -15,6 +16,8 @@ import { createDb } from '@allweb/db';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
+
+import { withEdgeCache } from './lib/edge-cache';
 
 const NOT_FOUND_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404</title></head><body><h1>404</h1><p>Situs tidak ditemukan.</p></body></html>`;
 
@@ -48,5 +51,17 @@ async function handle(context: APIContext, next: MiddlewareNext): Promise<Respon
   context.locals.locale = lang.locale;
   context.locals.path = lang.path;
   context.locals.contentVersion = await getContentVersion(env.CACHE, site.id);
-  return next();
+  // Langkah 4–5: edge cache HTML (ADR 0013).
+  return withEdgeCache(
+    {
+      request: context.request,
+      url: context.url,
+      site,
+      contentVersion: context.locals.contentVersion,
+      waitUntil: (task) => {
+        context.locals.cfContext.waitUntil(task);
+      },
+    },
+    () => next(),
+  );
 }

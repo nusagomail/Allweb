@@ -1,6 +1,9 @@
 import type { Locale, ResolvedSite } from '@allweb/core';
 
 declare global {
+  /** ID unik per build (astro.config.ts → vite.define), bagian kunci edge cache (ADR 0013). */
+  const __BUILD_ID__: string;
+
   namespace App {
     interface Locals {
       /** Situs pemilik hostname request (diisi tenant resolver di middleware). */

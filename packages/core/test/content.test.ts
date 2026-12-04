@@ -11,6 +11,7 @@ import {
   getPage,
   listPagesForLlms,
   listPagesForSitemap,
+  nextScheduledPage,
   loadMedia,
   mediaKeyForSite,
   pagePath,
@@ -125,6 +126,14 @@ describe('llms.txt halaman', () => {
     expect(id[0]?.title).toBeTruthy();
     expect(await listPagesForLlms(a, 'en', NOW)).toHaveLength(2);
     expect((await listPagesForLlms(b, 'id', NOW)).map((p) => p.slug)).toEqual(['home']);
+  });
+});
+
+describe('konten terjadwal berikutnya', () => {
+  it('halaman terjadwal paling dekat; draf diabaikan; situs lain tidak ikut', async () => {
+    expect((await nextScheduledPage(a, NOW))?.getTime()).toBe(Date.UTC(2099, 0, 1));
+    expect(await nextScheduledPage(a, new Date(Date.UTC(2100, 0, 1)))).toBeNull();
+    expect(await nextScheduledPage(b, NOW)).toBeNull();
   });
 });
 

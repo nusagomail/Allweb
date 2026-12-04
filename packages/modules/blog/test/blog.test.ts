@@ -13,6 +13,7 @@ import {
   listPosts,
   listPostsForSitemap,
   matchBlogRoute,
+  nextScheduledPost,
   type BlogRoute,
 } from '../src';
 
@@ -161,5 +162,13 @@ describe('sitemap artikel', () => {
   it('detail artikel membawa updatedAt', async () => {
     const post = await getPost(a, { slug: 'memulai-situs-pertama', locale: 'id', now: NOW });
     expect(post?.updatedAt).toBeInstanceOf(Date);
+  });
+});
+
+describe('artikel terjadwal berikutnya', () => {
+  it('artikel terjadwal paling dekat; tidak ada setelah semuanya terbit', async () => {
+    expect((await nextScheduledPost(a, NOW))?.getTime()).toBe(Date.UTC(2099, 0, 1));
+    expect(await nextScheduledPost(a, new Date(Date.UTC(2100, 0, 1)))).toBeNull();
+    expect(await nextScheduledPost(forSite(db, B), NOW)).toBeNull();
   });
 });
