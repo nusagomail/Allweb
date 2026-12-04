@@ -8,6 +8,7 @@
     "./theme.config": "./theme.config.ts",
     "./layouts/*.astro": "./layouts/*.astro",
     "./blocks": "./blocks/index.ts",
+    "./blocks/*.astro": "./blocks/*.astro",
     "./components/*.astro": "./components/*.astro",
     "./templates": "./templates/index.ts"
   },

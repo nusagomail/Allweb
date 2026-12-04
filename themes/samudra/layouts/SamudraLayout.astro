@@ -1,0 +1,110 @@
+---
+// Kerangka halaman tema Samudra: header & footer berupa pita laut dalam dengan tepi ombak.
+// Props & perilaku sama dengan BaseLayout _base (SEO, mode warna, bahasa, menu).
+import {
+  COLOR_MODE_INIT_SCRIPT,
+  createTranslator,
+  localeAlternates,
+  localizePath,
+  themeCss,
+  type Locale,
+  type SeoMeta,
+  type SiteNavigation,
+  type ThemeConfig,
+} from '@allweb/core';
+import SeoHead from '@allweb/theme-base/components/SeoHead.astro';
+import SiteNav from '@allweb/theme-base/components/SiteNav.astro';
+import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
+
+import Wave from '../components/Wave.astro';
+import '../styles/theme.css';
+
+interface Props {
+  seo: SeoMeta;
+  jsonLd?: readonly Record<string, unknown>[] | undefined;
+  theme: ThemeConfig;
+  locales?: readonly Locale[] | undefined;
+  nav?: SiteNavigation | undefined;
+}
+
+const { seo, jsonLd, theme, locales, nav } = Astro.props;
+const { site, locale, path } = Astro.locals;
+const t = createTranslator(locale);
+// Hash CSP token tema didaftarkan halaman sebelum render (ADR 0012).
+const css = themeCss(theme);
+const languages = localeAlternates(path, site).filter(
+  (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
+);
+const blogHref =
+  site.modules['blog'] === true && (nav?.header.length ?? 0) === 0
+    ? localizePath('/blog', locale, site)
+    : null;
+const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
+---
+
+<html lang={locale} class="t-samudra">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Harus sebelum CSS & paint (ADR 0002, hash CSP: ADR 0003). -->
+    <script is:inline set:html={COLOR_MODE_INIT_SCRIPT} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <SeoHead seo={seo} jsonLd={jsonLd} />
+    <style is:inline set:html={css} />
+  </head>
+  <body>
+    <a class="skip-link" href="#konten">
+      {t('a11y.skipToContent')}
+    </a>
+    <header class="sm-tide sm-header">
+      <div class="sm-band">
+        <div class="container sm-header-inner">
+          <a class="sm-site-name" href={homeHref} data-testid="site-name">
+            {site.name}
+          </a>
+          <SiteNav
+            items={nav?.header ?? []}
+            label={t('nav.main')}
+            variant="header"
+            testId="site-nav"
+          />
+          <div class="sm-tools">
+            {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
+            <nav aria-label={t('lang.label')} data-testid="lang-switcher">
+              {languages.map((alt) => (
+                <a href={alt.path} hreflang={alt.locale} lang={alt.locale}>
+                  {t(`lang.name.${alt.locale}`)}
+                </a>
+              ))}
+            </nav>
+            <ThemeToggle
+              client:idle
+              label={t('theme.label')}
+              labels={{ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') }}
+            />
+          </div>
+        </div>
+      </div>
+      <Wave class="sm-header-wave" />
+    </header>
+    <main id="konten" class="container">
+      <slot />
+    </main>
+    <footer class="sm-tide sm-footer">
+      <Wave class="sm-wave--top" />
+      <div class="sm-band">
+        <div class="container sm-footer-inner">
+          <p class="sm-footer-name">{site.name}</p>
+          <SiteNav
+            items={nav?.footer ?? []}
+            label={t('nav.footer')}
+            variant="footer"
+            testId="footer-nav"
+          />
+          <p>{t('footer.copyright', { year: new Date().getUTCFullYear(), site: site.name })}</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

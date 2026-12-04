@@ -9,6 +9,9 @@ import { blocks as baseBlocks, type BlockComponents } from '@allweb/theme-base/b
 import BaseLayout from '@allweb/theme-base/layouts/BaseLayout.astro';
 import { templates as baseTemplates, type Templates } from '@allweb/theme-base/templates';
 import baseConfig from '@allweb/theme-base/theme.config';
+import { blocks as samudraBlocks } from '@allweb/theme-samudra/blocks';
+import SamudraLayout from '@allweb/theme-samudra/layouts/SamudraLayout.astro';
+import samudraConfig from '@allweb/theme-samudra/theme.config';
 
 export interface ThemeModule {
   config: ThemeConfig;
@@ -37,6 +40,7 @@ const base = define({ config: baseConfig });
 
 export const THEMES: Readonly<Record<string, ThemeModule>> = {
   _base: base,
+  samudra: define({ config: samudraConfig, Layout: SamudraLayout, blocks: samudraBlocks }),
 };
 
 export function getTheme(slug: string): ThemeModule {

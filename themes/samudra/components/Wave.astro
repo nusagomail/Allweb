@@ -1,0 +1,17 @@
+---
+// Tepi ombak pita (dekoratif). Warna = currentColor (warna pita, lihat styles/theme.css).
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={['sm-wave', className]}
+  viewBox="0 0 1440 48"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path fill="currentColor" d="M0 0H1440V18C1260 44 1080 6 900 20S540 46 360 26 120 8 0 22Z" />
+</svg>
