@@ -1,0 +1,57 @@
+---
+import type { AuditLogEntry, Site } from '@allweb/db';
+
+import { actionLabel, formatDateTime } from '../lib/format';
+
+interface Props {
+  entries: AuditLogEntry[];
+  /** Untuk menampilkan nama situs di daftar gabungan. */
+  sitesById?: Map<string, Site>;
+}
+
+const { entries, sitesById } = Astro.props;
+---
+
+{entries.length === 0 ? (
+  <p class="muted" data-testid="activity-empty">
+    Belum ada aktivitas. Setiap perubahan dari admin akan tercatat di sini.
+  </p>
+) : (
+  <ol class="activity" data-testid="activity">
+    {entries.map((e) => (
+      <li class="card">
+        <strong>{actionLabel(e.action)}</strong>
+        {sitesById && (
+          <span class="badge">
+            {e.siteId ? (sitesById.get(e.siteId)?.name ?? 'Situs terhapus') : 'Platform'}
+          </span>
+        )}
+        <span class="meta muted">
+          {e.actor} ·{' '}
+          <time datetime={e.createdAt.toISOString()}>{formatDateTime(e.createdAt)}</time>
+        </span>
+      </li>
+    ))}
+  </ol>
+)}
+
+<style>
+  .activity {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .activity li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+  .meta {
+    width: 100%;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+</style>

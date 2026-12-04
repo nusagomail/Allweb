@@ -2,12 +2,17 @@ import { asc, desc, eq, like } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  auditLog,
   createSite,
   domains,
   findSiteByHostname,
   forSite,
+  getSiteBySlug,
+  listAuditLog,
+  listPrimaryHostnames,
   listSites,
   newId,
+  recordAudit,
   toSiteId,
   type ScopedInsert,
   type ScopedUpdate,
@@ -200,5 +205,76 @@ describe('forSite: isolasi antar-situs', () => {
     expect(await findSiteByHostname(db, 'hapus.com')).toBeNull();
     const left = await d1.prepare('SELECT count(*) AS n FROM domains').first<{ n: number }>();
     expect(left?.n).toBe(0);
+  });
+});
+
+describe('platform: audit log', () => {
+  it('mencatat aksi situs & platform, daftar terbaru dulu, bisa difilter', async () => {
+    const [a, b] = await twoSites();
+    await recordAudit(db, {
+      actor: 'admin@example.com',
+      siteId: null,
+      action: 'site.create',
+      entity: 'site',
+      entityId: a.id,
+    });
+    await recordAudit(db, {
+      actor: 'admin@example.com',
+      siteId: a.id,
+      action: 'page.publish',
+      entity: 'page',
+      entityId: 'p1',
+      diff: { status: ['draft', 'published'] },
+    });
+    await recordAudit(db, {
+      actor: 'admin@example.com',
+      siteId: b.id,
+      action: 'post.update',
+      entity: 'post',
+    });
+
+    const all = await listAuditLog(db);
+    expect(all).toHaveLength(3);
+    expect(all.map((r) => r.action)).toEqual(['post.update', 'page.publish', 'site.create']);
+    expect(all[1]?.diff).toEqual({ status: ['draft', 'published'] });
+    expect(all[0]?.entityId).toBeNull();
+
+    expect((await listAuditLog(db, { siteId: a.id })).map((r) => r.action)).toEqual([
+      'page.publish',
+    ]);
+    expect((await listAuditLog(db, { siteId: null })).map((r) => r.action)).toEqual([
+      'site.create',
+    ]);
+    expect(await listAuditLog(db, { limit: 1 })).toHaveLength(1);
+    // Isolasi: lewat forSite hanya baris situs itu.
+    expect(await forSite(db, b.id).count(auditLog)).toBe(1);
+  });
+
+  it('menolak input tidak valid', async () => {
+    const bad = [
+      { actor: 'bukan-email', siteId: null, action: 'site.create', entity: 'site' },
+      { actor: 'a@example.com', siteId: null, action: 'Hapus Semua', entity: 'site' },
+      { actor: 'a@example.com', siteId: 'bukan-uuid', action: 'site.create', entity: 'site' },
+    ];
+    for (const input of bad) {
+      await expect(recordAudit(db, input as Parameters<typeof recordAudit>[1])).rejects.toThrow();
+    }
+    expect(await listAuditLog(db)).toHaveLength(0);
+  });
+});
+
+describe('platform: admin', () => {
+  it('situs per slug dan hostname utama', async () => {
+    const [a, b] = await twoSites();
+    await db.insert(domains).values([
+      { id: newId(), siteId: a.id, hostname: 'kopinusa.id', isPrimary: true },
+      { id: newId(), siteId: a.id, hostname: 'www2.kopinusa.id', isPrimary: false },
+    ]);
+    expect((await getSiteBySlug(db, 'kopi-nusa'))?.id).toBe(a.id);
+    expect(await getSiteBySlug(db, 'tidak-ada')).toBeNull();
+    expect(await getSiteBySlug(db, "x' OR 1=1 --")).toBeNull();
+    const hosts = await listPrimaryHostnames(db);
+    expect(hosts.get(a.id)).toBe('kopinusa.id');
+    expect(hosts.has(b.id)).toBe(false);
   });
 });

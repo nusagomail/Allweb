@@ -1,25 +1,84 @@
 ---
-import HelloIsland from '../components/HelloIsland.svelte';
+import { createDb, listAuditLog, listPrimaryHostnames, listSites } from '@allweb/db';
+import { env } from 'cloudflare:workers';
 
-// Kerangka Fase 0. Akses dijaga Cloudflare Access + middleware (src/middleware.ts).
-const { email } = Astro.locals.user;
+import ActivityList from '../components/ActivityList.astro';
+import AdminLayout from '../layouts/AdminLayout.astro';
+import { SITE_STATUS_LABELS } from '../lib/format';
+import { sitePath } from '../lib/paths';
+
+const db = createDb(env.DB);
+const [sites, hosts, recent] = await Promise.all([
+  listSites(db),
+  listPrimaryHostnames(db),
+  listAuditLog(db, { limit: 5 }),
+]);
+const sitesById = new Map(sites.map((s) => [s.id as string, s]));
 ---
 
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Allweb: admin</title>
-  </head>
-  <body>
-    <main>
-      <h1>Halo dari apps/admin</h1>
-      <p>Dashboard admin untuk semua website.</p>
-      <p>
-        Masuk sebagai <strong>{email}</strong>
-      </p>
-      <HelloIsland client:load />
-    </main>
-  </body>
-</html>
+<AdminLayout title="Semua situs" active="all">
+  <h1>Semua situs</h1>
+  {sites.length === 0 ? (
+    <p class="muted">Belum ada situs.</p>
+  ) : (
+    <ul class="grid" data-testid="site-list">
+      {sites.map((s) => {
+        const host = hosts.get(s.id);
+        return (
+          <li class="card">
+            <h2>
+              <a href={sitePath(s.slug)}>{s.name}</a>
+            </h2>
+            <p>
+              <span class="badge" data-status={s.status}>
+                {SITE_STATUS_LABELS[s.status]}
+              </span>
+            </p>
+            <dl>
+              <dt>Domain utama</dt>
+              <dd>{host ?? <span class="muted">belum ada</span>}</dd>
+              <dt>Bahasa</dt>
+              <dd>{s.enabledLocales.map((l) => l.toUpperCase()).join(', ')}</dd>
+              <dt>Tema</dt>
+              <dd>{s.themeSlug}</dd>
+            </dl>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+
+  <h2>Aktivitas terbaru</h2>
+  <ActivityList entries={recent} sitesById={sitesById} />
+  <p>
+    <a href="/activity">Lihat semua aktivitas</a>
+  </p>
+</AdminLayout>
+
+<style>
+  .grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+  .grid h2 {
+    margin: 0 0 0.5rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.95rem;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

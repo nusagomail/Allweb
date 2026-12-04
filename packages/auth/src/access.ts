@@ -3,7 +3,7 @@
  * Worker admin sendiri memverifikasi JWT di header `Cf-Access-Jwt-Assertion`.
  * Gagal tertutup: konfigurasi salah atau token tidak valid → tidak ada identitas.
  */
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
 
 export const ACCESS_JWT_HEADER = 'cf-access-jwt-assertion';
@@ -57,5 +57,27 @@ export async function verifyAccessRequest(
   } catch {
     // Token kedaluwarsa, tanda tangan salah, aud/iss tidak cocok, dll.
     return null;
+  }
+}
+
+const testJwksSchema = z.object({
+  keys: z
+    .array(z.looseObject({ kty: z.literal('RSA'), n: z.string(), e: z.string() }))
+    .min(1)
+    .max(5),
+});
+
+/**
+ * Kunci publik lokal KHUSUS tes E2E (ADR 0014): `APP_ENV=test` + `ACCESS_TEST_JWKS` (JWKS JSON).
+ * Di lingkungan lain (production, staging, preview) selalu `undefined`, jadi verifikasi tetap
+ * memakai kunci resmi Cloudflare Access. JSON rusak → `undefined` (gagal tertutup → 403).
+ */
+export function testKeysFromEnv(appEnv: unknown, jwksJson: unknown): JWTVerifyGetKey | undefined {
+  if (appEnv !== 'test' || typeof jwksJson !== 'string') return undefined;
+  try {
+    const parsed = testJwksSchema.safeParse(JSON.parse(jwksJson));
+    return parsed.success ? createLocalJWKSet(parsed.data) : undefined;
+  } catch {
+    return undefined;
   }
 }

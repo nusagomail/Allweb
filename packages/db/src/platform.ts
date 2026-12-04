@@ -3,12 +3,18 @@
  * tabel tanpa filter site_id: tabel `sites` itu sendiri dan pencarian domain
  * untuk tenant resolver. Semua query konten wajib lewat `forSite()`.
  */
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import type { Db } from './client';
 import { newId, type SiteId } from './ids';
-import { domains, sites, type Site } from './schema';
-import { createSiteInputSchema, hostnameSchema, type CreateSiteInput } from './validation';
+import { auditLog, domains, sites, type AuditLogEntry, type Site } from './schema';
+import {
+  auditInputSchema,
+  createSiteInputSchema,
+  hostnameSchema,
+  type AuditInput,
+  type CreateSiteInput,
+} from './validation';
 
 /** Cari situs pemilik hostname. Mengembalikan null jika tidak terdaftar. */
 export async function findSiteByHostname(db: Db, hostname: string): Promise<Site | null> {
@@ -39,6 +45,22 @@ export async function getSiteById(db: Db, siteId: SiteId): Promise<Site | null> 
   return rows[0] ?? null;
 }
 
+/** Situs berdasarkan slug (URL admin `/sites/<slug>/`). */
+export async function getSiteBySlug(db: Db, slug: string): Promise<Site | null> {
+  if (!/^[a-z0-9-]{1,64}$/.test(slug)) return null;
+  const rows = await db.select().from(sites).where(eq(sites.slug, slug)).limit(1);
+  return rows[0] ?? null;
+}
+
+/** Hostname utama semua situs (kartu "Semua situs" di admin). */
+export async function listPrimaryHostnames(db: Db): Promise<Map<SiteId, string>> {
+  const rows = await db
+    .select({ siteId: domains.siteId, hostname: domains.hostname })
+    .from(domains)
+    .where(eq(domains.isPrimary, true));
+  return new Map(rows.map((r) => [r.siteId, r.hostname]));
+}
+
 export async function listSites(db: Db): Promise<Site[]> {
   return db.select().from(sites).orderBy(asc(sites.name));
 }
@@ -52,4 +74,47 @@ export async function createSite(db: Db, input: CreateSiteInput): Promise<Site> 
     .returning();
   if (!site) throw new Error('Gagal membuat situs');
   return site;
+}
+
+/**
+ * Catat satu perubahan dari admin. `siteId: null` = aksi tingkat platform (mis. membuat situs).
+ * Input divalidasi Zod; baris audit tidak pernah diubah atau dihapus oleh aplikasi.
+ */
+export async function recordAudit(db: Db, input: AuditInput): Promise<AuditLogEntry> {
+  const data = auditInputSchema.parse(input);
+  const [row] = await db
+    .insert(auditLog)
+    .values({ id: newId(), ...data })
+    .returning();
+  if (!row) throw new Error('Gagal mencatat audit');
+  return row;
+}
+
+export interface AuditListOptions {
+  /** `undefined` = semua situs + platform; `null` = hanya aksi platform; id = satu situs. */
+  siteId?: SiteId | null;
+  limit?: number;
+}
+
+/** Aktivitas terbaru (terbaru dulu). Lintas tenant: dipakai tampilan "Semua situs" di admin. */
+export async function listAuditLog(
+  db: Db,
+  options: AuditListOptions = {},
+): Promise<AuditLogEntry[]> {
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+  const where =
+    options.siteId === undefined
+      ? undefined
+      : options.siteId === null
+        ? isNull(auditLog.siteId)
+        : eq(auditLog.siteId, options.siteId);
+  return (
+    db
+      .select()
+      .from(auditLog)
+      .where(where)
+      // rowid = urutan sisip; pemecah seri untuk baris di milidetik yang sama.
+      .orderBy(desc(auditLog.createdAt), desc(sql`rowid`))
+      .limit(limit)
+  );
 }

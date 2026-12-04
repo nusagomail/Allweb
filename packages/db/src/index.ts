@@ -6,7 +6,12 @@ export {
   findPrimaryHostname,
   findSiteByHostname,
   getSiteById,
+  getSiteBySlug,
+  listAuditLog,
+  listPrimaryHostnames,
   listSites,
+  recordAudit,
+  type AuditListOptions,
 } from './platform';
 export {
   forSite,

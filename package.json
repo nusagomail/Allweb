@@ -14,7 +14,7 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test",
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
-    "test:e2e": "pnpm --filter @allweb/web test:e2e"
+    "test:e2e": "pnpm --filter @allweb/web --filter @allweb/admin --workspace-concurrency=1 test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

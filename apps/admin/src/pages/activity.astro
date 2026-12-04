@@ -1,0 +1,17 @@
+---
+import { createDb, listAuditLog, listSites } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import ActivityList from '../components/ActivityList.astro';
+import AdminLayout from '../layouts/AdminLayout.astro';
+
+const db = createDb(env.DB);
+const [sites, entries] = await Promise.all([listSites(db), listAuditLog(db, { limit: 100 })]);
+const sitesById = new Map(sites.map((s) => [s.id as string, s]));
+---
+
+<AdminLayout title="Aktivitas" active="activity">
+  <h1>Aktivitas semua situs</h1>
+  <p class="muted">100 perubahan terakhir dari admin, terbaru di atas.</p>
+  <ActivityList entries={entries} sitesById={sitesById} />
+</AdminLayout>

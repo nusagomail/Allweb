@@ -3,7 +3,7 @@
 | Jenis              | Alat       | Lokasi                           | Perintah                                    |
 | ------------------ | ---------- | -------------------------------- | ------------------------------------------- |
 | Unit / integrasi   | Vitest     | `packages/*/test`, `apps/*/test` | `pnpm test` (juga bagian dari `pnpm check`) |
-| E2E multi-viewport | Playwright | `apps/web/e2e`                   | `pnpm test:e2e`                             |
+| E2E multi-viewport | Playwright | `apps/web/e2e`, `apps/admin/e2e` | `pnpm test:e2e`                             |
 
 ## Vitest
 
@@ -17,5 +17,10 @@
 - Setiap halaman wajib dicek: status 200, tidak ada error/404 di console, dan tidak ada scroll horizontal.
 - Pertama kali di mesin baru: `pnpm --filter @allweb/web exec playwright install chromium`. Kalau Chromium sudah terpasang di tempat lain, arahkan lewat `PW_CHROMIUM_PATH=/path/ke/chromium`.
 - Hasil gagal tersimpan di `apps/web/test-results/` (diabaikan git). Trace dimatikan secara default; untuk debug jalankan `pnpm test:e2e -- --trace on`.
+
+## Admin (E2E)
+
+- Port 4330. Login Cloudflare Access ditiru: `scripts/e2e-env.mjs` membuat pasangan kunci RSA baru setiap kali jalan, menulis `apps/admin/.dev.vars` (`APP_ENV=test` + JWKS publik) dan `e2e/.auth/key.json` (kunci privat). Keduanya diabaikan git. Tes mengirim token di header `Cf-Access-Jwt-Assertion` (ADR 0014).
+- Data: seed lokal yang sama dengan `apps/web` + `e2e/seed-audit.sql`.
 
 Di CI (tugas 8), Vitest berjalan di setiap PR, dan Playwright menyusul di pipeline yang sama.

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ACCESS_JWT_HEADER,
   accessConfigSchema,
+  testKeysFromEnv,
   verifyAccessRequest,
   type AccessConfig,
 } from '../src';
@@ -94,5 +95,31 @@ describe('accessConfigSchema', () => {
       }).success,
     ).toBe(false);
     expect(accessConfigSchema.safeParse(config).success).toBe(true);
+  });
+});
+
+describe('kunci tes lokal (ADR 0014)', () => {
+  const request = (jwt: string) =>
+    new Request('https://admin.contoh.id/', { headers: { [ACCESS_JWT_HEADER]: jwt } });
+
+  it('hanya aktif saat APP_ENV=test dengan JWKS valid', async () => {
+    const jwks = JSON.stringify({
+      keys: [{ ...(await exportJWK(good.publicKey)), kid: 'k1', alg: 'RS256' }],
+    });
+    const testKeys = testKeysFromEnv('test', jwks);
+    expect(testKeys).toBeDefined();
+    const user = await verifyAccessRequest(
+      request(await token()),
+      config,
+      testKeys ? { keys: testKeys } : {},
+    );
+    expect(user?.email).toBe('pemilik@contoh.id');
+
+    for (const env of ['production', 'staging', 'preview', undefined]) {
+      expect(testKeysFromEnv(env, jwks), String(env)).toBeUndefined();
+    }
+    expect(testKeysFromEnv('test', '{rusak')).toBeUndefined();
+    expect(testKeysFromEnv('test', '{"keys":[]}')).toBeUndefined();
+    expect(testKeysFromEnv('test', undefined)).toBeUndefined();
   });
 });
