@@ -6,8 +6,9 @@ Platform multi-website: 1 repo, 1 Worker publik (`apps/web`) untuk semua domain,
 ## Awal setiap sesi
 
 1. Baca `docs/PROGRESS.md`, lalu ambil **satu** tugas berikutnya. Jangan lompat fase.
-2. Cek ADR di `docs/decisions/`: keputusan di sana mengikat (mis. 0002 dark mode, 0003 CSP hash).
-3. Untuk API Astro/Svelte/Cloudflare yang spesifik versi, cek dokumentasi terbaru (MCP `astro-docs`, `svelte`, `cloudflare`). Jangan mengandalkan ingatan.
+2. Pekerjaan berulang punya skill proyek di `.claude/skills/` (`add-site`, `create-theme`, `create-block`, `db-change`, `seo-geo-check`, `release`): pakai skill itu.
+3. Cek ADR di `docs/decisions/`: keputusan di sana mengikat (mis. 0002 dark mode, 0003 CSP hash).
+4. Untuk API Astro/Svelte/Cloudflare yang spesifik versi, cek dokumentasi terbaru (MCP `astro-docs`, `svelte`, `cloudflare`). Jangan mengandalkan ingatan.
 
 ## Perintah
 

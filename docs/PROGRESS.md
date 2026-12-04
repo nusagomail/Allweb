@@ -35,7 +35,8 @@
 - [x] 17. Tema kedua (desain berbeda jelas): tema **Samudra** (pita laut dalam, tepi ombak, judul serif); Demo B memakainya (ADR 0019)
 - [x] 18. Dua situs demo di dua subdomain staging: Demo Staging (Dasar) di `allweb-staging…workers.dev`, Rumah Pesisir (Samudra) di `main-allweb…workers.dev` (ADR 0020)
 - [x] 19. Lighthouse CI (budget mobile: skor ≥ 90 semua kategori, LCP/CLS/TBT) + Playwright 3 viewport di pipeline (ADR 0021)
-- [ ] 20. Skill proyek: add-site, create-theme, create-block, db-change, seo-geo-check, release
+- [x] 20. Skill proyek di `.claude/skills/`: add-site, create-theme, create-block, db-change, seo-geo-check, release (docs/skills-inventory.md §5)
+- [ ] 21. Review keamanan & fase (scan keamanan, pemilik cek; kriteria BLUEPRINT §14 Fase 1)
 
 ## Keputusan pemilik (2026-12-03)
 
