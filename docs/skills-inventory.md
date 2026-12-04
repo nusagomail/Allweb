@@ -63,3 +63,19 @@ Terpasang lewat `.mcp.json` di root repo (scope project). Akses jaringan ke `doc
 ## 4. Area tanpa skill khusus
 
 Drizzle ORM, Tailwind CSS, Tiptap, Zod: tidak ada skill resmi. Pegangannya dokumentasi resmi masing-masing plus tes. SEO & GEO serta konvensi proyek akan dibuat sebagai skill proyek sendiri (A5), setelah polanya terbentuk di akhir Fase 0 dan Fase 1.
+
+## 5. Skill proyek (WORKPLAN A5, dibuat 2026-12-04)
+
+Ada di `.claude/skills/` repo ini, ditulis sendiri berdasarkan pola kode Fase 0–1, tanpa script
+dan tanpa akses jaringan. Setiap path dan perintah yang dirujuk sudah dicek ada di repo.
+
+| Skill           | Kapan dipakai                                                                           |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `add-site`      | Menambah situs/bisnis baru, memasang domain (wizard admin, Custom Domain, cek koneksi). |
+| `create-theme`  | Tema/desain baru atau mengubah tema (kontrak, scope CSS, kontras, checklist).           |
+| `create-block`  | Tipe blok baru atau mengubah data blok (schema, form admin, render `_base`, tes).       |
+| `db-change`     | Perubahan skema D1/Drizzle (migrasi, `site_id`, staging dulu, rollback).                |
+| `seo-geo-check` | Cek SEO & GEO per halaman/situs sebelum tayang atau setelah ubah URL/template.          |
+| `release`       | Rilis `main` → production (hanya dengan persetujuan pemilik).                           |
+
+Perbarui skill bila konvensi berubah (mis. ADR baru), di PR yang sama dengan perubahan kodenya.
