@@ -159,3 +159,36 @@ export const auditInputSchema = z.object({
   diff: z.record(z.string(), z.unknown()).default({}),
 });
 export type AuditInput = z.input<typeof auditInputSchema>;
+
+// ---- Media library (ADR 0023) ------------------------------------------------
+
+/** Folder media: kosong (akar) atau segmen huruf kecil/angka/tanda hubung, maks 3 tingkat. */
+export const mediaFolderSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(120)
+  .regex(
+    /^(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){0,2})?$/,
+    'Folder hanya huruf kecil, angka, tanda hubung, dan "/" (maks 3 tingkat)',
+  );
+
+const percentSchema = z.coerce.number().int().min(0).max(100);
+
+/** Ubah data media dari admin: nama, folder, alt per bahasa (boleh kosong), titik fokus. */
+export const mediaUpdateSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Nama wajib diisi').max(200),
+  folder: mediaFolderSchema,
+  alt: z.partialRecord(localeSchema, z.string().trim().max(500)),
+  focalX: percentSchema,
+  focalY: percentSchema,
+});
+export type MediaUpdateInput = z.infer<typeof mediaUpdateSchema>;
+
+/** Satu versi ukuran gambar (WebP) dari browser admin. */
+export const mediaVariantSchema = z.strictObject({
+  width: z.number().int().min(1).max(4096),
+  height: z.number().int().min(1).max(4096),
+  r2Key: z.string().min(1).max(512),
+  size: z.number().int().min(1),
+});

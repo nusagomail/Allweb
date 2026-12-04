@@ -1,6 +1,8 @@
 ---
 import type { PostCardView } from '@allweb/core';
 
+import '../styles/focal.css';
+
 interface Props {
   post: PostCardView;
   dateFormat: Intl.DateTimeFormat;
@@ -11,8 +13,10 @@ const { post, dateFormat } = Astro.props;
 <article class="card">
   {post.cover && (
     <img
-      class="cover"
+      class:list={['cover', post.cover.focalClass]}
       src={post.cover.src}
+      srcset={post.cover.srcset}
+      sizes={post.cover.srcset ? '(min-width: 48rem) 24rem, 100vw' : undefined}
       alt=""
       width={post.cover.width}
       height={post.cover.height}

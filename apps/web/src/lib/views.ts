@@ -322,13 +322,7 @@ function contactContext(req: Request): ContactFormContext {
   };
 }
 
-function image(
-  media: Map<
-    string,
-    { url: string; width?: number | undefined; height?: number | undefined; alt: string }
-  >,
-  id: string | null,
-): ResolvedImage | undefined {
+function image(media: Map<string, ResolvedMedia>, id: string | null): ResolvedImage | undefined {
   return id ? resolveImage({ mediaId: id }, { media, posts: new Map() }) : undefined;
 }
 

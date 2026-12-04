@@ -150,6 +150,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         height,
         alt: JSON.stringify(alt),
         folder: 'demo',
+        name: file,
       })),
     ),
   );

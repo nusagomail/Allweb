@@ -22,6 +22,9 @@ export const SITE_STATUS_LABELS: Record<SiteStatus, string> = {
 const ACTION_LABELS: Record<string, string> = {
   'site.create': 'Membuat situs',
   'site.update': 'Mengubah pengaturan situs',
+  'media.upload': 'Mengunggah media',
+  'media.update': 'Mengubah media',
+  'media.delete': 'Menghapus media',
   'page.create': 'Membuat halaman',
   'page.update': 'Mengubah halaman',
   'page.publish': 'Menerbitkan halaman',
@@ -54,3 +57,10 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export const actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
+
+/** Ukuran file yang mudah dibaca (KB/MB). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${String(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${String(Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}

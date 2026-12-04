@@ -1,0 +1,314 @@
+---
+/**
+ * Detail satu media (ADR 0023): nama, folder, teks alternatif per bahasa, titik fokus,
+ * info file, dan hapus (ditolak bila masih dipakai). Perubahan langsung berlaku di situs.
+ */
+import { deleteMedia, getMedia, listMediaFolders, mediaUsage, updateMedia } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import type { Locale } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import FocalPicker from '../../../../components/media/FocalPicker.svelte';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatBytes, formatDateTime } from '../../../../lib/format';
+import { adminMediaUrl, MIME_LABELS, previewKey } from '../../../../lib/media';
+import { sitePath } from '../../../../lib/paths';
+import { afterPublish } from '../../../../lib/publish';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const id = Astro.params['id'] ?? '';
+const list = sitePath(site.slug, 'media');
+const here = sitePath(site.slug, `media/${id}`);
+const LOCALE_LABELS: Record<string, string> = { id: 'Indonesia', en: 'Inggris' };
+const locales = site.enabledLocales as Locale[];
+const waitUntil = (task: Promise<unknown>) => {
+  Astro.locals.cfContext.waitUntil(task);
+};
+
+let errors: string[] = [];
+let usage: string[] = [];
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 16 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v : '';
+  };
+  if (field('action') === 'delete') {
+    const result = await deleteMedia(scope, env.MEDIA, id, site.settings);
+    if (!result) return Astro.rewrite('/404');
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'media.delete',
+        entity: 'media',
+        entityId: id,
+        diff: { name: result.media.name },
+      });
+      await afterPublish(site, [], waitUntil);
+      return Astro.redirect(`${list}?done=deleted`, 303);
+    }
+    usage = result.usage;
+    Astro.response.status = 409;
+  } else {
+    const result = await updateMedia(scope, id, {
+      name: field('name'),
+      folder: field('folder'),
+      alt: Object.fromEntries(locales.map((l) => [l, field(`alt.${l}`)])),
+      focalX: field('focalX'),
+      focalY: field('focalY'),
+    });
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'media.update',
+        entity: 'media',
+        entityId: id,
+        diff: {
+          name: result.value.name,
+          folder: result.value.folder,
+          focal: [result.value.focalX, result.value.focalY],
+        },
+      });
+      // Alt & titik fokus tampil di halaman publik: cache lama harus diganti.
+      await afterPublish(site, [], waitUntil);
+      return Astro.redirect(`${here}?done=saved`, 303);
+    }
+    const FIELD: Record<string, string> = {
+      name: 'Nama',
+      folder: 'Folder',
+      focalX: 'Titik fokus',
+      focalY: 'Titik fokus',
+    };
+    errors = result.issues.map((i) => {
+      const key = i.path.split('.')[0] ?? '';
+      return `${FIELD[key] ? `${FIELD[key]}: ` : ''}${i.message}`;
+    });
+    Astro.response.status = 422;
+  }
+}
+
+const m = await getMedia(scope, id);
+if (!m) return Astro.rewrite('/404');
+const [folders, usedIn] = await Promise.all([
+  listMediaFolders(scope),
+  usage.length > 0 ? Promise.resolve(usage) : mediaUsage(scope, id, site.settings),
+]);
+const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpan.' : null;
+---
+
+<AdminLayout title={`${m.name || 'Media'} · ${site.name}`} site={site} active="media">
+  <p>
+    <a href={list}>← Semua media</a>
+  </p>
+  <h1>{m.name || '(tanpa nama)'}</h1>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+
+  <div class="layout">
+    <form method="post" class="card edit" aria-label="Ubah media">
+      {errors.length > 0 && (
+        <div class="error" role="alert">
+          {errors.map((e) => (
+            <p>{e}</p>
+          ))}
+        </div>
+      )}
+      <input type="hidden" name="action" value="save" />
+      <label>
+        <span>Nama</span>
+        <input name="name" required maxlength="200" value={m.name} />
+      </label>
+      <label>
+        <span>Folder</span>
+        <input
+          name="folder"
+          maxlength="120"
+          value={m.folder}
+          list="folders"
+          placeholder="(tanpa folder)"
+        />
+        <datalist id="folders">
+          {folders.map((f) => (
+            <option value={f} />
+          ))}
+        </datalist>
+      </label>
+      <small class="muted">
+        Huruf kecil, angka, tanda hubung; sub-folder dengan “/” (mis. produk/sepatu).
+      </small>
+
+      <fieldset class="alts">
+        <legend>Teks alternatif (alt)</legend>
+        <p class="muted">
+          Penjelasan singkat isi gambar untuk pembaca layar dan Google. Kosongkan bila gambar hanya
+          hiasan.
+        </p>
+        {locales.map((l) => (
+          <label>
+            <span>{LOCALE_LABELS[l] ?? l}</span>
+            <input name={`alt.${l}`} maxlength="500" value={m.alt[l] ?? ''} lang={l} />
+          </label>
+        ))}
+      </fieldset>
+
+      {m.mime !== 'image/svg+xml' ? (
+        <FocalPicker
+          client:idle
+          src={adminMediaUrl(site.slug, previewKey(m))}
+          x={m.focalX}
+          y={m.focalY}
+        />
+      ) : (
+        <>
+          <input type="hidden" name="focalX" value={m.focalX} />
+          <input type="hidden" name="focalY" value={m.focalY} />
+        </>
+      )}
+
+      <button type="submit">Simpan</button>
+    </form>
+
+    <aside class="side">
+      {m.mime === 'image/svg+xml' && (
+        <img class="preview card" src={adminMediaUrl(site.slug, m.r2Key)} alt="" />
+      )}
+      <dl class="card info">
+        <dt>Format</dt>
+        <dd>{MIME_LABELS[m.mime] ?? m.mime}</dd>
+        <dt>Ukuran</dt>
+        <dd>
+          {m.width && m.height ? `${String(m.width)}×${String(m.height)} px · ` : ''}
+          {formatBytes(m.size)}
+        </dd>
+        <dt>Versi untuk HP/tablet</dt>
+        <dd data-testid="media-variants">
+          {m.variants.length > 0
+            ? m.variants.map((v) => `${String(v.width)} px (${formatBytes(v.size)})`).join(', ')
+            : 'Tidak ada (dipakai file asli)'}
+        </dd>
+        <dt>Diunggah</dt>
+        <dd>{formatDateTime(m.createdAt)}</dd>
+        <dt>Alamat di situs</dt>
+        <dd>
+          <code>/media/{m.r2Key}</code>
+        </dd>
+      </dl>
+
+      <section class="card" aria-labelledby="usage-title">
+        <h2 id="usage-title">Dipakai di</h2>
+        {usedIn.length === 0 ? (
+          <p class="muted">Belum dipakai di mana pun.</p>
+        ) : (
+          <ul data-testid="media-usage">
+            {usedIn.map((u) => (
+              <li>{u}</li>
+            ))}
+          </ul>
+        )}
+        <details class="delete" open={usage.length > 0}>
+          <summary>Hapus media</summary>
+          {usedIn.length > 0 ? (
+            <p class="error" role={usage.length > 0 ? 'alert' : undefined}>
+              Tidak bisa dihapus karena masih dipakai. Ganti gambarnya di tempat-tempat di atas
+              dulu.
+            </p>
+          ) : (
+            <form method="post">
+              <input type="hidden" name="action" value="delete" />
+              <p>Hapus gambar ini beserta semua versinya? Tidak bisa dibatalkan.</p>
+              <button type="submit" class="danger">
+                Ya, hapus
+              </button>
+            </form>
+          )}
+        </details>
+      </section>
+    </aside>
+  </div>
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .layout {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .layout {
+      grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+      align-items: start;
+    }
+  }
+  .edit {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .edit label {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .alts {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.75rem 1rem 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .alts p {
+    margin: 0;
+  }
+  .edit button {
+    justify-self: start;
+  }
+  .side {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .preview {
+    max-width: 100%;
+    height: auto;
+  }
+  .info {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 1rem;
+  }
+  .info dt {
+    color: var(--muted);
+  }
+  .info dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .side h2 {
+    margin-top: 0;
+  }
+  .error {
+    color: var(--danger);
+  }
+  .delete summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--danger);
+  }
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>
