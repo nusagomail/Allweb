@@ -78,10 +78,8 @@ export function demoMediaKeys(siteId: string): { file: string; key: string }[] {
   return MEDIA_FILES.map(([, file]) => ({ file, key: `${siteId}/demo/${file}` }));
 }
 
-export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
-  const id = (name: string) => `${key}-${name}`;
-  const site = { site_id: siteId };
-  const out: string[] = [
+function wipe(siteId: string): string[] {
+  return [
     `-- Konten demo situs ${siteId} (dihasilkan seed/content.ts, JANGAN diedit manual).`,
     `DELETE FROM posts WHERE site_id = ${q(siteId)};`,
     `DELETE FROM pages WHERE site_id = ${q(siteId)};`,
@@ -93,6 +91,12 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
     `DELETE FROM navigation WHERE site_id = ${q(siteId)};`,
     '',
   ];
+}
+
+export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
+  const id = (name: string) => `${key}-${name}`;
+  const site = { site_id: siteId };
+  const out = wipe(siteId);
 
   if (!full) {
     out.push(
@@ -476,6 +480,181 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
   return out.join('\n');
 }
 
+// ---- Demo kedua: penginapan pesisir (tema Samudra, ADR 0019/0020) --------------------
+const PESISIR = {
+  id: {
+    title: 'Beranda',
+    hero: 'Penginapan kecil di tepi Laut Jawa',
+    heroSub:
+      'Enam kamar menghadap laut, sarapan dari tangkapan pagi, dan perahu ke pulau-pulau sekitar setiap hari.',
+    ask: 'Tanya ketersediaan',
+    rooms: 'Lihat kamar',
+    about: 'Tentang kami',
+    aboutBody:
+      'Rumah Pesisir dikelola satu keluarga nelayan sejak 2012. Kami tinggal di sini, jadi kami tahu kapan laut tenang, di mana terumbu paling jernih, dan warung mana yang ikannya paling segar.',
+    roomsTitle: 'Kamar',
+    roomsIntro: 'Semua kamar berkipas angin laut, kelambu, dan kamar mandi dalam.',
+    roomItems: [
+      ['Kamar Dermaga', 'Dua orang, teras langsung ke pasir. Paling dekat dengan suara ombak.'],
+      ['Kamar Bukit', 'Dua orang, lantai atas, jendela lebar menghadap matahari terbit.'],
+      ['Rumah Keluarga', 'Empat orang, dua kamar tidur dan dapur kecil untuk masak sendiri.'],
+    ],
+    numbers: 'Sekilas',
+    numberItems: [
+      ['6', 'kamar menghadap laut'],
+      ['3', 'pulau dalam 30 menit perahu'],
+      ['2012', 'tahun kami mulai menerima tamu'],
+    ],
+    guests: 'Kata tamu',
+    quote:
+      'Bangun tidur langsung lihat laut, sarapan ikan bakar, sore snorkeling. Kami pasti kembali.',
+    guestRole: 'Tamu dari Semarang',
+    faq: 'Sebelum datang',
+    faqItems: [
+      ['Jam berapa check-in?', 'Mulai pukul 13.00. Check-out paling lambat pukul 11.00.'],
+      [
+        'Bagaimana cara ke sini?',
+        'Dari dermaga kota, naik perahu umum sekitar 45 menit. Kami jemput di dermaga pulau.',
+      ],
+      ['Apakah ada sinyal internet?', 'Ada sinyal 4G di sebagian besar pulau, dan Wi-Fi di teras.'],
+    ],
+    ctaHeading: 'Musim tenang: April sampai Oktober',
+    ctaText: 'Kamar cepat penuh di akhir pekan. Kirim tanggal rencana Anda, kami balas hari ini.',
+    send: 'Kirim pertanyaan',
+    contact: 'Tanya ketersediaan',
+    contactIntro: 'Tulis tanggal datang, jumlah tamu, dan kamar yang diinginkan.',
+  },
+  en: {
+    title: 'Home',
+    hero: 'A small guesthouse on the Java Sea',
+    heroSub:
+      'Six sea-facing rooms, breakfast from the morning catch, and boats to nearby islands every day.',
+    ask: 'Check availability',
+    rooms: 'See the rooms',
+    about: 'About us',
+    aboutBody:
+      'Rumah Pesisir has been run by one fishing family since 2012. We live here, so we know when the sea is calm, where the reef is clearest, and which stall has the freshest fish.',
+    roomsTitle: 'Rooms',
+    roomsIntro: 'Every room has a sea breeze, mosquito net, and private bathroom.',
+    roomItems: [
+      ['Jetty Room', 'Two guests, a terrace straight onto the sand. Closest to the waves.'],
+      ['Hill Room', 'Two guests, upstairs, with a wide window facing the sunrise.'],
+      ['Family House', 'Four guests, two bedrooms and a small kitchen for your own cooking.'],
+    ],
+    numbers: 'At a glance',
+    numberItems: [
+      ['6', 'sea-facing rooms'],
+      ['3', 'islands within 30 minutes by boat'],
+      ['2012', 'the year we welcomed our first guests'],
+    ],
+    guests: 'From our guests',
+    quote:
+      'Woke up to the sea, grilled fish for breakfast, snorkelling in the afternoon. We will be back.',
+    guestRole: 'Guest from Semarang',
+    faq: 'Before you come',
+    faqItems: [
+      ['What time is check-in?', 'From 1 pm. Check-out is by 11 am.'],
+      [
+        'How do I get there?',
+        'From the town jetty, take the public boat for about 45 minutes. We meet you at the island jetty.',
+      ],
+      ['Is there internet?', 'There is 4G on most of the island, and Wi-Fi on the terrace.'],
+    ],
+    ctaHeading: 'Calm season: April to October',
+    ctaText: 'Weekends fill up fast. Send us your dates and we will reply today.',
+    send: 'Send a question',
+    contact: 'Check availability',
+    contactIntro: 'Tell us your arrival date, number of guests, and preferred room.',
+  },
+} as const;
+
+function pesisirBlocks(locale: Locale): Json[] {
+  const c = PESISIR[locale];
+  return [
+    {
+      id: 'hero',
+      type: 'hero',
+      v: 1,
+      data: {
+        heading: c.hero,
+        subheading: c.heroSub,
+        actions: [
+          { label: c.ask, href: '#kontak' },
+          { label: c.rooms, href: '#kamar', style: 'secondary' },
+        ],
+      },
+    },
+    {
+      id: 'tentang',
+      type: 'rich_text',
+      v: 1,
+      data: { doc: doc(h(2, c.about), p(text(c.aboutBody))) },
+    },
+    {
+      id: 'kamar',
+      type: 'features',
+      v: 1,
+      data: {
+        title: c.roomsTitle,
+        intro: c.roomsIntro,
+        items: c.roomItems.map(([title, body]) => ({ title, text: body })),
+      },
+    },
+    {
+      id: 'sekilas',
+      type: 'stats',
+      v: 1,
+      data: {
+        title: c.numbers,
+        items: c.numberItems.map(([value, label]) => ({ value, label })),
+      },
+    },
+    {
+      id: 'tamu',
+      type: 'testimonials',
+      v: 1,
+      data: {
+        title: c.guests,
+        items: [{ quote: c.quote, name: 'Dewi & Arif', role: c.guestRole }],
+      },
+    },
+    {
+      id: 'faq',
+      type: 'faq',
+      v: 1,
+      data: { title: c.faq, items: c.faqItems.map(([question, answer]) => ({ question, answer })) },
+    },
+    {
+      id: 'ajakan',
+      type: 'cta',
+      v: 1,
+      data: { heading: c.ctaHeading, text: c.ctaText, action: { label: c.send, href: '#kontak' } },
+    },
+    { id: 'kontak', type: 'contact_form', v: 1, data: { title: c.contact, intro: c.contactIntro } },
+  ];
+}
+
+/** Konten demo penginapan pesisir: satu beranda dua bahasa (tanpa media & blog). */
+export function buildPesisirSeed({ siteId, key }: Omit<SeedOptions, 'full'>): string {
+  const pageId = `${key}-page-home`;
+  return [
+    ...wipe(siteId),
+    insert('pages', [
+      { id: pageId, site_id: siteId, slug: 'home', status: 'published', published_at: BASE_TIME },
+    ]),
+    insert(
+      'page_translations',
+      (['id', 'en'] as const).map((locale) => ({
+        page_id: pageId,
+        site_id: siteId,
+        locale,
+        title: PESISIR[locale].title,
+        blocks: JSON.stringify(pesisirBlocks(locale)),
+      })),
+    ),
+  ].join('\n');
+}
+
 /** Semua file seed yang dihasilkan: nama file → isi. */
 export function generatedSeeds(): Record<string, string> {
   return {
@@ -495,6 +674,11 @@ export function generatedSeeds(): Record<string, string> {
       siteId: '5a000000-0000-4000-8000-000000000001',
       key: 'demo-staging',
       full: true,
+    }),
+    // File terpisah: menerapkannya tidak menghapus konten "Situs Demo Staging".
+    'content-staging-pesisir.sql': buildPesisirSeed({
+      siteId: '5a000000-0000-4000-8000-000000000002',
+      key: 'demo-pesisir',
     }),
   };
 }
