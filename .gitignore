@@ -15,3 +15,6 @@ test-results/
 !.dev.vars.example
 .DS_Store
 worker-configuration.d.ts
+
+# Kunci tes E2E admin (dibuat otomatis)
+apps/admin/e2e/.auth/

@@ -1,0 +1,19 @@
+---
+import { createDb, getSiteBySlug, listAuditLog } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import ActivityList from '../../../components/ActivityList.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+
+const db = createDb(env.DB);
+const site = await getSiteBySlug(db, Astro.params['slug'] ?? '');
+if (!site) return Astro.rewrite('/404');
+
+const entries = await listAuditLog(db, { siteId: site.id, limit: 100 });
+---
+
+<AdminLayout title={`Aktivitas · ${site.name}`} site={site} active="activity">
+  <h1>Aktivitas</h1>
+  <p class="muted">100 perubahan terakhir di {site.name}, terbaru di atas.</p>
+  <ActivityList entries={entries} />
+</AdminLayout>

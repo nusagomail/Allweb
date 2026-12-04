@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CONTACT_STATUSES, LOCALES, REDIRECT_CODES, SITE_STATUSES } from './schema';
+import { siteIdSchema } from './ids';
 
 /** Hostname: lowercase, tanpa port/skema/titik di akhir, label DNS valid. */
 export const hostnameSchema = z
@@ -114,3 +115,23 @@ export const contactMessageInputSchema = z.object({
 });
 
 export const contactStatusSchema = z.enum(CONTACT_STATUSES);
+
+/**
+ * Satu baris audit log (BLUEPRINT §11: setiap perubahan di admin dicatat).
+ * `action` berbentuk `entitas.kata-kerja`, mis. `page.publish`, `site.create`.
+ */
+export const auditInputSchema = z.object({
+  actor: z.email().max(254),
+  siteId: siteIdSchema.nullable(),
+  action: z
+    .string()
+    .regex(/^[a-z][a-z_]*\.[a-z][a-z_]*$/, 'Format aksi: entitas.kata_kerja')
+    .max(64),
+  entity: z
+    .string()
+    .regex(/^[a-z][a-z_]*$/)
+    .max(40),
+  entityId: z.string().min(1).max(128).nullable().default(null),
+  diff: z.record(z.string(), z.unknown()).default({}),
+});
+export type AuditInput = z.input<typeof auditInputSchema>;

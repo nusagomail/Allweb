@@ -1,0 +1,32 @@
+import type { SiteStatus } from '@allweb/db';
+
+const dateTime = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+
+/** Waktu dalam WIB (pemilik di Indonesia). */
+export const formatDateTime = (date: Date): string => `${dateTime.format(date)} WIB`;
+
+export const SITE_STATUS_LABELS: Record<SiteStatus, string> = {
+  draft: 'Draf',
+  active: 'Aktif',
+  disabled: 'Nonaktif',
+};
+
+/** Label aksi audit yang mudah dibaca; aksi tak dikenal ditampilkan apa adanya. */
+const ACTION_LABELS: Record<string, string> = {
+  'site.create': 'Membuat situs',
+  'site.update': 'Mengubah pengaturan situs',
+  'page.create': 'Membuat halaman',
+  'page.update': 'Mengubah halaman',
+  'page.publish': 'Menerbitkan halaman',
+  'page.delete': 'Menghapus halaman',
+  'post.create': 'Membuat artikel',
+  'post.update': 'Mengubah artikel',
+  'post.publish': 'Menerbitkan artikel',
+  'post.delete': 'Menghapus artikel',
+};
+
+export const actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;

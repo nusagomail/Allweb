@@ -1,0 +1,12 @@
+---
+import AdminLayout from '../layouts/AdminLayout.astro';
+
+Astro.response.status = 404;
+---
+
+<AdminLayout title="Tidak ditemukan">
+  <h1>Halaman tidak ditemukan</h1>
+  <p>
+    <a href="/">Kembali ke semua situs</a>
+  </p>
+</AdminLayout>

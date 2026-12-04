@@ -52,5 +52,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-results
-          path: apps/web/test-results/
+          path: |
+            apps/web/test-results/
+            apps/admin/test-results/
           retention-days: 7

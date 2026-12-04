@@ -1,0 +1,79 @@
+---
+import { createDb, findPrimaryHostname, getSiteBySlug, listAuditLog } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import ActivityList from '../../../components/ActivityList.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { SITE_STATUS_LABELS } from '../../../lib/format';
+import { sitePath } from '../../../lib/paths';
+
+const db = createDb(env.DB);
+const site = await getSiteBySlug(db, Astro.params['slug'] ?? '');
+if (!site) return Astro.rewrite('/404');
+
+const [host, recent] = await Promise.all([
+  findPrimaryHostname(db, site.id),
+  listAuditLog(db, { siteId: site.id, limit: 5 }),
+]);
+const modules = Object.entries(site.modules)
+  .filter(([, on]) => on)
+  .map(([name]) => name);
+---
+
+<AdminLayout title={site.name} site={site} active="overview">
+  <h1>{site.name}</h1>
+  <div class="card">
+    <dl>
+      <dt>Status</dt>
+      <dd>
+        <span class="badge" data-status={site.status}>
+          {SITE_STATUS_LABELS[site.status]}
+        </span>
+      </dd>
+      <dt>Domain utama</dt>
+      <dd>
+        {host ? (
+          <a href={`https://${host}/`} rel="noopener" target="_blank">
+            {host}
+          </a>
+        ) : (
+          <span class="muted">belum ada</span>
+        )}
+      </dd>
+      <dt>Bahasa</dt>
+      <dd>
+        {site.defaultLocale.toUpperCase()} (utama)
+        {site.enabledLocales
+          .filter((l) => l !== site.defaultLocale)
+          .map((l) => `, ${l.toUpperCase()}`)
+          .join('')}
+      </dd>
+      <dt>Tema</dt>
+      <dd>{site.themeSlug}</dd>
+      <dt>Modul</dt>
+      <dd>{modules.length > 0 ? modules.join(', ') : <span class="muted">tidak ada</span>}</dd>
+    </dl>
+  </div>
+
+  <h2>Aktivitas terbaru</h2>
+  <ActivityList entries={recent} />
+  <p>
+    <a href={sitePath(site.slug, 'activity')}>Lihat semua aktivitas situs ini</a>
+  </p>
+</AdminLayout>
+
+<style>
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

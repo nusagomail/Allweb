@@ -1,0 +1,366 @@
+---
+/**
+ * Kerangka semua halaman admin (BLUEPRINT §12): header dengan pemilih situs, mode warna,
+ * dan identitas; menu per situs saat sebuah situs dipilih. Tanpa JavaScript: dropdown memakai
+ * <details>, mode warna memakai form POST.
+ */
+import { createDb, listSites, type Site } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import { SITE_NAV, type SiteNavKey } from '../lib/nav';
+import { sitePath } from '../lib/paths';
+import { ADMIN_THEMES, THEME_LABELS } from '../lib/theme';
+
+interface Props {
+  title: string;
+  /** Situs yang sedang dikelola; kosong = tampilan "Semua situs". */
+  site?: Site;
+  active?: SiteNavKey | 'all' | 'activity';
+}
+
+const { title, site, active } = Astro.props;
+const { user, theme } = Astro.locals;
+const sites = await listSites(createDb(env.DB));
+const returnPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="id" data-theme={theme === 'system' ? undefined : theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · Admin Allweb</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Langsung ke isi
+    </a>
+    <header class="topbar">
+      <a class="brand" href="/">
+        Admin Allweb
+      </a>
+
+      <details class="switcher">
+        <summary>
+          <span class="muted">Situs:</span>
+          <strong data-testid="current-site">{site ? site.name : 'Semua situs'}</strong>
+        </summary>
+        <nav aria-label="Pilih situs">
+          <ul>
+            <li>
+              <a href="/" aria-current={site ? undefined : 'page'}>
+                Semua situs
+              </a>
+            </li>
+            {sites.map((s) => (
+              <li>
+                <a href={sitePath(s.slug)} aria-current={s.id === site?.id ? 'page' : undefined}>
+                  {s.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+
+      <form class="theme" method="post" action="/theme">
+        <input type="hidden" name="return" value={returnPath} />
+        <span class="muted" id="theme-label">
+          Tampilan
+        </span>
+        <div class="segmented" role="group" aria-labelledby="theme-label">
+          {ADMIN_THEMES.map((t) => (
+            <button
+              type="submit"
+              name="theme"
+              value={t}
+              aria-pressed={t === theme ? 'true' : 'false'}
+            >
+              {THEME_LABELS[t]}
+            </button>
+          ))}
+        </div>
+      </form>
+
+      <p class="user muted" title="Masuk lewat Cloudflare Access">
+        {user.email}
+      </p>
+    </header>
+
+    <div class:list={['shell', { 'has-nav': site }]}>
+      {site && (
+        <nav class="sitenav" aria-label={`Menu ${site.name}`}>
+          <ul>
+            {SITE_NAV.map((item) => (
+              <li>
+                {item.sub === null ? (
+                  <span class="soon" aria-disabled="true">
+                    {item.label} <small>segera</small>
+                  </span>
+                ) : (
+                  <a
+                    href={sitePath(site.slug, item.sub)}
+                    aria-current={item.key === active ? 'page' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <main id="main">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #15181d;
+    --muted: #586170;
+    --border: #d9dde3;
+    --accent: #1f5fd1;
+    --accent-text: #ffffff;
+    --soft: #e8eefb;
+    --ok: #17703a;
+    --warn: #8a5a00;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #101318;
+      --surface: #181c23;
+      --text: #e8ebf0;
+      --muted: #a2abb8;
+      --border: #2c333e;
+      --accent: #7aa7ff;
+      --accent-text: #0b1020;
+      --soft: #1e2a42;
+      --ok: #6fd897;
+      --warn: #f0c060;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #101318;
+    --surface: #181c23;
+    --text: #e8ebf0;
+    --muted: #a2abb8;
+    --border: #2c333e;
+    --accent: #7aa7ff;
+    --accent-text: #0b1020;
+    --soft: #1e2a42;
+    --ok: #6fd897;
+    --warn: #f0c060;
+    color-scheme: dark;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font:
+      16px/1.5 system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+  }
+  a {
+    color: var(--accent);
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 1rem;
+  }
+  h2 {
+    font-size: 1.15rem;
+    margin: 1.5rem 0 0.75rem;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .skip {
+    position: absolute;
+    left: -999px;
+  }
+  .skip:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10;
+    background: var(--surface);
+    padding: 0.5rem 1rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.8rem;
+    background: var(--soft);
+  }
+  .badge[data-status='active'] {
+    color: var(--ok);
+  }
+  .badge[data-status='draft'],
+  .badge[data-status='disabled'] {
+    color: var(--warn);
+  }
+</style>
+
+<style>
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .switcher {
+    position: relative;
+  }
+  .switcher summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .switcher nav {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 14rem;
+    max-width: calc(100vw - 2rem);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  }
+  .switcher ul,
+  .sitenav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem;
+  }
+  .switcher a,
+  .sitenav a,
+  .sitenav .soon {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .switcher a:hover,
+  .sitenav a:hover {
+    background: var(--soft);
+  }
+  .switcher a[aria-current='page'],
+  .sitenav a[aria-current='page'] {
+    background: var(--soft);
+    font-weight: 600;
+  }
+  .theme {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .segmented button {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .segmented button + button {
+    border-left: 1px solid var(--border);
+  }
+  .segmented button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+  .user {
+    margin: 0 0 0 auto;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+  .sitenav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0 0 1rem;
+  }
+  .sitenav .soon {
+    color: var(--muted);
+  }
+  .sitenav small {
+    font-size: 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 0.4rem;
+  }
+  main {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .shell.has-nav {
+      display: grid;
+      grid-template-columns: 14rem 1fr;
+      gap: 1.5rem;
+    }
+    .sitenav ul {
+      flex-direction: column;
+      padding: 0;
+    }
+  }
+</style>
