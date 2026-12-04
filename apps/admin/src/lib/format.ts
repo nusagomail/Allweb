@@ -41,6 +41,13 @@ const ACTION_LABELS: Record<string, string> = {
   'tag.create': 'Membuat tag',
   'tag.update': 'Mengubah tag',
   'tag.delete': 'Menghapus tag',
+  'message.archive': 'Mengarsipkan pesan',
+  'message.unarchive': 'Mengembalikan pesan dari arsip',
+  'message.unread': 'Menandai pesan belum dibaca',
+  'message.delete': 'Menghapus pesan',
+  'navigation.update': 'Mengubah menu navigasi',
+  'redirect.create': 'Menambah redirect',
+  'redirect.delete': 'Menghapus redirect',
 };
 
 export const actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;

@@ -58,6 +58,8 @@ const id = {
   'notFound.body': 'Maaf, halaman yang Anda cari tidak ada atau sudah dipindahkan.',
   'notFound.back': 'Kembali ke beranda',
   'footer.copyright': '© {year} {site}. Hak cipta dilindungi.',
+  'nav.main': 'Menu utama',
+  'nav.footer': 'Menu bawah',
   'demo.clicks': 'Islands aktif: diklik {count} kali',
 } as const;
 
@@ -120,6 +122,8 @@ const en = {
   'notFound.body': 'Sorry, the page you are looking for does not exist or has been moved.',
   'notFound.back': 'Back to home',
   'footer.copyright': '© {year} {site}. All rights reserved.',
+  'nav.main': 'Main menu',
+  'nav.footer': 'Footer menu',
   'demo.clicks': 'Islands active: clicked {count} times',
 } as const satisfies Record<MessageKey, string>;
 

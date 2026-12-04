@@ -1,0 +1,39 @@
+---
+/** Tab "Kotak masuk" / "Arsip" (link biasa, tanpa JavaScript). */
+interface Props {
+  base: string;
+  view: 'open' | 'archived';
+}
+const { base, view } = Astro.props;
+---
+
+<nav class="tabs" aria-label="Tampilan pesan">
+  <a href={base} aria-current={view === 'open' ? 'page' : undefined}>
+    Kotak masuk
+  </a>
+  <a href={`${base}?view=archived`} aria-current={view === 'archived' ? 'page' : undefined}>
+    Arsip
+  </a>
+</nav>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+</style>

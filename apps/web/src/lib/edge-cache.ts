@@ -57,6 +57,7 @@ export async function withEdgeCache(
     url: input.url,
     headers: input.request.headers,
     contentVersion: input.contentVersion,
+    siteVersion: input.site.updatedAt,
     buildId: BUILD_ID,
   });
   if (decision.kind === 'bypass') return withStatus(await render(), 'BYPASS');

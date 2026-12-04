@@ -1,0 +1,78 @@
+---
+/** Daftar pesan kontak (inbox per situs & gabungan, ADR 0017). Isi pesan selalu di-escape. */
+import type { ContactMessage, Site } from '@allweb/db';
+
+import { formatDateTime } from '../lib/format';
+import { sitePath } from '../lib/paths';
+
+interface Props {
+  messages: ContactMessage[];
+  sitesById: Map<string, Site>;
+  /** Tampilkan nama situs (inbox gabungan). */
+  showSite?: boolean;
+}
+
+const { messages, sitesById, showSite = false } = Astro.props;
+const snippet = (text: string) => (text.length > 140 ? `${text.slice(0, 140)}…` : text);
+---
+
+{messages.length === 0 ? (
+  <p class="muted" data-testid="inbox-empty">
+    Tidak ada pesan.
+  </p>
+) : (
+  <ul class="messages" data-testid="inbox">
+    {messages.map((m) => {
+      const site = sitesById.get(m.siteId);
+      return (
+        <li class:list={['card', { unread: m.status === 'new' }]}>
+          <a href={site ? sitePath(site.slug, `inbox/${m.id}`) : '#'} class="who">
+            <strong>{m.name}</strong>
+            {m.status === 'new' && <span class="badge new">baru</span>}
+          </a>
+          <span class="muted meta">
+            {m.email}
+            {showSite && site && <> · {site.name}</>} · {formatDateTime(m.createdAt)}
+          </span>
+          <p class="snippet">{snippet(m.message)}</p>
+        </li>
+      );
+    })}
+  </ul>
+)}
+
+<style>
+  .messages {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .messages li {
+    min-width: 0;
+  }
+  .unread {
+    border-left: 4px solid var(--accent);
+  }
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+  }
+  .meta {
+    display: block;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .snippet {
+    margin: 0.4rem 0 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .badge.new {
+    color: var(--accent);
+    font-weight: 600;
+  }
+</style>

@@ -21,6 +21,7 @@
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
     "@allweb/module-blog": "workspace:*",
+    "@allweb/module-contact": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",
     "@tiptap/core": "3.35.0",

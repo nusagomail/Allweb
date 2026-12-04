@@ -38,6 +38,30 @@ export const createSiteInputSchema = z
 
 export type CreateSiteInput = z.input<typeof createSiteInputSchema>;
 
+/**
+ * Perubahan situs dari admin (ADR 0017). Semua field opsional; `settings` & `modules`
+ * menggantikan isi lama seluruhnya (pemanggil yang menggabungkan). Slug tidak bisa diubah.
+ */
+export const updateSiteInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    themeSlug: siteSlugSchema.or(z.literal('_base')),
+    defaultLocale: localeSchema,
+    enabledLocales: z
+      .array(localeSchema)
+      .min(1, 'Minimal satu bahasa aktif')
+      .refine((l) => new Set(l).size === l.length, 'Bahasa ganda'),
+    status: z.enum(SITE_STATUSES),
+    settings: z.record(z.string(), z.unknown()),
+    modules: z.record(z.string(), z.boolean()),
+  })
+  .partial()
+  .refine(
+    (v) => !v.enabledLocales || !v.defaultLocale || v.enabledLocales.includes(v.defaultLocale),
+    { error: 'Bahasa utama harus termasuk bahasa aktif', path: ['defaultLocale'] },
+  );
+export type UpdateSiteInput = z.input<typeof updateSiteInputSchema>;
+
 // ---- Konten (Fase 1 tugas 2) -------------------------------------------------
 
 /** Slug konten (halaman, artikel, kategori, tag): huruf kecil, angka, tanda hubung. */

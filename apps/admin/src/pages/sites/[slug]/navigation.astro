@@ -1,0 +1,189 @@
+---
+/**
+ * Navigasi situs (BLUEPRINT §12, ADR 0017): menu header & footer per bahasa.
+ * Simpan langsung berlaku di situs publik (content_version naik → cache lama tidak dipakai).
+ */
+import {
+  getNavigation,
+  listPagesForAdmin,
+  pagePath,
+  saveNavigation,
+  type FieldIssue,
+  type NavLocation,
+} from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { NAV_LOCATIONS, type Locale } from '@allweb/db';
+
+import NavEditor from '../../../components/navigation/NavEditor.svelte';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { audit } from '../../../lib/audit';
+import { sitePath } from '../../../lib/paths';
+import { afterPublish } from '../../../lib/publish';
+import { blogEnabled, loadSite } from '../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const locales = site.enabledLocales as Locale[];
+const LOCALE_LABELS: Record<string, string> = { id: 'Bahasa Indonesia', en: 'Bahasa Inggris' };
+const LOCATION_TITLES: Record<NavLocation, string> = {
+  header: 'Menu atas (header)',
+  footer: 'Menu bawah (footer)',
+};
+const here = sitePath(site.slug, 'navigation');
+const requested = Astro.url.searchParams.get('locale');
+const locale: Locale = locales.find((l) => l === requested) ?? (site.defaultLocale as Locale);
+
+let issues: FieldIssue[] = [];
+let failed: { location: NavLocation; items: unknown } | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 64 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v : '';
+  };
+  const postLocale = locales.find((l) => l === field('locale'));
+  const location = NAV_LOCATIONS.find((l) => l === field('location'));
+  let items: unknown;
+  try {
+    items = JSON.parse(field('items'));
+  } catch {
+    items = null;
+  }
+  if (postLocale && location) {
+    const result = await saveNavigation(scope, postLocale, location, items);
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'navigation.update',
+        entity: 'navigation',
+        entityId: `${postLocale}:${location}`,
+        diff: { locale: postLocale, location, items: result.value.length },
+      });
+      await afterPublish(site, [], (task) => {
+        Astro.locals.cfContext.waitUntil(task);
+      });
+      return Astro.redirect(`${here}?locale=${postLocale}&done=${location}#nav-${location}`, 303);
+    }
+    issues = result.issues;
+    failed = { location, items };
+  } else {
+    issues = [{ path: '', message: 'Bahasa atau lokasi menu tidak dikenal.' }];
+  }
+  Astro.response.status = 422;
+}
+
+const [menus, pageRows] = await Promise.all([
+  getNavigation(scope, locale),
+  listPagesForAdmin(scope, new Date()),
+]);
+const suggestions = [
+  ...pageRows
+    .filter((p) => p.liveLocales.length > 0)
+    .map((p) => ({
+      href: pagePath(p.slug),
+      label: p.titles[locale] ?? p.titles[site.defaultLocale as Locale] ?? p.slug,
+    })),
+  ...(blogEnabled(site) ? [{ href: '/blog', label: 'Blog' }] : []),
+];
+const initialFor = (location: NavLocation) =>
+  failed?.location === location && Array.isArray(failed.items)
+    ? (failed.items as { label: string; href: string }[])
+    : menus[location];
+const done = Astro.url.searchParams.get('done');
+const describe = (path: string) => {
+  const m = /^items\.(\d+)(?:\.children\.(\d+))?\.?(\w*)/.exec(path);
+  if (!m) return '';
+  const field = m[3] === 'label' ? ' (teks)' : m[3] === 'href' ? ' (alamat)' : '';
+  const item = `Item ${String(Number(m[1]) + 1)}`;
+  return `${m[2] === undefined ? item : `${item} → sub-item ${String(Number(m[2]) + 1)}`}${field}: `;
+};
+---
+
+<AdminLayout title={`Navigasi · ${site.name}`} site={site} active="navigation">
+  <h1>Navigasi</h1>
+  <p class="muted">
+    Atur menu yang tampil di bagian atas dan bawah situs. Untuk halaman di situs ini cukup tulis
+    alamatnya tanpa kode bahasa (mis. <code>/tentang</code>); versi bahasa lain menyesuaikan
+    otomatis.
+  </p>
+  {locales.length > 1 && (
+    <nav class="tabs" aria-label="Bahasa menu">
+      {locales.map((l) => (
+        <a href={`${here}?locale=${l}`} aria-current={l === locale ? 'page' : undefined}>
+          {LOCALE_LABELS[l] ?? l}
+        </a>
+      ))}
+    </nav>
+  )}
+  {done && (
+    <p class="notice" role="status">
+      {LOCATION_TITLES[done as NavLocation] ?? 'Menu'} disimpan dan sudah tampil di situs.
+    </p>
+  )}
+  {issues.length > 0 && (
+    <ul class="error-list card" role="alert">
+      {issues.map((i) => (
+        <li>
+          {describe(i.path)}
+          {i.message}
+        </li>
+      ))}
+    </ul>
+  )}
+  <datalist id="nav-suggestions">
+    {suggestions.map((s) => (
+      <option value={s.href} label={s.label} />
+    ))}
+  </datalist>
+  <div class="menus">
+    {NAV_LOCATIONS.map((location) => (
+      <div id={`nav-${location}`}>
+        <NavEditor
+          client:load
+          location={location}
+          title={LOCATION_TITLES[location]}
+          locale={locale}
+          initial={initialFor(location)}
+          suggestions="nav-suggestions"
+        />
+      </div>
+    ))}
+  </div>
+</AdminLayout>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .error-list {
+    border-color: var(--danger);
+    color: var(--danger);
+    padding-left: 2rem;
+  }
+  .menus {
+    display: grid;
+    gap: 1rem;
+  }
+</style>

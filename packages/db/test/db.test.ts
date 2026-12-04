@@ -10,10 +10,12 @@ import {
   getSiteBySlug,
   listAuditLog,
   listPrimaryHostnames,
+  listSiteHostnames,
   listSites,
   newId,
   recordAudit,
   toSiteId,
+  updateSite,
   type ScopedInsert,
   type ScopedUpdate,
   type Db,
@@ -276,5 +278,51 @@ describe('platform: admin', () => {
     const hosts = await listPrimaryHostnames(db);
     expect(hosts.get(a.id)).toBe('kopinusa.id');
     expect(hosts.has(b.id)).toBe(false);
+  });
+});
+
+describe('platform: updateSite', () => {
+  it('mengubah field yang dikirim saja; situs lain tidak tersentuh', async () => {
+    const [a, b] = await twoSites();
+    const updated = await updateSite(db, a.id, {
+      name: 'Kopi Nusa Baru',
+      status: 'active',
+      enabledLocales: ['id'],
+      defaultLocale: 'id',
+      modules: { blog: true },
+      settings: { seo: { aiBots: 'block' } },
+    });
+    expect(updated).toMatchObject({
+      name: 'Kopi Nusa Baru',
+      status: 'active',
+      enabledLocales: ['id'],
+      modules: { blog: true },
+      settings: { seo: { aiBots: 'block' } },
+      themeSlug: '_base',
+    });
+    expect((await getSiteBySlug(db, 'bengkel-jaya'))?.name).toBe(b.name);
+    expect(await updateSite(db, toSiteId(newId()), { name: 'X' })).toBeNull();
+  });
+
+  it('menolak bahasa utama di luar bahasa aktif (juga terhadap nilai tersimpan)', async () => {
+    const [a] = await twoSites();
+    await expect(
+      updateSite(db, a.id, { defaultLocale: 'en', enabledLocales: ['id'] }),
+    ).rejects.toThrow();
+    // Bahasa utama tersimpan 'id' → menonaktifkan 'id' saja ditolak.
+    await expect(updateSite(db, a.id, { enabledLocales: ['en'] })).rejects.toThrow();
+    await expect(updateSite(db, a.id, { enabledLocales: ['id', 'id'] })).rejects.toThrow();
+    await expect(updateSite(db, a.id, { name: '  ' })).rejects.toThrow();
+    expect((await getSiteBySlug(db, 'kopi-nusa'))?.enabledLocales).toEqual(['id', 'en']);
+  });
+
+  it('daftar hostname per situs', async () => {
+    const [a, b] = await twoSites();
+    await db.insert(domains).values([
+      { id: newId(), siteId: a.id, hostname: 'kopinusa.id', isPrimary: true },
+      { id: newId(), siteId: a.id, hostname: 'www.kopinusa.id', isPrimary: false },
+      { id: newId(), siteId: b.id, hostname: 'bengkeljaya.com', isPrimary: true },
+    ]);
+    expect((await listSiteHostnames(db, a.id)).sort()).toEqual(['kopinusa.id', 'www.kopinusa.id']);
   });
 });

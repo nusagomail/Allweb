@@ -2,21 +2,31 @@ import { describe, expect, it } from 'vitest';
 
 import { decideHtmlCache, EDGE_TTL_MAX, EDGE_TTL_MIN, edgeTtl, isStorable } from '../src';
 
-const decide = (path: string, over: { method?: string; headers?: HeadersInit; cv?: number } = {}) =>
+const decide = (
+  path: string,
+  over: { method?: string; headers?: HeadersInit; cv?: number; sv?: number } = {},
+) =>
   decideHtmlCache({
     method: over.method ?? 'GET',
     url: new URL(`https://contoh.id${path}`),
     headers: new Headers(over.headers),
     contentVersion: over.cv ?? 3,
+    siteVersion: over.sv ?? 7,
     buildId: 'b1',
   });
 
 describe('decideHtmlCache', () => {
-  it('kunci = origin + path + versi konten + build', () => {
+  it('kunci = origin + path + versi konten + versi pengaturan situs + build', () => {
     expect(decide('/tentang')).toEqual({
       kind: 'cache',
-      key: 'https://contoh.id/tentang?__cv=3&__b=b1',
+      key: 'https://contoh.id/tentang?__cv=3&__s=7&__b=b1',
     });
+  });
+
+  it('pengaturan situs berubah → kunci baru (data situs lama tidak tercampur)', () => {
+    const a = decide('/tentang');
+    const b = decide('/tentang', { sv: 8 });
+    expect(a.kind === 'cache' && b.kind === 'cache' && a.key !== b.key).toBe(true);
   });
 
   it('publish (versi naik) dan deploy (build baru) menghasilkan kunci baru', () => {
@@ -28,6 +38,7 @@ describe('decideHtmlCache', () => {
       url: new URL('https://contoh.id/tentang'),
       headers: new Headers(),
       contentVersion: 3,
+      siteVersion: 7,
       buildId: 'b2',
     });
     expect(c.kind === 'cache' && a.kind === 'cache' && c.key !== a.key).toBe(true);

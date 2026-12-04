@@ -1,0 +1,47 @@
+---
+/** Pesan masuk satu situs (ADR 0017). */
+import { countSiteMessages, listSiteMessages } from '@allweb/module-contact';
+
+import InboxTabs from '../../../../components/InboxTabs.astro';
+import MessageList from '../../../../components/MessageList.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const view = Astro.url.searchParams.get('view') === 'archived' ? 'archived' : 'open';
+const [messages, counts] = await Promise.all([
+  listSiteMessages(scope, view),
+  countSiteMessages(scope),
+]);
+const sitesById = new Map([[site.id as string, site]]);
+const DONE: Record<string, string> = {
+  archived: 'Pesan dipindah ke arsip.',
+  deleted: 'Pesan dihapus permanen.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+---
+
+<AdminLayout title={`Pesan masuk · ${site.name}`} site={site} active="inbox">
+  <h1>Pesan masuk</h1>
+  <p class="muted">
+    {counts.new} baru · {counts.read} sudah dibaca · {counts.archived} di arsip
+  </p>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  <InboxTabs base={sitePath(site.slug, 'inbox')} view={view} />
+  <MessageList messages={messages} sitesById={sitesById} />
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+</style>

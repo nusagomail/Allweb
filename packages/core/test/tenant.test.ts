@@ -67,6 +67,7 @@ describe('resolveTenant', () => {
     await addSite(env.db, 'situs-a', ['a.test', 'alias-a.test']);
     const site = await resolveTenant('alias-a.test', { ...env, memory: new Map() });
     expect(site?.primaryHostname).toBe('a.test');
+    expect(typeof site?.updatedAt).toBe('number');
     if (!site) return;
     expect(canonicalOrigin(site, new URL('https://alias-a.test/x'))).toBe('https://a.test');
     expect(canonicalOrigin(site, new URL('http://a.test:4329/x'))).toBe('http://a.test:4329');

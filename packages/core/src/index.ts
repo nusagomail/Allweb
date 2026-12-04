@@ -8,3 +8,4 @@ export * from './seo';
 export * from './geo';
 export * from './security';
 export * from './cache';
+export * from './site-settings';

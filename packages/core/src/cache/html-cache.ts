@@ -1,7 +1,7 @@
 /**
  * Edge cache HTML (BLUEPRINT §5 langkah 4–5, ADR 0013).
  *
- * Kunci cache = origin + path + `content_version` situs + ID build. Publish di admin menaikkan
+ * Kunci cache = origin + path + `content_version` situs + versi pengaturan situs + ID build. Publish di admin menaikkan
  * `content_version` → kunci baru → cache lama otomatis tidak terpakai. ID build mencegah HTML
  * lama (yang merujuk aset CSS/JS lama) tersaji setelah deploy.
  *
@@ -46,6 +46,8 @@ export interface CacheInput {
   url: URL;
   headers: Headers;
   contentVersion: number;
+  /** `updatedAt` situs (epoch ms) dari tenant resolver; berubah saat pengaturan disimpan. */
+  siteVersion: number;
   buildId: string;
 }
 
@@ -63,6 +65,7 @@ export function decideHtmlCache(input: CacheInput): CacheDecision {
   }
   const key = new URL(url.pathname, url.origin);
   key.searchParams.set('__cv', String(input.contentVersion));
+  key.searchParams.set('__s', String(input.siteVersion));
   key.searchParams.set('__b', input.buildId);
   return { kind: 'cache', key: key.href };
 }

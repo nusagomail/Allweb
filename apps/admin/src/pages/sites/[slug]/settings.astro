@@ -1,0 +1,459 @@
+---
+/**
+ * Pengaturan situs (BLUEPRINT §12, ADR 0017): umum, tampilan, bahasa, modul, SEO default,
+ * dan formulir kontak. Satu form per bagian (tanpa JavaScript). Setelah disimpan: cache
+ * tenant semua domain situs dibersihkan dan content_version naik, supaya situs publik
+ * langsung memakai pengaturan baru.
+ */
+import {
+  invalidateTenant,
+  parseSettingsSection,
+  readSeoSettings,
+  SETTINGS_SECTIONS,
+  SITE_MODULES,
+  THEME_CATALOG,
+  type FieldIssue,
+  type SettingsSection,
+} from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { listSiteHostnames, LOCALES, updateSite, type UpdateSiteInput } from '@allweb/db';
+import { contactSettingsSchema, readContactSettings } from '@allweb/module-contact';
+import { env } from 'cloudflare:workers';
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { audit } from '../../../lib/audit';
+import { SITE_STATUS_LABELS } from '../../../lib/format';
+import { sitePath } from '../../../lib/paths';
+import { afterPublish } from '../../../lib/publish';
+import { loadSite } from '../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { db, site } = loaded;
+const here = sitePath(site.slug, 'settings');
+type Section = SettingsSection | 'contact';
+const SECTION_TITLES: Record<Section, string> = {
+  general: 'Umum',
+  appearance: 'Tampilan',
+  languages: 'Bahasa',
+  modules: 'Modul',
+  seo: 'SEO & mesin pencari',
+  contact: 'Formulir kontak',
+};
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nama situs',
+  status: 'Status',
+  themeSlug: 'Tema',
+  enabledLocales: 'Bahasa aktif',
+  defaultLocale: 'Bahasa utama',
+  'description.id': 'Deskripsi (Indonesia)',
+  'description.en': 'Deskripsi (Inggris)',
+  'organization.type': 'Jenis usaha',
+  'organization.legalName': 'Nama resmi',
+  'organization.telephone': 'Telepon',
+  'organization.email': 'Email',
+  'organization.address': 'Alamat',
+  'organization.sameAs': 'Akun media sosial',
+  notifyEmail: 'Email penerima',
+};
+const label = (path: string) => {
+  const key = path.replace(/\.\d+$/, '');
+  return FIELD_LABELS[key] ? `${FIELD_LABELS[key]}: ` : '';
+};
+
+let errorSection: Section | null = null;
+let issues: FieldIssue[] = [];
+let submitted: FormData | null = null;
+if (Astro.request.method === 'POST') {
+  const form = (await readFormLimited(Astro.request, 16 * 1024)) ?? new FormData();
+  const raw = form.get('section');
+  const section = [...SETTINGS_SECTIONS, 'contact'].find((s) => s === raw) as Section | undefined;
+  let patch: UpdateSiteInput | null = null;
+  if (section === 'contact') {
+    const email = form.get('notifyEmail');
+    const parsed = contactSettingsSchema.safeParse({
+      notifyEmail: typeof email === 'string' && email.trim() !== '' ? email.trim() : undefined,
+    });
+    if (parsed.success) patch = { settings: { ...site.settings, contact: parsed.data } };
+    else issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+  } else if (section) {
+    const result = parseSettingsSection(section, form, site);
+    if (result.ok) patch = result.value;
+    else issues = result.issues;
+  } else {
+    issues = [{ path: '', message: 'Bagian pengaturan tidak dikenal.' }];
+  }
+
+  if (patch && section) {
+    try {
+      const updated = await updateSite(db, site.id, patch);
+      if (!updated) return Astro.rewrite('/404');
+    } catch {
+      issues = [{ path: '', message: 'Pengaturan tidak valid.' }];
+    }
+    if (issues.length === 0) {
+      // Situs publik membaca pengaturan dari cache tenant (KV + memori ±30 detik).
+      const hosts = await listSiteHostnames(db, site.id);
+      await Promise.all(hosts.map((h) => invalidateTenant(env.CACHE, h)));
+      await afterPublish(site, [], (task) => {
+        Astro.locals.cfContext.waitUntil(task);
+      });
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'site.update',
+        entity: 'site',
+        entityId: site.id,
+        diff: { section, ...(section === 'seo' || section === 'contact' ? {} : patch) },
+      });
+      return Astro.redirect(`${here}?done=${section}#${section}`, 303);
+    }
+  }
+  errorSection = section ?? 'general';
+  submitted = form;
+  Astro.response.status = 422;
+}
+
+/** Nilai isian: yang baru dikirim (bila bagian ini gagal) atau yang tersimpan. */
+const value = (section: Section, name: string, saved: string | undefined): string => {
+  if (errorSection === section && submitted) {
+    const v = submitted.get(name);
+    return typeof v === 'string' ? v : '';
+  }
+  return saved ?? '';
+};
+const checked = (section: Section, name: string, v: string, saved: boolean): boolean =>
+  errorSection === section && submitted ? submitted.getAll(name).includes(v) : saved;
+
+const seo = readSeoSettings(site.settings);
+const org = seo.organization ?? {};
+const contact = readContactSettings(site.settings);
+const LOCALE_LABELS: Record<string, string> = { id: 'Bahasa Indonesia', en: 'Bahasa Inggris' };
+const AI_BOT_LABELS = {
+  selective: {
+    title: 'Selektif (disarankan)',
+    help: 'AI pencari (mis. ChatGPT search, Perplexity) boleh membaca & mengutip situs; robot yang mengambil isi untuk melatih model AI dilarang.',
+  },
+  allow: { title: 'Izinkan semua', help: 'Semua robot AI boleh membaca situs.' },
+  block: {
+    title: 'Blokir semua robot AI',
+    help: 'Situs tidak akan muncul di jawaban AI. Mesin pencari biasa (Google, Bing) tetap boleh.',
+  },
+} as const;
+const STATUS_HELP: Record<string, string> = {
+  draft: 'Belum tampil untuk publik.',
+  active: 'Tampil untuk publik.',
+  disabled: 'Disembunyikan dari publik (situs menampilkan "tidak ditemukan").',
+};
+const done = Astro.url.searchParams.get('done') as Section | null;
+const enabledLocales = site.enabledLocales as string[];
+---
+
+<AdminLayout title={`Pengaturan · ${site.name}`} site={site} active="settings">
+  <h1>Pengaturan situs</h1>
+  <nav class="toc" aria-label="Bagian pengaturan">
+    {(Object.keys(SECTION_TITLES) as Section[]).map((s) => (
+      <a href={`#${s}`}>{SECTION_TITLES[s]}</a>
+    ))}
+  </nav>
+  {done && SECTION_TITLES[done] && (
+    <p class="notice" role="status">
+      Pengaturan “{SECTION_TITLES[done]}” disimpan. Situs publik memakai pengaturan baru dalam ±1
+      menit.
+    </p>
+  )}
+  {errorSection && (
+    <div class="error card" role="alert">
+      <p>Pengaturan “{SECTION_TITLES[errorSection]}” belum disimpan:</p>
+      <ul>
+        {issues.map((i) => (
+          <li>
+            {label(i.path)}
+            {i.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <form method="post" id="general" class="card section" aria-labelledby="general-title">
+    <h2 id="general-title">{SECTION_TITLES.general}</h2>
+    <input type="hidden" name="section" value="general" />
+    <label>
+      <span>Nama situs</span>
+      <input name="name" required maxlength="120" value={value('general', 'name', site.name)} />
+    </label>
+    <fieldset>
+      <legend>Status</legend>
+      {(['draft', 'active', 'disabled'] as const).map((s) => (
+        <label class="choice">
+          <input
+            type="radio"
+            name="status"
+            value={s}
+            checked={checked('general', 'status', s, site.status === s)}
+          />
+          <span>
+            <strong>{SITE_STATUS_LABELS[s]}</strong> <small class="muted">{STATUS_HELP[s]}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+    <p class="muted">
+      Alamat admin situs (<code>{site.slug}</code>) tidak bisa diubah.
+    </p>
+    <button type="submit">Simpan</button>
+  </form>
+
+  <form method="post" id="appearance" class="card section" aria-labelledby="appearance-title">
+    <h2 id="appearance-title">{SECTION_TITLES.appearance}</h2>
+    <input type="hidden" name="section" value="appearance" />
+    <fieldset>
+      <legend>Tema</legend>
+      {THEME_CATALOG.map((t) => (
+        <label class="choice">
+          <input
+            type="radio"
+            name="themeSlug"
+            value={t.slug}
+            checked={checked('appearance', 'themeSlug', t.slug, site.themeSlug === t.slug)}
+          />
+          <span>
+            <strong>{t.name}</strong> <small class="muted">{t.description}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+    <p class="muted">Tema lain menyusul. Mode terang/gelap selalu tersedia untuk pengunjung.</p>
+    <button type="submit">Simpan</button>
+  </form>
+
+  <form method="post" id="languages" class="card section" aria-labelledby="languages-title">
+    <h2 id="languages-title">{SECTION_TITLES.languages}</h2>
+    <input type="hidden" name="section" value="languages" />
+    <fieldset>
+      <legend>Bahasa aktif</legend>
+      {LOCALES.map((l) => (
+        <label class="choice">
+          <input
+            type="checkbox"
+            name="enabledLocales"
+            value={l}
+            checked={checked('languages', 'enabledLocales', l, enabledLocales.includes(l))}
+          />
+          <span>{LOCALE_LABELS[l] ?? l}</span>
+        </label>
+      ))}
+    </fieldset>
+    <label>
+      <span>Bahasa utama</span>
+      <select name="defaultLocale">
+        {LOCALES.map((l) => (
+          <option
+            value={l}
+            selected={value('languages', 'defaultLocale', site.defaultLocale) === l}
+          >
+            {LOCALE_LABELS[l] ?? l}
+          </option>
+        ))}
+      </select>
+    </label>
+    <p class="muted">
+      Bahasa utama tampil di alamat tanpa kode bahasa (mis. <code>/tentang</code>); bahasa lain
+      memakai kode (mis. <code>/en/tentang</code>). Mengubahnya mengubah alamat halaman, jadi
+      lakukan sebelum situs ramai dikunjungi. Konten bahasa yang dinonaktifkan tetap tersimpan.
+    </p>
+    <button type="submit">Simpan</button>
+  </form>
+
+  <form method="post" id="modules" class="card section" aria-labelledby="modules-title">
+    <h2 id="modules-title">{SECTION_TITLES.modules}</h2>
+    <input type="hidden" name="section" value="modules" />
+    {SITE_MODULES.map((m) => (
+      <label class="choice">
+        <input
+          type="checkbox"
+          name={`module_${m.key}`}
+          checked={checked('modules', `module_${m.key}`, 'on', site.modules[m.key] === true)}
+        />
+        <span>
+          <strong>{m.name}</strong> <small class="muted">{m.description}</small>
+        </span>
+      </label>
+    ))}
+    <p class="muted">Mematikan modul menyembunyikannya dari situs; isinya tetap tersimpan.</p>
+    <button type="submit">Simpan</button>
+  </form>
+
+  <form method="post" id="seo" class="card section" aria-labelledby="seo-title">
+    <h2 id="seo-title">{SECTION_TITLES.seo}</h2>
+    <input type="hidden" name="section" value="seo" />
+    {LOCALES.filter((l) => enabledLocales.includes(l)).map((l) => (
+      <label>
+        <span>Deskripsi situs ({LOCALE_LABELS[l] ?? l})</span>
+        <textarea
+          name={`description_${l}`}
+          rows="2"
+          maxlength="300"
+          set:text={value('seo', `description_${l}`, seo.description?.[l])}
+        ></textarea>
+      </label>
+    ))}
+    <small class="muted">Dipakai bila halaman tidak punya deskripsi sendiri.</small>
+    <fieldset>
+      <legend>Robot AI</legend>
+      {(Object.keys(AI_BOT_LABELS) as (keyof typeof AI_BOT_LABELS)[]).map((p) => (
+        <label class="choice">
+          <input
+            type="radio"
+            name="aiBots"
+            value={p}
+            checked={checked('seo', 'aiBots', p, (seo.aiBots ?? 'selective') === p)}
+          />
+          <span>
+            <strong>{AI_BOT_LABELS[p].title}</strong>{' '}
+            <small class="muted">{AI_BOT_LABELS[p].help}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+    <fieldset>
+      <legend>Data usaha (untuk Google & AI)</legend>
+      <label>
+        <span>Jenis</span>
+        <select name="orgType">
+          <option value="">Pilih…</option>
+          <option
+            value="Organization"
+            selected={value('seo', 'orgType', org.type) === 'Organization'}
+          >
+            Organisasi / usaha online
+          </option>
+          <option
+            value="LocalBusiness"
+            selected={value('seo', 'orgType', org.type) === 'LocalBusiness'}
+          >
+            Usaha dengan lokasi fisik (toko, kantor)
+          </option>
+        </select>
+      </label>
+      <label>
+        <span>Nama resmi</span>
+        <input name="legalName" maxlength="200" value={value('seo', 'legalName', org.legalName)} />
+      </label>
+      <label>
+        <span>Telepon</span>
+        <input
+          name="telephone"
+          type="tel"
+          maxlength="40"
+          value={value('seo', 'telephone', org.telephone)}
+        />
+      </label>
+      <label>
+        <span>Email</span>
+        <input name="email" type="email" maxlength="254" value={value('seo', 'email', org.email)} />
+      </label>
+      <label>
+        <span>Alamat</span>
+        <textarea
+          name="address"
+          rows="2"
+          maxlength="300"
+          set:text={value('seo', 'address', org.address)}
+        ></textarea>
+      </label>
+      <label>
+        <span>Akun media sosial (satu alamat https per baris)</span>
+        <textarea
+          name="sameAs"
+          rows="3"
+          set:text={value('seo', 'sameAs', org.sameAs?.join('\n'))}
+        ></textarea>
+      </label>
+    </fieldset>
+    <button type="submit">Simpan</button>
+  </form>
+
+  <form method="post" id="contact" class="card section" aria-labelledby="contact-title">
+    <h2 id="contact-title">{SECTION_TITLES.contact}</h2>
+    <input type="hidden" name="section" value="contact" />
+    <label>
+      <span>Email penerima pemberitahuan</span>
+      <input
+        name="notifyEmail"
+        type="email"
+        maxlength="254"
+        value={value('contact', 'notifyEmail', contact.notifyEmail)}
+      />
+    </label>
+    <p class="muted">
+      Setiap pesan baru dari form kontak dikirim ke email ini (selain tersimpan di “Pesan masuk”).
+      Alamatnya harus sudah diverifikasi di Cloudflare; kosongkan bila tidak perlu email.
+    </p>
+    <button type="submit">Simpan</button>
+  </form>
+  <p class="muted">Integrasi (mis. analytics) menyusul di tugas berikutnya.</p>
+</AdminLayout>
+
+<style>
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .error {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .section {
+    display: grid;
+    gap: 0.6rem;
+    max-width: 42rem;
+    margin-bottom: 1.5rem;
+    scroll-margin-top: 1rem;
+  }
+  .section h2 {
+    margin: 0;
+  }
+  .section > label,
+  fieldset > label:not(.choice) {
+    display: grid;
+    gap: 0.2rem;
+  }
+  fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin: 0;
+    min-width: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .choice {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+  .choice input {
+    margin-top: 0.3rem;
+    flex: none;
+  }
+  .section button {
+    justify-self: start;
+  }
+  textarea {
+    width: 100%;
+  }
+</style>
