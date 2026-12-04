@@ -16,6 +16,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      '**/.lighthouseci/**',
       '**/worker-configuration.d.ts',
     ],
   },

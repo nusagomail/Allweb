@@ -34,7 +34,8 @@
 - [x] 16. Admin: **wizard situs baru** (`/sites/new`: nama, alamat admin otomatis, tema, bahasa, fitur, domain opsional → situs draf + beranda kosong) dan halaman **Domain** per situs (tambah, jadikan utama, hapus, **cek koneksi** lewat `/.well-known/allweb-site`, checklist langkah Custom Domain di Cloudflare). Ringkasan situs menampilkan checklist persiapan. ADR 0018; tes unit core + E2E wizard/domain × 3 viewport
 - [x] 17. Tema kedua (desain berbeda jelas): tema **Samudra** (pita laut dalam, tepi ombak, judul serif); Demo B memakainya (ADR 0019)
 - [x] 18. Dua situs demo di dua subdomain staging: Demo Staging (Dasar) di `allweb-staging…workers.dev`, Rumah Pesisir (Samudra) di `main-allweb…workers.dev` (ADR 0020)
-- [ ] 19. Lighthouse CI + Playwright multi-viewport di pipeline dengan budget
+- [x] 19. Lighthouse CI (budget mobile: skor ≥ 90 semua kategori, LCP/CLS/TBT) + Playwright 3 viewport di pipeline (ADR 0021)
+- [ ] 20. Skill proyek: add-site, create-theme, create-block, db-change, seo-geo-check, release
 
 ## Keputusan pemilik (2026-12-03)
 
