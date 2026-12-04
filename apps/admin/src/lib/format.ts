@@ -48,6 +48,9 @@ const ACTION_LABELS: Record<string, string> = {
   'navigation.update': 'Mengubah menu navigasi',
   'redirect.create': 'Menambah redirect',
   'redirect.delete': 'Menghapus redirect',
+  'domain.add': 'Menambah domain',
+  'domain.primary': 'Mengganti domain utama',
+  'domain.remove': 'Menghapus domain',
 };
 
 export const actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;

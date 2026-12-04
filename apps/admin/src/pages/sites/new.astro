@@ -1,0 +1,252 @@
+---
+/**
+ * Wizard situs baru (BLUEPRINT §12, ADR 0018). Satu form bertahap tanpa JavaScript:
+ * 1 nama & alamat admin, 2 tema, 3 bahasa, 4 modul, 5 domain (opsional).
+ * Situs dibuat berstatus draf (belum tampil untuk publik) beserta beranda kosong.
+ */
+import {
+  createSiteFromWizard,
+  readNewSiteForm,
+  SITE_MODULES,
+  THEME_CATALOG,
+  type FieldIssue,
+} from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { createDb, LOCALES } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { audit } from '../../lib/audit';
+import { sitePath } from '../../lib/paths';
+
+let issues: FieldIssue[] = [];
+let values: Record<string, unknown> = {
+  name: '',
+  slug: '',
+  themeSlug: '_base',
+  enabledLocales: ['id', 'en'],
+  defaultLocale: 'id',
+  blog: true,
+  domain: '',
+};
+if (Astro.request.method === 'POST') {
+  const form = (await readFormLimited(Astro.request, 8 * 1024)) ?? new FormData();
+  values = readNewSiteForm(form);
+  const result = await createSiteFromWizard(createDb(env.DB), values, Astro.locals.user.email);
+  if (result.ok) {
+    const { site, domain } = result.value;
+    await audit(Astro, {
+      siteId: null,
+      action: 'site.create',
+      entity: 'site',
+      entityId: site.id,
+      diff: { slug: site.slug, name: site.name, domain },
+    });
+    return Astro.redirect(sitePath(site.slug, 'domains?created=1'), 303);
+  }
+  issues = result.issues;
+  Astro.response.status = 422;
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nama situs',
+  slug: 'Alamat admin',
+  themeSlug: 'Tema',
+  enabledLocales: 'Bahasa',
+  defaultLocale: 'Bahasa utama',
+  domain: 'Domain',
+};
+const label = (path: string) => {
+  const key = path.split('.')[0] ?? '';
+  return FIELD_LABELS[key] ? `${FIELD_LABELS[key]}: ` : '';
+};
+const str = (k: string) => (typeof values[k] === 'string' ? values[k] : '');
+const enabled = Array.isArray(values['enabledLocales'])
+  ? (values['enabledLocales'] as string[])
+  : [];
+const LOCALE_LABELS: Record<string, string> = { id: 'Bahasa Indonesia', en: 'Bahasa Inggris' };
+---
+
+<AdminLayout title="Situs baru" active="all">
+  <p>
+    <a href="/">← Semua situs</a>
+  </p>
+  <h1>Buat situs baru</h1>
+  <p class="muted">
+    Isi langkah di bawah. Situs dibuat sebagai <strong>draf</strong>: belum tampil untuk publik
+    sampai Anda mengaktifkannya. Semua isian bisa diubah lagi nanti, kecuali alamat admin.
+  </p>
+  {issues.length > 0 && (
+    <div class="error card" role="alert">
+      <p>Situs belum dibuat. Periksa isian berikut:</p>
+      <ul>
+        {issues.map((i) => (
+          <li>
+            {label(i.path)}
+            {i.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <form method="post" class="wizard">
+    <fieldset class="card step">
+      <legend>
+        <span class="num">1</span> Nama situs
+      </legend>
+      <label>
+        <span>Nama situs</span>
+        <input name="name" required maxlength="120" value={str('name')} placeholder="Kopi Nusa" />
+      </label>
+      <label>
+        <span>Alamat admin (opsional)</span>
+        <input
+          name="slug"
+          maxlength="63"
+          pattern="[a-z0-9][a-z0-9\-]*"
+          value={str('slug')}
+          placeholder="kopi-nusa"
+        />
+      </label>
+      <small class="muted">
+        Dipakai di alamat dashboard ini (mis. <code>/sites/kopi-nusa</code>), bukan alamat situs.
+        Kosongkan untuk dibuat otomatis dari nama. Tidak bisa diubah setelah dibuat.
+      </small>
+    </fieldset>
+
+    <fieldset class="card step">
+      <legend>
+        <span class="num">2</span> Tema
+      </legend>
+      {THEME_CATALOG.map((t) => (
+        <label class="choice">
+          <input
+            type="radio"
+            name="themeSlug"
+            value={t.slug}
+            checked={str('themeSlug') === t.slug}
+          />
+          <span>
+            <strong>{t.name}</strong> <small class="muted">{t.description}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+
+    <fieldset class="card step">
+      <legend>
+        <span class="num">3</span> Bahasa
+      </legend>
+      {LOCALES.map((l) => (
+        <label class="choice">
+          <input type="checkbox" name="enabledLocales" value={l} checked={enabled.includes(l)} />
+          <span>{LOCALE_LABELS[l] ?? l}</span>
+        </label>
+      ))}
+      <label>
+        <span>Bahasa utama</span>
+        <select name="defaultLocale">
+          {LOCALES.map((l) => (
+            <option value={l} selected={str('defaultLocale') === l}>
+              {LOCALE_LABELS[l] ?? l}
+            </option>
+          ))}
+        </select>
+      </label>
+      <small class="muted">Bahasa utama tampil di alamat tanpa kode bahasa.</small>
+    </fieldset>
+
+    <fieldset class="card step">
+      <legend>
+        <span class="num">4</span> Fitur
+      </legend>
+      {SITE_MODULES.map((m) => (
+        <label class="choice">
+          <input type="checkbox" name={m.key} checked={values[m.key] === true} />
+          <span>
+            <strong>{m.name}</strong> <small class="muted">{m.description}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+
+    <fieldset class="card step">
+      <legend>
+        <span class="num">5</span> Domain (opsional)
+      </legend>
+      <label>
+        <span>Domain situs</span>
+        <input
+          name="domain"
+          maxlength="253"
+          value={str('domain')}
+          placeholder="tokoanda.com"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+      </label>
+      <small class="muted">
+        Tanpa <code>https://</code> dan tanpa <code>www</code>. Boleh dikosongkan dan ditambah
+        nanti. Setelah situs dibuat, Anda akan melihat langkah-langkah menyambungkan domain di
+        Cloudflare.
+      </small>
+    </fieldset>
+
+    <button type="submit" class="primary">
+      Buat situs (draf)
+    </button>
+  </form>
+</AdminLayout>
+
+<style>
+  .error {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .wizard {
+    display: grid;
+    gap: 1rem;
+    max-width: 42rem;
+  }
+  .step {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    min-width: 0;
+  }
+  .step legend {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    padding: 0 0.25rem;
+  }
+  .num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.9rem;
+  }
+  .step > label:not(.choice) {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .choice {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+  .choice input {
+    margin-top: 0.3rem;
+    flex: none;
+  }
+  .wizard > button {
+    justify-self: start;
+  }
+</style>

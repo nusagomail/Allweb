@@ -16,3 +16,6 @@ Baris kedua <script>alert(1)</script>', '{"locale":"id","page":"/kontak"}', 'new
   ('e2e-msg-desktop', '00000000-0000-4000-8000-00000000000a', 'Penguji desktop', 'desktop@example.com', NULL, 'Halo, saya ingin bertanya harga.
 Baris kedua <script>alert(1)</script>', '{"locale":"en","page":"/en/contact"}', 'new', 1790830002000),
   ('e2e-msg-b', '00000000-0000-4000-8000-00000000000b', 'Pengunjung situs B', 'b@example.com', NULL, 'Pesan untuk situs B.', '{}', 'read', 1790830003000);
+
+-- Situs buatan tes wizard dari jalannya tes sebelumnya (data lokal saja; domain & konten ikut terhapus).
+DELETE FROM sites WHERE slug LIKE 'situs-uji-%';

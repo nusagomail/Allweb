@@ -8,6 +8,7 @@
 import {
   decideHost,
   decideLocale,
+  DOMAIN_CHECK_PATH,
   getContentVersion,
   resolveTenant,
   withSecurityHeaders,
@@ -42,6 +43,12 @@ async function handle(context: APIContext, next: MiddlewareNext): Promise<Respon
   if (host.kind === 'invalid') return notFound();
 
   const site = await resolveTenant(host.hostname, { db: createDb(env.DB), kv: env.CACHE });
+  // Cek koneksi domain dari admin (ADR 0018): berlaku juga untuk situs draf.
+  if (site && context.url.pathname === DOMAIN_CHECK_PATH) {
+    return new Response(site.id, {
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+    });
+  }
   if (site?.status !== 'active') return notFound();
 
   const lang = decideLocale(context.url, site);
