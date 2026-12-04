@@ -22,7 +22,7 @@ if (site) {
 ## Struktur skema
 
 - `src/schema/tenant.ts`: `sites`, `domains` (tingkat platform).
-- `src/schema/content.ts`: tabel konten BLUEPRINT §6, yaitu media, authors, pages(+translations), posts(+translations), categories, tags, post_categories, post_tags, navigation, redirects, contact_messages, audit_log, serta `page_drafts` & `preview_tokens` (alur draf/pratinjau admin, ADR 0015).
+- `src/schema/content.ts`: tabel konten BLUEPRINT §6, yaitu media, authors, pages(+translations), posts(+translations), categories, tags, post_categories, post_tags, navigation, redirects, contact_messages, audit_log, serta `page_drafts`, `post_drafts` & `preview_tokens` (alur draf/pratinjau admin, ADR 0015 & 0016).
   - **Semua** tabel (termasuk terjemahan & relasi) punya `site_id`. Ini dicek tes.
   - Relasi antar-tabel memakai **FK komposit `(id, site_id)`**, jadi database menolak relasi lintas situs.
   - Referensi opsional (cover, avatar, og image, penulis) bersifat RESTRICT: media atau penulis yang masih dipakai tidak bisa dihapus. Menghapus situs menghapus semua kontennya.
@@ -63,3 +63,4 @@ if (site) {
 | `0000_init.sql` (sites, domains)                       | ✅ 2026-12-03       | ✅ 2026-12-03               |
 | `0001_content.sql` (14 tabel konten)                   | otomatis saat merge | ⏳ sebelum rilis berikutnya |
 | `0002_page_drafts.sql` (draf halaman, token pratinjau) | otomatis saat merge | ⏳ sebelum rilis berikutnya |
+| `0003_post_drafts.sql` (draf artikel, token artikel)   | otomatis saat merge | ⏳ sebelum rilis berikutnya |

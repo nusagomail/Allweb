@@ -6,6 +6,9 @@ const dateTime = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 });
 
+/** Selisih WIB dari UTC (tetap, tanpa musim panas); dipakai untuk isian jadwal. */
+export const WIB_OFFSET_MINUTES = 7 * 60;
+
 /** Waktu dalam WIB (pemilik di Indonesia). */
 export const formatDateTime = (date: Date): string => `${dateTime.format(date)} WIB`;
 
@@ -29,6 +32,15 @@ const ACTION_LABELS: Record<string, string> = {
   'post.update': 'Mengubah artikel',
   'post.publish': 'Menerbitkan artikel',
   'post.delete': 'Menghapus artikel',
+  'post.discard_draft': 'Membuang draf artikel',
+  'post.unschedule': 'Membatalkan jadwal artikel',
+  'post.settings': 'Mengubah pengaturan artikel',
+  'category.create': 'Membuat kategori',
+  'category.update': 'Mengubah kategori',
+  'category.delete': 'Menghapus kategori',
+  'tag.create': 'Membuat tag',
+  'tag.update': 'Mengubah tag',
+  'tag.delete': 'Menghapus tag',
 };
 
 export const actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;

@@ -191,7 +191,9 @@ describe('editor halaman: buat → draf → terbit', () => {
     ).toBe(false);
     expect((await publishPage(b, tentang.id, NOW)).ok).toBe(false);
     expect(await getPageForEditor(b, tentang.id, NOW)).toBeNull();
-    expect(await createPreviewToken(b, tentang.id, 'id', NOW)).toBeNull();
+    expect(
+      await createPreviewToken(b, { kind: 'page', id: tentang.id, locale: 'id' }, NOW),
+    ).toBeNull();
   });
 });
 
@@ -201,14 +203,18 @@ describe('pratinjau', () => {
     if (!tentang) throw new Error('seed');
     await savePageDraft(a, tentang.id, 'en', { title: 'About (draft)', blocks: [] }, ACTOR);
 
-    const token = await createPreviewToken(a, tentang.id, 'en', NOW);
+    const token = await createPreviewToken(a, { kind: 'page', id: tentang.id, locale: 'en' }, NOW);
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     if (!token) return;
     const preview = await getPreviewPage(a, token, NOW);
     expect(preview).toMatchObject({ title: 'About (draft)', locale: 'en', slug: 'tentang' });
     expect(preview?.locales.sort()).toEqual(['en', 'id']);
     // Bahasa tanpa draf → versi terbit.
-    const tokenId = await createPreviewToken(a, tentang.id, 'id', NOW);
+    const tokenId = await createPreviewToken(
+      a,
+      { kind: 'page', id: tentang.id, locale: 'id' },
+      NOW,
+    );
     expect((await getPreviewPage(a, tokenId ?? '', NOW))?.title).toBe('Tentang kami');
 
     expect(await getPreviewPage(b, token, NOW)).toBeNull();

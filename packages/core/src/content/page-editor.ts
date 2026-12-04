@@ -16,30 +16,26 @@ import {
   pageDrafts,
   pageTranslations,
   pages,
-  previewTokens,
   type Locale,
   type Page,
   type PageDraft,
   type PageTranslation,
   type SiteScope,
 } from '@allweb/db';
-import { and, asc, eq, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
+import {
+  oneLine,
+  optionalText,
+  readPreviewToken,
+  zodIssues,
+  type FieldIssue,
+  type ValidationResult,
+} from './editing';
 import type { PublishedPage } from './pages';
 
 // ---- Validasi ---------------------------------------------------------------------
-
-const oneLine = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .regex(/^[^\r\n]*$/, 'Tidak boleh berisi baris baru');
-
-/** Kosong → null (kolom SEO opsional). */
-const optionalText = (schema: z.ZodString) =>
-  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), schema.nullable());
 
 export const pageDraftInputSchema = z.object({
   title: oneLine(200).min(1, 'Judul wajib diisi'),
@@ -48,20 +44,6 @@ export const pageDraftInputSchema = z.object({
   blocks: z.array(z.unknown()).max(60, 'Maksimal 60 blok per halaman'),
 });
 export type PageDraftInput = z.input<typeof pageDraftInputSchema>;
-
-export interface FieldIssue {
-  /** `title`, `seoTitle`, `seoDescription`, `blocks`, atau `blocks.<i>` (+ path di dalam blok). */
-  path: string;
-  message: string;
-}
-
-export type ValidationResult<T> = { ok: true; value: T } | { ok: false; issues: FieldIssue[] };
-
-const zodIssues = (err: z.ZodError, prefix = ''): FieldIssue[] =>
-  err.issues.map((i) => ({
-    path: [prefix, ...i.path.map(String)].filter(Boolean).join('.'),
-    message: i.message,
-  }));
 
 /** Validasi isi draf: setiap blok lewat `parseBlock` (ADR 0007), ID unik, media milik situs. */
 export async function validatePageDraft(
@@ -360,40 +342,6 @@ export async function publishPage(
 
 // ---- Pratinjau ------------------------------------------------------------------
 
-export const PREVIEW_TTL_MS = 15 * 60 * 1000;
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function randomToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-/** Buat token pratinjau (32 byte acak, base64url). Token kedaluwarsa situs ini ikut dibersihkan. */
-export async function createPreviewToken(
-  scope: SiteScope,
-  pageId: string,
-  locale: Locale,
-  now: Date,
-): Promise<string | null> {
-  if (!(await scope.findFirst(pages, eq(pages.id, pageId)))) return null;
-  await scope.delete(previewTokens, lt(previewTokens.expiresAt, now));
-  const token = randomToken();
-  await scope.insert(previewTokens, {
-    tokenHash: await sha256Hex(token),
-    pageId,
-    locale,
-    expiresAt: new Date(now.getTime() + PREVIEW_TTL_MS),
-  });
-  return token;
-}
-
 export interface PreviewPage extends PublishedPage {
   locale: Locale;
 }
@@ -407,13 +355,9 @@ export async function getPreviewPage(
   token: string,
   now: Date,
 ): Promise<PreviewPage | null> {
-  if (!TOKEN_PATTERN.test(token)) return null;
-  const row = await scope.findFirst(
-    previewTokens,
-    eq(previewTokens.tokenHash, await sha256Hex(token)),
-  );
-  if (!row || row.expiresAt <= now) return null;
-  const data = await getPageForEditor(scope, row.pageId, now);
+  const row = await readPreviewToken(scope, token, now);
+  if (row?.kind !== 'page') return null;
+  const data = await getPageForEditor(scope, row.id, now);
   if (!data) return null;
   const source = data.drafts[row.locale] ?? data.live[row.locale];
   if (!source) return null;

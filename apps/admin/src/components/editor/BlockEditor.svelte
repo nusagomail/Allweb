@@ -5,19 +5,12 @@
    * memvalidasi setiap blok dengan schema Zod (`parseBlock`). Tidak ada yang tampil di situs
    * publik sebelum "Terbitkan".
    */
-  import {
-    BLOCK_FORMS,
-    BLOCK_STARTERS,
-    BLOCK_TYPES,
-    BLOCK_VERSIONS,
-    isPlainTextDoc,
-    plainTextToRichText,
-    richTextToPlainText,
-  } from '@allweb/blocks';
+  import { BLOCK_FORMS, BLOCK_STARTERS, BLOCK_TYPES, BLOCK_VERSIONS } from '@allweb/blocks';
 
   import { untrack } from 'svelte';
 
   import FieldInput from './FieldInput.svelte';
+  import RichTextEditor from './RichTextEditor.svelte';
   import type { BlockType, Data, EditorBlock, Issue, MediaOption } from './types';
 
   interface Props {
@@ -58,18 +51,6 @@
   const collapsed = $state<Record<string, boolean>>({});
   let publishable = $state(start.canPublish);
 
-  /** Teks polos untuk blok `rich_text` (editor lengkap menyusul di tugas 14). */
-  const plain = $state<Record<string, { text: string; editable: boolean }>>(
-    Object.fromEntries(
-      start.blocks
-        .filter((b) => b.type === 'rich_text')
-        .map((b) => [
-          b.id,
-          { text: richTextToPlainText(b.data['doc']), editable: isPlainTextDoc(b.data['doc']) },
-        ]),
-    ),
-  );
-
   const touch = () => {
     dirty = true;
     status = null;
@@ -98,7 +79,6 @@
       v: BLOCK_VERSIONS[newType],
       data: structuredClone(BLOCK_STARTERS[newType]),
     });
-    if (newType === 'rich_text') plain[id] = { text: '', editable: true };
     touch();
     // Fokus ke blok baru supaya pengguna langsung mengisi.
     queueMicrotask(() => document.getElementById(`block-${id}`)?.focus());
@@ -117,12 +97,6 @@
     if (!block) return;
     if (!confirm(`Hapus blok "${BLOCK_FORMS[block.type].label}"?`)) return;
     blocks.splice(index, 1);
-    touch();
-  }
-
-  function setPlain(block: EditorBlock, text: string) {
-    plain[block.id] = { text, editable: true };
-    block.data['doc'] = plainTextToRichText(text);
     touch();
   }
 
@@ -311,36 +285,17 @@
             {/if}
             {#each form.fields as field (field.key)}
               {#if field.kind === 'richtext'}
-                {@const p = plain[block.id] ?? { text: '', editable: true }}
                 <div class="field">
-                  <label for={`b${block.id}-text`}>{field.label}</label>
-                  {#if p.editable}
-                    <textarea
-                      id={`b${block.id}-text`}
-                      rows="6"
-                      value={p.text}
-                      oninput={(e) => setPlain(block, e.currentTarget.value)}></textarea>
-                    <small>
-                      Pisahkan paragraf dengan baris kosong. Format teks (judul, tebal, daftar)
-                      tersedia di editor teks lengkap (segera).
-                    </small>
-                  {:else}
-                    <textarea id={`b${block.id}-text`} rows="6" value={p.text} readonly></textarea>
-                    <small>Teks ini berformat (judul, tebal, daftar, atau tautan).</small>
-                    <button
-                      type="button"
-                      onclick={() => {
-                        if (
-                          confirm(
-                            'Ubah sebagai teks biasa? Format (judul, tebal, daftar, tautan) akan hilang.',
-                          )
-                        )
-                          setPlain(block, p.text);
-                      }}
-                    >
-                      Ubah sebagai teks biasa
-                    </button>
-                  {/if}
+                  <span class="label" id={`b${block.id}-text-label`}>{field.label}</span>
+                  <RichTextEditor
+                    id={`b${block.id}-text`}
+                    labelledby={`b${block.id}-text-label`}
+                    value={block.data[field.key]}
+                    onchange={(doc) => {
+                      block.data[field.key] = doc;
+                      touch();
+                    }}
+                  />
                 </div>
               {:else}
                 <FieldInput

@@ -63,11 +63,12 @@ test.describe('Dashboard', () => {
     await expect(page.getByTestId('activity').locator('> li').first()).toBeVisible();
     // Tes lain bisa menambah aktivitas; daftar lengkap tetap memuat contoh seed + nama situsnya.
     await page.getByRole('link', { name: 'Lihat semua aktivitas' }).click();
-    const activity = page.getByTestId('activity').locator('> li');
-    await expect(activity.filter({ hasText: 'Mengubah pengaturan situs' })).toContainText(
-      'Situs Demo B',
-    );
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(page.getByTestId('activity').locator('> li').first()).toContainText('Situs Demo');
     await noHorizontalScroll(page);
+    // Contoh seed situs B tidak terdorong keluar oleh aktivitas tes lain (yang di situs A).
+    await page.goto('/sites/demo-b/activity');
+    await expect(page.getByTestId('activity')).toContainText('Mengubah pengaturan situs');
   });
 
   test('pemilih situs → ringkasan & menu situs', async ({ page }) => {
@@ -81,13 +82,16 @@ test.describe('Dashboard', () => {
       'aria-current',
       'page',
     );
-    await expect(menu.getByText('Blog')).toContainText('segera');
+    await expect(menu.getByRole('link', { name: 'Blog' })).toBeVisible();
+    await expect(menu.getByText('Media')).toContainText('segera');
     await expect(page.getByRole('main')).toContainText('blog');
     await noHorizontalScroll(page);
 
     await menu.getByRole('link', { name: 'Aktivitas' }).click();
     const activity = page.getByTestId('activity').locator('> li');
-    await expect(activity.filter({ hasText: 'Menerbitkan halaman' })).toHaveCount(1);
+    // Tes lain (editor halaman & blog) ikut menambah aktivitas situs A; yang pasti: ada isinya
+    // dan aktivitas situs B tidak ikut tampil.
+    await expect(activity.first()).toBeVisible();
     await expect(activity.filter({ hasText: 'Mengubah pengaturan situs' })).toHaveCount(0);
     await noHorizontalScroll(page);
   });

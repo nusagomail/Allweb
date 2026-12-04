@@ -15,6 +15,7 @@ import {
   tags,
   type Locale,
   type LocalizedText,
+  type Post,
   type SiteScope,
 } from '@allweb/db';
 import { and, asc, desc, eq, gt, inArray, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
@@ -170,11 +171,36 @@ export async function getPost(
   const translations = await scope.findMany(postTranslations, eq(postTranslations.postId, row.id));
   const tr = translations.find((t) => t.locale === opts.locale);
   if (!tr) return null;
+  return buildPostDetail(scope, {
+    post: row,
+    publishedAt: row.publishedAt,
+    source: tr,
+    locale: opts.locale,
+    locales: translations.map((t) => t.locale),
+  });
+}
 
+/** Isi satu bahasa artikel: terjemahan terbit atau draf (pratinjau, ADR 0016). */
+export interface PostSource {
+  title: string;
+  excerpt: string | null;
+  content: unknown;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  faq: { question: string; answer: string }[];
+  updatedAt: Date;
+}
+
+/** Lengkapi artikel dengan penulis, kategori, dan tag (dipakai halaman publik & pratinjau). */
+export async function buildPostDetail(
+  scope: SiteScope,
+  opts: { post: Post; publishedAt: Date; source: PostSource; locale: Locale; locales: Locale[] },
+): Promise<PostDetail> {
+  const { post: row, source: tr, locale } = opts;
   const [author, cats, tagList] = await Promise.all([
     row.authorId ? scope.findFirst(authors, eq(authors.id, row.authorId)) : null,
-    termsFor(scope, 'category', row.id, opts.locale),
-    termsFor(scope, 'tag', row.id, opts.locale),
+    termsFor(scope, 'category', row.id, locale),
+    termsFor(scope, 'tag', row.id, locale),
   ]);
 
   // Konten tidak valid tidak boleh menjatuhkan halaman: tampilkan kosong.
@@ -186,7 +212,7 @@ export async function getPost(
     title: tr.title,
     excerpt: tr.excerpt,
     coverMediaId: row.coverMediaId,
-    publishedAt: row.publishedAt,
+    publishedAt: opts.publishedAt,
     updatedAt: new Date(Math.max(row.updatedAt.getTime(), tr.updatedAt.getTime())),
     content: content.success ? content.data : { type: 'doc', content: [] },
     seoTitle: tr.seoTitle,
@@ -195,14 +221,14 @@ export async function getPost(
     author: author
       ? {
           name: author.name,
-          bio: author.bio[opts.locale] ?? null,
+          bio: author.bio[locale] ?? null,
           avatarMediaId: author.avatarMediaId,
           links: authorLinks(author.links),
         }
       : null,
     categories: cats,
     tags: tagList,
-    locales: translations.map((t) => t.locale),
+    locales: opts.locales,
   };
 }
 

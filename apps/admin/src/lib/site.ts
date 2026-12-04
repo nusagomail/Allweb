@@ -9,3 +9,6 @@ export async function loadSite(
   const site = await getSiteBySlug(db, slug ?? '');
   return site ? { db, site, scope: forSite(db, site.id) } : null;
 }
+
+/** Modul blog aktif untuk situs ini (`sites.modules.blog`). */
+export const blogEnabled = (site: Site): boolean => site.modules['blog'] === true;

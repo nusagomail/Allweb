@@ -1,0 +1,235 @@
+/* Gaya bersama editor halaman & artikel (island Svelte, ADR 0015/0016). */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.editor .card,
+.editor .field,
+.editor .group {
+  min-width: 0;
+}
+.editor h2 {
+  margin: 0 0 0.75rem;
+}
+.editor .field {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+.editor .field label {
+  font-weight: 600;
+}
+.editor .field label.sub {
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.editor .field small,
+.editor small {
+  color: var(--muted);
+}
+.editor input[type='text'],
+.editor textarea,
+.editor select {
+  width: 100%;
+}
+.editor .blocks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.editor .block.has-error {
+  border-color: var(--danger);
+}
+.editor .block-head,
+.editor .item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.editor .toggle {
+  border: 0;
+  padding: 0;
+  gap: 0.5rem;
+  background: none;
+}
+.editor .num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 0.85rem;
+}
+.editor .id {
+  font-size: 0.85rem;
+}
+.editor .tools {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.editor .tools button {
+  min-width: 44px;
+  padding: 0 0.6rem;
+}
+.editor .block-body {
+  margin-top: 0.75rem;
+}
+.editor .group {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin: 0 0 0.75rem;
+  min-width: 0;
+}
+.editor .group legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+.editor .item {
+  border-top: 1px dashed var(--border);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+.editor .item.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.editor .item.row select {
+  flex: 1 1 12rem;
+  width: auto;
+}
+.editor .add-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.editor .add-block select {
+  flex: 1 1 12rem;
+  width: auto;
+}
+.editor .add-block small {
+  width: 100%;
+}
+.editor .error-list,
+.editor .error {
+  color: var(--danger);
+}
+.editor .actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.editor .actions form {
+  display: inline;
+}
+.editor .status {
+  min-height: 1.5rem;
+  margin: 0;
+}
+.editor .status.error {
+  color: var(--danger);
+}
+.editor .seo summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* ---- Editor teks kaya (Tiptap, ADR 0016) ---------------------------------- */
+.rte {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  min-width: 0;
+}
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 8px 8px 0 0;
+}
+.rte-toolbar button {
+  min-width: 44px;
+  padding: 0 0.5rem;
+}
+.rte-toolbar button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text, #fff);
+  border-color: var(--accent);
+}
+.rte-toolbar select {
+  width: auto;
+  flex: 0 1 10rem;
+}
+.rte-content {
+  min-height: 10rem;
+  padding: 0.75rem 1rem;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.rte-content:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 0 0 8px 8px;
+}
+.rte-content > :first-child {
+  margin-top: 0;
+}
+.rte-content blockquote {
+  margin-inline: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+}
+.rte-content pre {
+  overflow-x: auto;
+  padding: 0.5rem;
+  background: var(--soft);
+}
+.rte-content a {
+  color: var(--accent);
+}
+.rte-content hr.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.ProseMirror-gapcursor {
+  display: none;
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+/* ---- Editor artikel ---------------------------------------------------------- */
+.editor .label {
+  font-weight: 600;
+}
+.editor .publish {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.editor .publish input[type='datetime-local'] {
+  width: auto;
+  max-width: 100%;
+}

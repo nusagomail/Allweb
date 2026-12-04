@@ -1,0 +1,257 @@
+---
+/**
+ * Kategori & tag blog (ADR 0016): buat, ganti nama per bahasa, hapus. Alamat (slug) tidak
+ * bisa diubah supaya tautan lama tidak rusak. Tanpa JavaScript (form biasa).
+ */
+import { readFormLimited } from '@allweb/core/security';
+import type { Locale } from '@allweb/db';
+import {
+  blogPath,
+  createTerm,
+  deleteTerm,
+  listTerms,
+  renameTerm,
+  type TermKind,
+} from '@allweb/module-blog';
+
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { sitePath } from '../../../../lib/paths';
+import { afterPublish } from '../../../../lib/publish';
+import { blogEnabled, loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !blogEnabled(loaded.site)) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const locales = site.enabledLocales as Locale[];
+const LOCALE_LABELS: Record<string, string> = { id: 'Indonesia', en: 'Inggris' };
+const KIND_LABEL: Record<TermKind, string> = { category: 'Kategori', tag: 'Tag' };
+const here = sitePath(site.slug, 'blog/terms');
+
+const errors: Partial<Record<TermKind, string[]>> = {};
+let draft: { kind: TermKind; slug: string; name: Partial<Record<Locale, string>> } | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 8 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  const kind: TermKind = field('kind') === 'tag' ? 'tag' : 'category';
+  const name: Partial<Record<Locale, string>> = {};
+  for (const l of locales) {
+    const v = field(`name_${l}`);
+    if (v) name[l] = v;
+  }
+  const action = field('action');
+  const waitUntil = (task: Promise<unknown>) => {
+    Astro.locals.cfContext.waitUntil(task);
+  };
+  let issues: string[] = [];
+  if (action === 'create') {
+    const result = await createTerm(scope, kind, { slug: field('slug'), name });
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: `${kind}.create`,
+        entity: kind,
+        entityId: result.value.id,
+        diff: { slug: result.value.slug },
+      });
+      return Astro.redirect(`${here}?done=created#${kind}`, 303);
+    }
+    issues = result.issues.map((i) => i.message);
+    draft = { kind, slug: field('slug'), name };
+  } else if (action === 'rename') {
+    const id = field('id');
+    const result = await renameTerm(scope, kind, id, name);
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: `${kind}.update`,
+        entity: kind,
+        entityId: id,
+        diff: { name },
+      });
+      await afterPublish(site, [], waitUntil);
+      return Astro.redirect(`${here}?done=renamed#${kind}`, 303);
+    }
+    issues = result.issues.map((i) => i.message);
+  } else if (action === 'delete') {
+    const id = field('id');
+    if (await deleteTerm(scope, kind, id)) {
+      await audit(Astro, { siteId: site.id, action: `${kind}.delete`, entity: kind, entityId: id });
+      await afterPublish(site, [], waitUntil);
+    }
+    return Astro.redirect(`${here}?done=deleted#${kind}`, 303);
+  }
+  if (issues.length > 0) {
+    errors[kind] = issues;
+    Astro.response.status = 422;
+  }
+}
+
+const [categoryRows, tagRows] = await Promise.all([
+  listTerms(scope, 'category'),
+  listTerms(scope, 'tag'),
+]);
+const DONE: Record<string, string> = {
+  created: 'Tersimpan.',
+  renamed: 'Nama diubah.',
+  deleted: 'Dihapus. Artikelnya tetap ada.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+const sections = [
+  { kind: 'category' as const, rows: categoryRows },
+  { kind: 'tag' as const, rows: tagRows },
+];
+---
+
+<AdminLayout title={`Kategori & tag · ${site.name}`} site={site} active="blog">
+  <p>
+    <a href={sitePath(site.slug, 'blog')}>← Semua artikel</a>
+  </p>
+  <h1>Kategori &amp; tag</h1>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+
+  {sections.map(({ kind, rows }) => (
+    <section id={kind} aria-labelledby={`${kind}-title`}>
+      <h2 id={`${kind}-title`}>{KIND_LABEL[kind]}</h2>
+      {rows.length === 0 ? (
+        <p class="muted">Belum ada {KIND_LABEL[kind].toLowerCase()}.</p>
+      ) : (
+        <ul class="terms" data-testid={`${kind}-list`}>
+          {rows.map((t) => (
+            <li class="card" data-slug={t.slug}>
+              <form method="post" class="rename">
+                <input type="hidden" name="kind" value={kind} />
+                <input type="hidden" name="action" value="rename" />
+                <input type="hidden" name="id" value={t.id} />
+                <p class="muted meta">
+                  <code>{blogPath({ kind, slug: t.slug, page: 1 })}</code> · {t.postCount} artikel
+                </p>
+                {locales.map((l) => (
+                  <label>
+                    <span>Nama ({LOCALE_LABELS[l] ?? l})</span>
+                    <input name={`name_${l}`} maxlength="500" value={t.name[l] ?? ''} />
+                  </label>
+                ))}
+                <button type="submit">Simpan nama</button>
+              </form>
+              <details class="delete">
+                <summary>Hapus</summary>
+                <form method="post">
+                  <input type="hidden" name="kind" value={kind} />
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="id" value={t.id} />
+                  <p>
+                    Hapus “{t.name[locales[0] ?? 'id'] ?? t.slug}”? {t.postCount} artikel akan
+                    kehilangan {KIND_LABEL[kind].toLowerCase()} ini (artikelnya tetap ada).
+                  </p>
+                  <button type="submit" class="danger">
+                    Ya, hapus
+                  </button>
+                </form>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form method="post" class="card new" aria-labelledby={`new-${kind}`}>
+        <h3 id={`new-${kind}`}>{KIND_LABEL[kind]} baru</h3>
+        {errors[kind] && (
+          <div class="error" role="alert">
+            {errors[kind].map((e) => (
+              <p>{e}</p>
+            ))}
+          </div>
+        )}
+        <input type="hidden" name="kind" value={kind} />
+        <input type="hidden" name="action" value="create" />
+        {locales.map((l, i) => (
+          <label>
+            <span>Nama ({LOCALE_LABELS[l] ?? l})</span>
+            <input
+              name={`name_${l}`}
+              maxlength="500"
+              required={i === 0}
+              value={draft?.kind === kind ? (draft.name[l] ?? '') : ''}
+            />
+          </label>
+        ))}
+        <label>
+          <span>Alamat (slug)</span>
+          <input
+            name="slug"
+            required
+            maxlength="120"
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            value={draft?.kind === kind ? draft.slug : ''}
+          />
+        </label>
+        <small class="muted">
+          Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah setelah dibuat.
+        </small>
+        <button type="submit">Tambah {KIND_LABEL[kind].toLowerCase()}</button>
+      </form>
+    </section>
+  ))}
+</AdminLayout>
+
+<style>
+  section {
+    margin-bottom: 2rem;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .terms {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .rename,
+  .new {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 32rem;
+  }
+  .rename label,
+  .new label {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .rename button,
+  .new button {
+    justify-self: start;
+  }
+  .new h3 {
+    margin: 0;
+  }
+  .meta {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .delete {
+    margin-top: 0.5rem;
+  }
+  .delete summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--danger);
+  }
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>

@@ -47,9 +47,11 @@ import {
   blogPath,
   findTerm,
   getPost,
+  getPreviewPost,
   listPosts,
   matchBlogRoute,
   type BlogRoute,
+  type PostDetail,
   type PostListItem,
 } from '@allweb/module-blog';
 
@@ -174,7 +176,20 @@ export async function resolvePreviewView(
 ): Promise<{ view: View; locale: Locale; path: string } | null> {
   const scope = forSite(createDb(req.db), req.site.id);
   const page = await getPreviewPage(scope, token, req.now);
-  if (!page) return null;
+  if (!page) {
+    const post = await getPreviewPost(scope, token, req.now);
+    if (!post) return null;
+    const path = blogPath({ kind: 'post', slug: post.slug });
+    return {
+      view: await postDetailView(
+        scope,
+        { ...req, locale: post.locale, path, indexable: false },
+        post,
+      ),
+      locale: post.locale,
+      path,
+    };
+  }
   const path = pagePath(page.slug);
   const full: Request = { ...req, locale: page.locale, path, indexable: false };
   return {
@@ -383,7 +398,10 @@ async function blogList(
 
 async function postView(scope: SiteScope, req: Request, slug: string): Promise<View> {
   const post = await getPost(scope, { slug, locale: req.locale, now: req.now });
-  if (!post) return notFound(req);
+  return post ? postDetailView(scope, req, post) : notFound(req);
+}
+
+async function postDetailView(scope: SiteScope, req: Request, post: PostDetail): Promise<View> {
   const media = await loadMedia(
     scope,
     [post.coverMediaId, post.author?.avatarMediaId ?? null].flatMap((id) => (id ? [id] : [])),
