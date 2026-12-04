@@ -7,10 +7,7 @@ import {
   BLOCK_TYPES,
   BLOCK_VERSIONS,
   blockDataSchemas,
-  isPlainTextDoc,
   parseBlock,
-  plainTextToRichText,
-  richTextToPlainText,
   type FieldSpec,
 } from '../src';
 
@@ -75,33 +72,5 @@ describe('formulir editor blok', () => {
     expect(() =>
       parseBlock({ id: 'p', type: 'post_list', v: 1, data: BLOCK_STARTERS.post_list }),
     ).not.toThrow();
-  });
-});
-
-describe('teks polos ↔ rich text', () => {
-  it('bolak-balik tanpa kehilangan isi', () => {
-    const text = 'Paragraf satu.\nBaris kedua.\n\nParagraf dua.';
-    const doc = plainTextToRichText(text);
-    expect(isPlainTextDoc(doc)).toBe(true);
-    expect(richTextToPlainText(doc)).toBe(text);
-    expect(parseBlock({ id: 't', type: 'rich_text', v: 1, data: { doc } }).type).toBe('rich_text');
-    expect(plainTextToRichText('  \n\n ')).toEqual({ type: 'doc', content: [] });
-  });
-
-  it('dokumen berformat dikenali (supaya tidak hilang tanpa sengaja)', () => {
-    const formatted = {
-      type: 'doc',
-      content: [
-        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Judul' }] },
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'tebal', marks: [{ type: 'bold' }] }],
-        },
-      ],
-    };
-    expect(isPlainTextDoc(formatted)).toBe(false);
-    expect(richTextToPlainText(formatted)).toBe('Judul\n\ntebal');
-    expect(isPlainTextDoc({ type: 'doc', content: [] })).toBe(true);
-    expect(isPlainTextDoc('bukan dokumen')).toBe(false);
   });
 });

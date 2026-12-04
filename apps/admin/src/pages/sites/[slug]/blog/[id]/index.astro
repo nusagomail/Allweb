@@ -1,0 +1,446 @@
+---
+/**
+ * Editor satu artikel (BLUEPRINT §7 & §12, ADR 0016): tab bahasa, isi (island Svelte dengan
+ * Tiptap), pratinjau dengan tema asli, terbit sekarang / terjadwal, buang draf, dan
+ * pengaturan artikel (alamat, penulis, sampul, kategori, tag) yang berlaku langsung.
+ */
+import { formatLocalDateTime, parseLocalDateTime } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import {
+  authors as authorsTable,
+  localeSchema,
+  media as mediaTable,
+  type Locale,
+} from '@allweb/db';
+import {
+  blogPath,
+  discardPostDraft,
+  getPostForEditor,
+  isLive,
+  listTerms,
+  publishPost,
+  unschedulePost,
+  updatePostSettings,
+  type AdminPostState,
+  type PublishMode,
+} from '@allweb/module-blog';
+import { asc } from 'drizzle-orm';
+
+import PostEditor from '../../../../../components/editor/PostEditor.svelte';
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../../lib/audit';
+import { formatDateTime, WIB_OFFSET_MINUTES } from '../../../../../lib/format';
+import { sitePath } from '../../../../../lib/paths';
+import { afterPublish } from '../../../../../lib/publish';
+import { blogEnabled, loadSite } from '../../../../../lib/site';
+import '../../../../../styles/editor.css';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !blogEnabled(loaded.site)) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const postId = Astro.params['id'] ?? '';
+const LOCALE_LABELS: Record<string, string> = { id: 'Indonesia', en: 'Inggris' };
+
+const lang = localeSchema.safeParse(Astro.url.searchParams.get('lang') ?? site.defaultLocale);
+const locale: Locale =
+  lang.success && site.enabledLocales.includes(lang.data)
+    ? lang.data
+    : (site.defaultLocale as Locale);
+const base = sitePath(site.slug, `blog/${postId}`);
+const here = `${base}?lang=${locale}`;
+const waitUntil = (task: Promise<unknown>) => {
+  Astro.locals.cfContext.waitUntil(task);
+};
+
+let errors: string[] = [];
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 16 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v : '';
+  };
+  const action = field('action');
+  const now = new Date();
+  if (action === 'publish') {
+    let when: PublishMode | null = { mode: 'now' };
+    if (field('mode') === 'schedule') {
+      const at = parseLocalDateTime(field('at'), WIB_OFFSET_MINUTES);
+      when = at ? { mode: 'schedule', at } : null;
+    }
+    const result = when
+      ? await publishPost(scope, postId, when, now)
+      : ({
+          ok: false,
+          issues: [{ path: 'at', message: 'Tanggal & jam jadwal belum benar' }],
+        } as const);
+    if (result.ok) {
+      const { post, locales, live } = result.value;
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'post.publish',
+        entity: 'post',
+        entityId: postId,
+        diff: {
+          locales,
+          ...(live ? {} : { scheduledFor: post.publishedAt?.toISOString() }),
+        },
+      });
+      // Jadwal baru juga menaikkan versi konten: umur cache dihitung ulang sampai jadwal itu.
+      await afterPublish(
+        site,
+        live
+          ? locales.map((l) => ({ path: blogPath({ kind: 'post', slug: post.slug }), locale: l }))
+          : [],
+        waitUntil,
+      );
+      return Astro.redirect(`${here}&done=${live ? 'published' : 'scheduled'}`, 303);
+    }
+    errors = result.issues.map((i) => i.message);
+  } else if (action === 'unschedule') {
+    const result = await unschedulePost(scope, postId, now);
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'post.unschedule',
+        entity: 'post',
+        entityId: postId,
+      });
+      await afterPublish(site, [], waitUntil);
+      return Astro.redirect(`${here}&done=unscheduled`, 303);
+    }
+    errors = result.issues.map((i) => i.message);
+  } else if (action === 'discard') {
+    if (await discardPostDraft(scope, postId, locale)) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'post.discard_draft',
+        entity: 'post',
+        entityId: postId,
+        diff: { locale },
+      });
+    }
+    return Astro.redirect(`${here}&done=discarded`, 303);
+  } else if (action === 'settings') {
+    const result = await updatePostSettings(scope, postId, {
+      slug: field('slug').trim(),
+      authorId: field('authorId'),
+      coverMediaId: field('coverMediaId'),
+      categoryIds: form?.getAll('categoryIds').filter((v) => typeof v === 'string') ?? [],
+      tagIds: form?.getAll('tagIds').filter((v) => typeof v === 'string') ?? [],
+    });
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'post.settings',
+        entity: 'post',
+        entityId: postId,
+        diff: { slug: result.value.slug },
+      });
+      if (isLive(result.value, now)) await afterPublish(site, [], waitUntil);
+      return Astro.redirect(`${here}&done=settings#settings`, 303);
+    }
+    errors = result.issues.map((i) => i.message);
+  }
+  if (errors.length > 0) Astro.response.status = 422;
+}
+
+const now = new Date();
+const data = await getPostForEditor(scope, postId, now);
+if (!data) return Astro.rewrite('/404');
+const { post } = data;
+
+const draft = data.drafts[locale];
+const live = data.live[locale];
+const source = draft ?? live;
+
+const [mediaRows, authorRows, categoryRows, tagRows] = await Promise.all([
+  scope.findMany(mediaTable, undefined, { orderBy: asc(mediaTable.r2Key) }),
+  scope.findMany(authorsTable, undefined, { orderBy: asc(authorsTable.name) }),
+  listTerms(scope, 'category'),
+  listTerms(scope, 'tag'),
+]);
+const mediaLabel = (m: (typeof mediaRows)[number]) =>
+  [m.alt[locale] ?? m.alt[site.defaultLocale as Locale], m.r2Key.split('/').pop()]
+    .filter(Boolean)
+    .join(' · ');
+const termName = (name: Partial<Record<string, string>>, slug: string) =>
+  name[locale] ?? name[site.defaultLocale] ?? Object.values(name)[0] ?? slug;
+
+const STATE_LABELS: Record<AdminPostState, string> = {
+  draft: 'Draf (belum terbit)',
+  published: 'Terbit',
+  changed: 'Terbit, ada perubahan belum terbit',
+  scheduled: 'Terjadwal',
+};
+const DONE: Record<string, string> = {
+  published: 'Artikel diterbitkan. Situs akan menampilkan versi baru dalam beberapa saat.',
+  scheduled: 'Jadwal disimpan. Artikel akan tampil otomatis pada waktunya.',
+  unscheduled: 'Jadwal dibatalkan. Artikel kembali menjadi draf.',
+  discarded: 'Draf dibuang. Isi kembali ke versi yang sudah terbit.',
+  settings: 'Pengaturan artikel disimpan.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+const isPostLive = isLive(post, now);
+const publication = isPostLive ? 'live' : data.state === 'draft' ? 'draft' : 'scheduled';
+const neverPublished = post.status !== 'published' && !post.publishedAt;
+const title = source?.title ?? '';
+// Jadwal default: besok jam 08.00 WIB.
+const tomorrow = formatLocalDateTime(new Date(now.getTime() + 86_400_000), WIB_OFFSET_MINUTES);
+const scheduleValue =
+  publication === 'scheduled' && post.publishedAt
+    ? formatLocalDateTime(post.publishedAt, WIB_OFFSET_MINUTES)
+    : `${tomorrow.slice(0, 10)}T08:00`;
+const scheduleMin = formatLocalDateTime(new Date(now.getTime() + 5 * 60_000), WIB_OFFSET_MINUTES);
+const selectedCategories = new Set(data.categoryIds);
+const selectedTags = new Set(data.tagIds);
+---
+
+<AdminLayout title={`${title || 'Artikel'} · ${site.name}`} site={site} active="blog">
+  <p>
+    <a href={sitePath(site.slug, 'blog')}>← Semua artikel</a>
+  </p>
+  <h1>{title || '(tanpa judul)'}</h1>
+  <p class="summary">
+    <span class="badge" data-testid="post-state">
+      {STATE_LABELS[data.state]}
+    </span>
+    <span class="muted">
+      Alamat: <code>{blogPath({ kind: 'post', slug: post.slug })}</code>
+    </span>
+    {post.publishedAt && (
+      <span class="muted" data-testid="post-date">
+        {post.publishedAt > now ? 'Dijadwalkan' : 'Terbit'} {formatDateTime(post.publishedAt)}
+      </span>
+    )}
+  </p>
+
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  {errors.length > 0 && (
+    <div class="error card" role="alert">
+      <strong>Belum berhasil:</strong>
+      <ul>
+        {errors.map((e) => (
+          <li>{e}</li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <nav class="tabs" aria-label="Bahasa">
+    {site.enabledLocales.map((l) => {
+      const hasDraft = Boolean(data.drafts[l as Locale]);
+      const hasLive = Boolean(data.live[l as Locale]);
+      return (
+        <a href={`${base}?lang=${l}`} aria-current={l === locale ? 'page' : undefined}>
+          {LOCALE_LABELS[l] ?? l.toUpperCase()}
+          <small>{hasDraft ? 'draf' : hasLive ? 'terbit' : 'kosong'}</small>
+        </a>
+      );
+    })}
+  </nav>
+
+  {draft && (
+    <form method="post" action={here} class="discard">
+      <input type="hidden" name="action" value="discard" />
+      <span class="muted">
+        Bahasa ini punya draf (disimpan {formatDateTime(draft.updatedAt)} oleh {draft.updatedBy}
+        ).
+      </span>
+      {live && <button type="submit">Buang draf</button>}
+    </form>
+  )}
+  {!source && (
+    <p class="muted">
+      Belum ada isi dalam bahasa ini. Isi lalu simpan untuk membuat versi{' '}
+      {LOCALE_LABELS[locale] ?? locale}.
+    </p>
+  )}
+
+  <PostEditor
+    client:load
+    saveUrl={`/api/sites/${site.slug}/posts/${postId}/draft`}
+    previewUrl={`${base}/preview?lang=${locale}`}
+    actionUrl={here}
+    locale={locale}
+    localeLabel={LOCALE_LABELS[locale] ?? locale}
+    initial={{
+      title,
+      excerpt: source?.excerpt ?? '',
+      seoTitle: source?.seoTitle ?? '',
+      seoDescription: source?.seoDescription ?? '',
+      content: source?.content ?? { type: 'doc', content: [] },
+      faq: source?.faq ?? [],
+    }}
+    canPublish={Object.keys(data.drafts).length > 0}
+    publication={publication}
+    scheduleValue={scheduleValue}
+    scheduleMin={scheduleMin}
+  />
+
+  <section class="card settings" id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Pengaturan artikel</h2>
+    <p class="muted">Berlaku untuk semua bahasa dan langsung tersimpan (tanpa draf).</p>
+    <form method="post" action={here}>
+      <input type="hidden" name="action" value="settings" />
+      <label for="slug">Alamat (slug)</label>
+      {neverPublished ? (
+        <input
+          id="slug"
+          name="slug"
+          required
+          maxlength="120"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          value={post.slug}
+        />
+      ) : (
+        <>
+          <input id="slug" value={post.slug} readonly aria-describedby="slug-locked" />
+          <input type="hidden" name="slug" value={post.slug} />
+          <small id="slug-locked" class="muted">
+            Alamat artikel yang sudah pernah terbit dikunci supaya tautan lama tidak rusak.
+          </small>
+        </>
+      )}
+
+      <label for="author">Penulis</label>
+      <select id="author" name="authorId">
+        <option value="">Tanpa penulis</option>
+        {authorRows.map((a) => (
+          <option value={a.id} selected={a.id === post.authorId}>
+            {a.name}
+          </option>
+        ))}
+      </select>
+
+      <label for="cover">Gambar sampul</label>
+      <select id="cover" name="coverMediaId">
+        <option value="">Tanpa gambar</option>
+        {mediaRows.map((m) => (
+          <option value={m.id} selected={m.id === post.coverMediaId}>
+            {mediaLabel(m)}
+          </option>
+        ))}
+      </select>
+
+      <fieldset>
+        <legend>Kategori</legend>
+        {categoryRows.length === 0 ? (
+          <p class="muted">Belum ada kategori.</p>
+        ) : (
+          categoryRows.map((c) => (
+            <label class="check">
+              <input
+                type="checkbox"
+                name="categoryIds"
+                value={c.id}
+                checked={selectedCategories.has(c.id)}
+              />
+              {termName(c.name, c.slug)}
+            </label>
+          ))
+        )}
+      </fieldset>
+      <fieldset>
+        <legend>Tag</legend>
+        {tagRows.length === 0 ? (
+          <p class="muted">Belum ada tag.</p>
+        ) : (
+          tagRows.map((t) => (
+            <label class="check">
+              <input type="checkbox" name="tagIds" value={t.id} checked={selectedTags.has(t.id)} />
+              {termName(t.name, t.slug)}
+            </label>
+          ))
+        )}
+      </fieldset>
+      <p class="muted">
+        <a href={sitePath(site.slug, 'blog/terms')}>Tambah atau ubah kategori &amp; tag</a>
+      </p>
+      <button type="submit">Simpan pengaturan</button>
+    </form>
+  </section>
+</AdminLayout>
+
+<style>
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .tabs small {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .discard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .settings {
+    margin-top: 2rem;
+  }
+  .settings form {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 40rem;
+  }
+  .settings select,
+  .settings input:not([type='checkbox']) {
+    width: 100%;
+  }
+  .settings fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    margin: 0.5rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    min-width: 0;
+  }
+  .settings legend {
+    font-weight: 600;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+  }
+  .settings button {
+    justify-self: start;
+  }
+</style>

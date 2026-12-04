@@ -207,30 +207,6 @@ export const pageDrafts = sqliteTable(
   ],
 );
 
-/**
- * Token pratinjau berumur pendek (ADR 0015): admin membuatnya, situs publik membacanya
- * untuk merender draf dengan tema asli. Yang disimpan hanya hash SHA-256 token.
- */
-export const previewTokens = sqliteTable(
-  'preview_tokens',
-  {
-    tokenHash: text('token_hash').primaryKey(),
-    siteId: siteId(),
-    pageId: text('page_id').notNull(),
-    locale: text('locale', { enum: LOCALES }).notNull(),
-    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    foreignKey({
-      columns: [t.pageId, t.siteId],
-      foreignColumns: [pages.id, pages.siteId],
-    }).onDelete('cascade'),
-    index('preview_tokens_site_expires_idx').on(t.siteId, t.expiresAt),
-    localeCheck('preview_tokens_locale', t.locale),
-  ],
-);
-
 // ---- Blog -----------------------------------------------------------------------
 
 export const posts = sqliteTable(
@@ -286,6 +262,43 @@ export const postTranslations = sqliteTable(
     }).onDelete('cascade'),
     index('post_translations_site_idx').on(t.siteId),
     localeCheck('post_translations_locale', t.locale),
+  ],
+);
+
+/**
+ * Draf artikel per bahasa (ADR 0016), sama seperti `page_drafts`: situs publik tetap membaca
+ * `post_translations` sampai admin menerbitkan.
+ */
+export const postDrafts = sqliteTable(
+  'post_drafts',
+  {
+    postId: text('post_id').notNull(),
+    siteId: siteId(),
+    locale: text('locale', { enum: LOCALES }).notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt'),
+    content: text('content', { mode: 'json' })
+      .$type<RichTextDoc>()
+      .notNull()
+      .default(sql`'{"type":"doc","content":[]}'`),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    faq: text('faq', { mode: 'json' })
+      .$type<FaqItem[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    /** Email admin terakhir yang menyimpan. */
+    updatedBy: text('updated_by').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.locale] }),
+    foreignKey({
+      columns: [t.postId, t.siteId],
+      foreignColumns: [posts.id, posts.siteId],
+    }).onDelete('cascade'),
+    index('post_drafts_site_idx').on(t.siteId),
+    localeCheck('post_drafts_locale', t.locale),
   ],
 );
 
@@ -359,6 +372,37 @@ export const postTags = sqliteTable(
       'cascade',
     ),
     index('post_tags_tag_idx').on(t.tagId),
+  ],
+);
+
+/**
+ * Token pratinjau berumur pendek (ADR 0015, 0016): admin membuatnya, situs publik membacanya
+ * untuk merender draf halaman ATAU artikel dengan tema asli. Yang disimpan hanya hash SHA-256
+ * token. Tepat satu dari `page_id` / `post_id` terisi.
+ */
+export const previewTokens = sqliteTable(
+  'preview_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    siteId: siteId(),
+    pageId: text('page_id'),
+    postId: text('post_id'),
+    locale: text('locale', { enum: LOCALES }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.pageId, t.siteId],
+      foreignColumns: [pages.id, pages.siteId],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.postId, t.siteId],
+      foreignColumns: [posts.id, posts.siteId],
+    }).onDelete('cascade'),
+    index('preview_tokens_site_expires_idx').on(t.siteId, t.expiresAt),
+    localeCheck('preview_tokens_locale', t.locale),
+    check('preview_tokens_target', sql`(${t.pageId} IS NULL) <> (${t.postId} IS NULL)`),
   ],
 );
 
@@ -460,6 +504,7 @@ export type PageDraft = typeof pageDrafts.$inferSelect;
 export type PreviewToken = typeof previewTokens.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type PostTranslation = typeof postTranslations.$inferSelect;
+export type PostDraft = typeof postDrafts.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Navigation = typeof navigation.$inferSelect;

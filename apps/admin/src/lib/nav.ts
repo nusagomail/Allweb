@@ -1,6 +1,6 @@
 /**
  * Menu per situs (BLUEPRINT §12). Item tanpa `href` belum dibuat; ditampilkan dengan
- * label "segera" supaya pemilik tahu urutannya (WORKPLAN Fase 1 tugas 13–15).
+ * label "segera" supaya pemilik tahu urutannya (WORKPLAN Fase 1 tugas 15).
  */
 export type SiteNavKey =
   | 'overview'
@@ -23,7 +23,7 @@ export interface SiteNavItem {
 export const SITE_NAV: readonly SiteNavItem[] = [
   { key: 'overview', label: 'Ringkasan', sub: '' },
   { key: 'pages', label: 'Halaman', sub: 'pages' },
-  { key: 'blog', label: 'Blog', sub: null },
+  { key: 'blog', label: 'Blog', sub: 'blog' },
   { key: 'media', label: 'Media', sub: null },
   { key: 'navigation', label: 'Navigasi', sub: null },
   { key: 'redirects', label: 'Redirect', sub: null },

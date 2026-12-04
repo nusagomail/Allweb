@@ -20,8 +20,12 @@
     "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
+    "@allweb/module-blog": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",
+    "@tiptap/core": "3.35.0",
+    "@tiptap/pm": "3.35.0",
+    "@tiptap/starter-kit": "3.35.0",
     "astro": "^7.4.14",
     "drizzle-orm": "^0.45.4",
     "svelte": "^5.60.0"

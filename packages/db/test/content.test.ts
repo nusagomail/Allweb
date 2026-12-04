@@ -1,4 +1,4 @@
-import { getTableColumns, getTableName, isTable } from 'drizzle-orm';
+import { eq, getTableColumns, getTableName, isTable } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -15,8 +15,10 @@ import {
   pages,
   pageTranslations,
   postCategories,
+  postDrafts,
   posts,
   postTranslations,
+  previewTokens,
   redirectInputSchema,
   redirects,
   type ScopedInsert,
@@ -165,6 +167,45 @@ describe('blog', () => {
     expect(tr?.faq).toEqual([{ question: 'Apa?', answer: 'Ini.' }]);
     expect(tr?.content).toEqual({ type: 'doc', content: [] });
     expect(await forSite(t.db, B).findMany(posts)).toHaveLength(0);
+  });
+
+  it('draf artikel ikut terhapus bersama artikelnya; token pratinjau tepat satu target', async () => {
+    const scope = forSite(t.db, A);
+    const [post] = await scope.insert(posts, { id: newId(), slug: 'draf' });
+    const [page] = await scope.insert(pages, { id: newId(), slug: 'hal' });
+    if (!post || !page) throw new Error('setup');
+    await scope.insert(postDrafts, {
+      postId: post.id,
+      locale: 'id',
+      title: 'Draf',
+      updatedBy: 'a@x',
+    });
+    await expect(
+      forSite(t.db, B).insert(postDrafts, {
+        postId: post.id,
+        locale: 'en',
+        title: 'X',
+        updatedBy: 'a@x',
+      }),
+    ).rejects.toThrow();
+    const expiresAt = new Date(Date.now() + 60_000);
+    await scope.insert(previewTokens, { tokenHash: 'a', postId: post.id, locale: 'id', expiresAt });
+    await scope.insert(previewTokens, { tokenHash: 'b', pageId: page.id, locale: 'id', expiresAt });
+    await expect(
+      scope.insert(previewTokens, { tokenHash: 'c', locale: 'id', expiresAt }),
+    ).rejects.toThrow();
+    await expect(
+      scope.insert(previewTokens, {
+        tokenHash: 'd',
+        pageId: page.id,
+        postId: post.id,
+        locale: 'id',
+        expiresAt,
+      }),
+    ).rejects.toThrow();
+    await scope.delete(posts, eq(posts.id, post.id));
+    expect(await scope.count(postDrafts)).toBe(0);
+    expect((await scope.findMany(previewTokens)).map((r) => r.tokenHash)).toEqual(['b']);
   });
 
   it('media yang dipakai sebagai cover tidak bisa dihapus', async () => {

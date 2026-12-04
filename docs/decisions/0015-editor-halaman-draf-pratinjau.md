@@ -1,6 +1,6 @@
 # 0015 — Editor halaman: draf, pratinjau, terbit
 
-- Status: diterima
+- Status: diterima (butir 3 tentang teks polos digantikan Tiptap di ADR 0016)
 - Tanggal: 2026-12-04
 - Terkait: BLUEPRINT §7 & §12, WORKPLAN Fase 1 tugas 13, ADR 0007 (format blok), ADR 0013 (edge cache), ADR 0014 (admin)
 

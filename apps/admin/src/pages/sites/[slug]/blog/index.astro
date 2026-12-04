@@ -1,0 +1,159 @@
+---
+/** Daftar artikel blog + buat artikel baru (ADR 0016). */
+import { readFormLimited } from '@allweb/core/security';
+import { blogPath, createPost, listPostsForAdmin, type AdminPostState } from '@allweb/module-blog';
+
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatDateTime } from '../../../../lib/format';
+import { sitePath } from '../../../../lib/paths';
+import { blogEnabled, loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const enabled = blogEnabled(site);
+
+let errors: string[] = [];
+let form = { title: '', slug: '' };
+if (enabled && Astro.request.method === 'POST') {
+  const data = await readFormLimited(Astro.request, 8 * 1024);
+  const value = (k: string) => {
+    const v = data?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  form = { title: value('title'), slug: value('slug') };
+  const result = await createPost(
+    scope,
+    { ...form, locale: site.defaultLocale },
+    Astro.locals.user.email,
+  );
+  if (result.ok) {
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'post.create',
+      entity: 'post',
+      entityId: result.value.id,
+      diff: { slug: result.value.slug },
+    });
+    return Astro.redirect(sitePath(site.slug, `blog/${result.value.id}`), 303);
+  }
+  errors = result.issues.map((i) => i.message);
+  Astro.response.status = 422;
+}
+
+const now = new Date();
+const rows = enabled ? await listPostsForAdmin(scope, now) : [];
+const STATE_LABELS: Record<AdminPostState, string> = {
+  draft: 'Draf',
+  published: 'Terbit',
+  changed: 'Terbit · ada perubahan',
+  scheduled: 'Terjadwal',
+};
+const titleOf = (titles: Partial<Record<string, string>>) =>
+  titles[site.defaultLocale] ?? Object.values(titles)[0] ?? '(tanpa judul)';
+---
+
+<AdminLayout title={`Blog · ${site.name}`} site={site} active="blog">
+  <h1>Blog</h1>
+
+  {!enabled ? (
+    <p class="card">
+      Modul blog belum aktif untuk situs ini. Blog bisa diaktifkan lewat pengaturan situs (segera).
+    </p>
+  ) : (
+    <>
+      <p>
+        <a href={sitePath(site.slug, 'blog/terms')}>Kelola kategori &amp; tag →</a>
+      </p>
+      {rows.length === 0 ? (
+        <p class="muted">Belum ada artikel.</p>
+      ) : (
+        <ul class="posts" data-testid="post-list">
+          {rows.map((p) => (
+            <li class="card">
+              <a href={sitePath(site.slug, `blog/${p.id}`)}>
+                <strong>{titleOf(p.titles)}</strong>
+              </a>
+              <span class="badge" data-state={p.state}>
+                {STATE_LABELS[p.state]}
+              </span>
+              <span class="muted meta">
+                {blogPath({ kind: 'post', slug: p.slug })} ·{' '}
+                {[...new Set([...p.liveLocales, ...p.draftLocales])]
+                  .map((l) => l.toUpperCase())
+                  .join(', ')}{' '}
+                ·{' '}
+                {p.state === 'scheduled' && p.publishedAt
+                  ? `terbit ${formatDateTime(p.publishedAt)}`
+                  : `diubah ${formatDateTime(p.updatedAt)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 id="new-post">Artikel baru</h2>
+      <form method="post" class="card new" aria-labelledby="new-post">
+        {errors.length > 0 && (
+          <div class="error" role="alert">
+            {errors.map((e) => (
+              <p>{e}</p>
+            ))}
+          </div>
+        )}
+        <label for="new-title">Judul</label>
+        <input id="new-title" name="title" required maxlength="200" value={form.title} />
+        <label for="new-slug">Alamat (slug)</label>
+        <input
+          id="new-slug"
+          name="slug"
+          required
+          maxlength="120"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          value={form.slug}
+          aria-describedby="slug-hint"
+        />
+        <small id="slug-hint" class="muted">
+          Huruf kecil, angka, dan tanda hubung. Contoh: <code>tips-memilih-domain</code> →
+          /blog/tips-memilih-domain.
+        </small>
+        <button type="submit">Buat artikel (draf)</button>
+      </form>
+    </>
+  )}
+</AdminLayout>
+
+<style>
+  .posts {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .posts li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+  .meta {
+    width: 100%;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .badge[data-state='published'] {
+    color: var(--ok);
+  }
+  .badge[data-state='changed'],
+  .badge[data-state='draft'],
+  .badge[data-state='scheduled'] {
+    color: var(--warn);
+  }
+  .new {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 32rem;
+  }
+</style>

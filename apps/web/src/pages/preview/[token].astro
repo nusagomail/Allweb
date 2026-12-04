@@ -1,6 +1,6 @@
 ---
 /**
- * Pratinjau draf halaman dari admin, dengan tema asli situs (ADR 0015).
+ * Pratinjau draf halaman atau artikel dari admin, dengan tema asli situs (ADR 0015, 0016).
  * Token acak berumur pendek; respons tidak pernah di-cache atau diindeks.
  */
 import { env } from 'cloudflare:workers';
@@ -44,6 +44,7 @@ const { view } = result;
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
 Astro.csp?.insertStyleHash(await cspHash(themeCss(config)));
 const PageView = templates.page;
+const PostView = templates.post;
 ---
 
 <Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={undefined}>
@@ -53,6 +54,7 @@ const PageView = templates.page;
   {view.kind === 'page' && (
     <PageView title={view.heading} blocks={view.blocks} ctx={view.ctx} components={components} />
   )}
+  {view.kind === 'post' && <PostView post={view.post} components={components} />}
 </Layout>
 
 <style>
