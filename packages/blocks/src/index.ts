@@ -7,3 +7,4 @@ export * from './json-ld';
 export * from './parse';
 export * from './rich-text';
 export * from './text';
+export * from './fields';

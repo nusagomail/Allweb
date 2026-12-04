@@ -1,0 +1,11 @@
+import { createDb, forSite, getSiteBySlug, type Db, type Site, type SiteScope } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+/** Situs dari parameter URL `[slug]` + scope query-nya. `null` = tidak ada (→ 404). */
+export async function loadSite(
+  slug: string | undefined,
+): Promise<{ db: Db; site: Site; scope: SiteScope } | null> {
+  const db = createDb(env.DB);
+  const site = await getSiteBySlug(db, slug ?? '');
+  return site ? { db, site, scope: forSite(db, site.id) } : null;
+}

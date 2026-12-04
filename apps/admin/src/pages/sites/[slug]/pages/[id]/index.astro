@@ -1,0 +1,452 @@
+---
+/**
+ * Editor satu halaman (BLUEPRINT §12, ADR 0015): tab bahasa, editor blok (island Svelte),
+ * pratinjau dengan tema asli, terbitkan, buang draf, dan ubah alamat (selama belum terbit).
+ */
+import { BLOCK_TYPES, type BlockType } from '@allweb/blocks';
+import {
+  changePageSlug,
+  discardPageDraft,
+  getPageForEditor,
+  pagePath,
+  publishPage,
+  type AdminPageState,
+} from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { localeSchema, media as mediaTable, type Locale } from '@allweb/db';
+import { asc } from 'drizzle-orm';
+
+import BlockEditor from '../../../../../components/editor/BlockEditor.svelte';
+import type { EditorBlock } from '../../../../../components/editor/types';
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../../lib/audit';
+import { formatDateTime } from '../../../../../lib/format';
+import { sitePath } from '../../../../../lib/paths';
+import { afterPublish } from '../../../../../lib/publish';
+import { loadSite } from '../../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const pageId = Astro.params['id'] ?? '';
+const LOCALE_LABELS: Record<string, string> = { id: 'Indonesia', en: 'Inggris' };
+
+const lang = localeSchema.safeParse(Astro.url.searchParams.get('lang') ?? site.defaultLocale);
+const locale: Locale =
+  lang.success && site.enabledLocales.includes(lang.data)
+    ? lang.data
+    : (site.defaultLocale as Locale);
+const here = `${sitePath(site.slug, `pages/${pageId}`)}?lang=${locale}`;
+
+let errors: string[] = [];
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 8 * 1024);
+  const action = form?.get('action');
+  const now = new Date();
+  if (action === 'publish') {
+    const result = await publishPage(scope, pageId, now);
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'page.publish',
+        entity: 'page',
+        entityId: pageId,
+        diff: { locales: result.value.locales },
+      });
+      await afterPublish(
+        site,
+        result.value.locales.map((l) => ({ path: pagePath(result.value.page.slug), locale: l })),
+        (task) => Astro.locals.cfContext.waitUntil(task),
+      );
+      return Astro.redirect(`${here}&done=published`, 303);
+    }
+    errors = result.issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message));
+  } else if (action === 'discard') {
+    if (await discardPageDraft(scope, pageId, locale)) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'page.discard_draft',
+        entity: 'page',
+        entityId: pageId,
+        diff: { locale },
+      });
+    }
+    return Astro.redirect(`${here}&done=discarded`, 303);
+  } else if (action === 'slug') {
+    const result = await changePageSlug(scope, pageId, form?.get('slug'));
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'page.change_slug',
+        entity: 'page',
+        entityId: pageId,
+        diff: { slug: result.value.slug },
+      });
+      return Astro.redirect(`${here}&done=slug`, 303);
+    }
+    errors = result.issues.map((i) => i.message);
+  }
+  if (errors.length > 0) Astro.response.status = 422;
+}
+
+const data = await getPageForEditor(scope, pageId, new Date());
+if (!data) return Astro.rewrite('/404');
+
+const draft = data.drafts[locale];
+const live = data.live[locale];
+const source = draft ?? live;
+const toEditorBlocks = (raw: unknown): EditorBlock[] =>
+  (Array.isArray(raw) ? raw : []).flatMap((b: unknown) => {
+    const block = b as Partial<EditorBlock>;
+    return typeof block.id === 'string' &&
+      (BLOCK_TYPES as readonly string[]).includes(String(block.type)) &&
+      typeof block.v === 'number'
+      ? [
+          {
+            id: block.id,
+            type: block.type as BlockType,
+            v: block.v,
+            data: { ...(block.data ?? {}) },
+          },
+        ]
+      : [];
+  });
+
+const mediaRows = await scope.findMany(mediaTable, undefined, { orderBy: asc(mediaTable.r2Key) });
+const media = mediaRows.map((m) => ({
+  id: m.id,
+  label: [m.alt[locale] ?? m.alt[site.defaultLocale as Locale], m.r2Key.split('/').pop()]
+    .filter(Boolean)
+    .join(' · '),
+}));
+
+const STATE_LABELS: Record<AdminPageState, string> = {
+  draft: 'Draf (belum pernah terbit)',
+  published: 'Terbit',
+  changed: 'Terbit, ada perubahan belum terbit',
+  scheduled: 'Terjadwal',
+};
+const DONE: Record<string, string> = {
+  published: 'Halaman diterbitkan. Situs akan menampilkan versi baru dalam beberapa saat.',
+  discarded: 'Draf dibuang. Isi kembali ke versi yang sedang terbit.',
+  slug: 'Alamat halaman diubah.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+const neverPublished = data.page.status !== 'published' && !data.page.publishedAt;
+const title = source?.title ?? '';
+---
+
+<AdminLayout title={`${title || 'Halaman'} · ${site.name}`} site={site} active="pages">
+  <p>
+    <a href={sitePath(site.slug, 'pages')}>← Semua halaman</a>
+  </p>
+  <h1>{title || '(tanpa judul)'}</h1>
+  <p class="summary">
+    <span class="badge" data-testid="page-state">
+      {STATE_LABELS[data.state]}
+    </span>
+    <span class="muted">
+      Alamat: <code>{pagePath(data.page.slug)}</code>
+    </span>
+    {data.page.publishedAt && (
+      <span class="muted">Terbit sejak {formatDateTime(data.page.publishedAt)}</span>
+    )}
+  </p>
+
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  {errors.length > 0 && (
+    <div class="error card" role="alert">
+      <strong>Belum berhasil:</strong>
+      <ul>
+        {errors.map((e) => (
+          <li>{e}</li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <nav class="tabs" aria-label="Bahasa">
+    {site.enabledLocales.map((l) => {
+      const hasDraft = Boolean(data.drafts[l as Locale]);
+      const hasLive = Boolean(data.live[l as Locale]);
+      return (
+        <a
+          href={`${sitePath(site.slug, `pages/${pageId}`)}?lang=${l}`}
+          aria-current={l === locale ? 'page' : undefined}
+        >
+          {LOCALE_LABELS[l] ?? l.toUpperCase()}
+          <small>{hasDraft ? 'draf' : hasLive ? 'terbit' : 'kosong'}</small>
+        </a>
+      );
+    })}
+  </nav>
+
+  {draft && (
+    <form method="post" action={here} class="discard">
+      <input type="hidden" name="action" value="discard" />
+      <span class="muted">
+        Bahasa ini punya draf (disimpan {formatDateTime(draft.updatedAt)} oleh {draft.updatedBy}).
+      </span>
+      {live && <button type="submit">Buang draf</button>}
+    </form>
+  )}
+  {!source && (
+    <p class="muted">
+      Belum ada isi dalam bahasa ini. Isi lalu simpan untuk membuat versi{' '}
+      {LOCALE_LABELS[locale] ?? locale}.
+    </p>
+  )}
+
+  <BlockEditor
+    client:load
+    saveUrl={`/api/sites/${site.slug}/pages/${pageId}/draft`}
+    previewUrl={`${sitePath(site.slug, `pages/${pageId}/preview`)}?lang=${locale}`}
+    publishAction={here}
+    locale={locale}
+    localeLabel={LOCALE_LABELS[locale] ?? locale}
+    initial={{
+      title,
+      seoTitle: source?.seoTitle ?? '',
+      seoDescription: source?.seoDescription ?? '',
+      blocks: toEditorBlocks(source?.blocks),
+    }}
+    media={media}
+    canPublish={Object.keys(data.drafts).length > 0}
+  />
+
+  {neverPublished && (
+    <details class="card slug">
+      <summary>Ubah alamat halaman</summary>
+      <form method="post" action={here}>
+        <input type="hidden" name="action" value="slug" />
+        <label for="slug">Alamat (slug)</label>
+        <input
+          id="slug"
+          name="slug"
+          required
+          maxlength="120"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          value={data.page.slug}
+        />
+        <button type="submit">Simpan alamat</button>
+        <small class="muted">Hanya bisa diubah sebelum halaman pertama kali terbit.</small>
+      </form>
+    </details>
+  )}
+</AdminLayout>
+
+<style>
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .tabs small {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .discard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .slug {
+    margin-top: 2rem;
+  }
+  .slug form {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 32rem;
+    margin-top: 0.75rem;
+  }
+  .slug button {
+    justify-self: start;
+  }
+</style>
+
+<style is:global>
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .editor .card,
+  .editor .field,
+  .editor .group {
+    min-width: 0;
+  }
+  .editor h2 {
+    margin: 0 0 0.75rem;
+  }
+  .editor .field {
+    display: grid;
+    gap: 0.3rem;
+    margin-bottom: 0.75rem;
+  }
+  .editor .field label {
+    font-weight: 600;
+  }
+  .editor .field label.sub {
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+  .editor .field small,
+  .editor small {
+    color: var(--muted);
+  }
+  .editor input[type='text'],
+  .editor textarea,
+  .editor select {
+    width: 100%;
+  }
+  .editor .blocks {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .editor .block.has-error {
+    border-color: var(--danger);
+  }
+  .editor .block-head,
+  .editor .item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .editor .toggle {
+    border: 0;
+    padding: 0;
+    gap: 0.5rem;
+    background: none;
+  }
+  .editor .num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 0.85rem;
+  }
+  .editor .id {
+    font-size: 0.85rem;
+  }
+  .editor .tools {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+  .editor .tools button {
+    min-width: 44px;
+    padding: 0 0.6rem;
+  }
+  .editor .block-body {
+    margin-top: 0.75rem;
+  }
+  .editor .group {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin: 0 0 0.75rem;
+    min-width: 0;
+  }
+  .editor .group legend {
+    font-weight: 600;
+    padding: 0 0.25rem;
+  }
+  .editor .item {
+    border-top: 1px dashed var(--border);
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .editor .item.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .editor .item.row select {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+  .editor .add-block {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .editor .add-block select {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+  .editor .add-block small {
+    width: 100%;
+  }
+  .editor .error-list,
+  .editor .error {
+    color: var(--danger);
+  }
+  .editor .actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .editor .actions form {
+    display: inline;
+  }
+  .editor .status {
+    min-height: 1.5rem;
+    margin: 0;
+  }
+  .editor .status.error {
+    color: var(--danger);
+  }
+  .editor .seo summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+</style>

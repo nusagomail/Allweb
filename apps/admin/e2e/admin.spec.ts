@@ -60,10 +60,13 @@ test.describe('Dashboard', () => {
     await expect(cards.filter({ hasText: 'Situs Demo A' })).toContainText('localhost');
     await expect(cards.filter({ hasText: 'Situs Draft' })).toContainText('Draf');
     await expect(page.getByText('pemilik@example.com', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('activity').locator('> li').first()).toBeVisible();
+    // Tes lain bisa menambah aktivitas; daftar lengkap tetap memuat contoh seed + nama situsnya.
+    await page.getByRole('link', { name: 'Lihat semua aktivitas' }).click();
     const activity = page.getByTestId('activity').locator('> li');
-    await expect(activity).toHaveCount(3);
-    await expect(activity.first()).toContainText('Mengubah pengaturan situs');
-    await expect(activity.first()).toContainText('Situs Demo B');
+    await expect(activity.filter({ hasText: 'Mengubah pengaturan situs' })).toContainText(
+      'Situs Demo B',
+    );
     await noHorizontalScroll(page);
   });
 
@@ -78,14 +81,14 @@ test.describe('Dashboard', () => {
       'aria-current',
       'page',
     );
-    await expect(menu.getByText('Halaman')).toContainText('segera');
+    await expect(menu.getByText('Blog')).toContainText('segera');
     await expect(page.getByRole('main')).toContainText('blog');
     await noHorizontalScroll(page);
 
     await menu.getByRole('link', { name: 'Aktivitas' }).click();
     const activity = page.getByTestId('activity').locator('> li');
-    await expect(activity).toHaveCount(1);
-    await expect(activity).toContainText('Menerbitkan halaman');
+    await expect(activity.filter({ hasText: 'Menerbitkan halaman' })).toHaveCount(1);
+    await expect(activity.filter({ hasText: 'Mengubah pengaturan situs' })).toHaveCount(0);
     await noHorizontalScroll(page);
   });
 

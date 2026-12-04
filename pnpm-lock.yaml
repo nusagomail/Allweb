@@ -55,6 +55,9 @@ importers:
       '@allweb/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@allweb/blocks':
+        specifier: workspace:*
+        version: link:../../packages/blocks
       '@allweb/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -70,6 +73,9 @@ importers:
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@cloudflare/workers-types@5.20261201.1)
       svelte:
         specifier: ^5.60.0
         version: 5.60.0(@typescript-eslint/types@8.74.0)

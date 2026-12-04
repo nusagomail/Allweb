@@ -132,6 +132,7 @@ const returnPath = Astro.url.pathname;
     --soft: #e8eefb;
     --ok: #17703a;
     --warn: #8a5a00;
+    --danger: #b3261e;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -146,6 +147,7 @@ const returnPath = Astro.url.pathname;
       --soft: #1e2a42;
       --ok: #6fd897;
       --warn: #f0c060;
+      --danger: #ff8a80;
       color-scheme: dark;
     }
   }
@@ -160,6 +162,7 @@ const returnPath = Astro.url.pathname;
     --soft: #1e2a42;
     --ok: #6fd897;
     --warn: #f0c060;
+    --danger: #ff8a80;
     color-scheme: dark;
   }
 
@@ -220,6 +223,57 @@ const returnPath = Astro.url.pathname;
     padding: 0.1rem 0.6rem;
     font-size: 0.8rem;
     background: var(--soft);
+  }
+  button,
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.primary,
+  .button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    max-width: 100%;
+  }
+  input,
+  select {
+    min-height: 44px;
+  }
+  .error {
+    color: var(--danger);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .badge[data-status='active'] {
     color: var(--ok);

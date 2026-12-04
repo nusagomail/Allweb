@@ -37,14 +37,26 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, launchOptions },
     },
   ],
-  // Kunci tes baru + D1 lokal (migrasi + seed), build, lalu jalankan di workerd.
-  // Server dipakai ulang hanya di laptop; kunci di e2e/.auth harus cocok dengan server itu.
-  webServer: {
-    command: `node scripts/e2e-env.mjs && pnpm db:local && pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
-    // Tanpa token server menjawab 403; Playwright menganggap itu sudah siap.
-    url: `http://localhost:${String(PORT)}/`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: { ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
-  },
+  webServer: [
+    // Situs publik (data lokal + seed, sama seperti tes apps/web): tujuan tautan pratinjau.
+    // Dijalankan lebih dulu; D1/KV/R2 lokal dipakai bersama admin (ADR 0015).
+    {
+      command:
+        '([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:local && pnpm build && pnpm exec astro preview --ignore-lock --port 4329',
+      cwd: '../web',
+      url: 'http://localhost:4329',
+      reuseExistingServer: !process.env['CI'],
+      timeout: 180_000,
+      env: { ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
+    },
+    // Admin: kunci tes baru, contoh audit log, build, lalu jalankan di workerd.
+    {
+      command: `node scripts/e2e-env.mjs && pnpm db:e2e && pnpm build && pnpm exec astro preview --ignore-lock --port ${String(PORT)}`,
+      // Tanpa token server menjawab 403; Playwright menganggap itu sudah siap.
+      url: `http://localhost:${String(PORT)}/`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
+    },
+  ],
 });

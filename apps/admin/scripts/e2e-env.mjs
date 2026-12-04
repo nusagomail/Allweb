@@ -20,6 +20,8 @@ writeFileSync(
     `ACCESS_TEAM_DOMAIN=${teamDomain}`,
     `ACCESS_AUD=${audience}`,
     `ACCESS_TEST_JWKS=${JSON.stringify(jwks)}`,
+    // Situs publik lokal (apps/web) untuk tautan pratinjau.
+    'PREVIEW_ORIGIN_TEMPLATE=http://{host}:4329',
     '',
   ].join('\n'),
 );

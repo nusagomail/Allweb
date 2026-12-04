@@ -21,6 +21,7 @@
 ## Admin (E2E)
 
 - Port 4330. Login Cloudflare Access ditiru: `scripts/e2e-env.mjs` membuat pasangan kunci RSA baru setiap kali jalan, menulis `apps/admin/.dev.vars` (`APP_ENV=test` + JWKS publik) dan `e2e/.auth/key.json` (kunci privat). Keduanya diabaikan git. Tes mengirim token di header `Cf-Access-Jwt-Assertion` (ADR 0014).
+- Tes admin juga menjalankan situs publik (port 4329) karena pratinjau & hasil terbit dicek di sana. D1/KV/R2 lokal dipakai bersama kedua app (`.wrangler/state` di root repo, ADR 0015).
 - Data: seed lokal yang sama dengan `apps/web` + `e2e/seed-audit.sql`.
 
 Di CI (tugas 8), Vitest berjalan di setiap PR, dan Playwright menyusul di pipeline yang sama.

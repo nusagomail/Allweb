@@ -174,6 +174,63 @@ export const pageTranslations = sqliteTable(
   ],
 );
 
+/**
+ * Draf terjemahan halaman dari admin (ADR 0015). Situs publik hanya membaca
+ * `page_translations`; draf baru tampil setelah "Terbitkan" menyalinnya ke sana.
+ * Satu baris per (halaman, bahasa) yang punya perubahan belum terbit.
+ */
+export const pageDrafts = sqliteTable(
+  'page_drafts',
+  {
+    pageId: text('page_id').notNull(),
+    siteId: siteId(),
+    locale: text('locale', { enum: LOCALES }).notNull(),
+    title: text('title').notNull(),
+    blocks: text('blocks', { mode: 'json' })
+      .$type<BlockData[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    /** Email admin terakhir yang menyimpan. */
+    updatedBy: text('updated_by').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pageId, t.locale] }),
+    foreignKey({
+      columns: [t.pageId, t.siteId],
+      foreignColumns: [pages.id, pages.siteId],
+    }).onDelete('cascade'),
+    index('page_drafts_site_idx').on(t.siteId),
+    localeCheck('page_drafts_locale', t.locale),
+  ],
+);
+
+/**
+ * Token pratinjau berumur pendek (ADR 0015): admin membuatnya, situs publik membacanya
+ * untuk merender draf dengan tema asli. Yang disimpan hanya hash SHA-256 token.
+ */
+export const previewTokens = sqliteTable(
+  'preview_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    siteId: siteId(),
+    pageId: text('page_id').notNull(),
+    locale: text('locale', { enum: LOCALES }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.pageId, t.siteId],
+      foreignColumns: [pages.id, pages.siteId],
+    }).onDelete('cascade'),
+    index('preview_tokens_site_expires_idx').on(t.siteId, t.expiresAt),
+    localeCheck('preview_tokens_locale', t.locale),
+  ],
+);
+
 // ---- Blog -----------------------------------------------------------------------
 
 export const posts = sqliteTable(
@@ -399,6 +456,8 @@ export type Media = typeof media.$inferSelect;
 export type Author = typeof authors.$inferSelect;
 export type Page = typeof pages.$inferSelect;
 export type PageTranslation = typeof pageTranslations.$inferSelect;
+export type PageDraft = typeof pageDrafts.$inferSelect;
+export type PreviewToken = typeof previewTokens.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type PostTranslation = typeof postTranslations.$inferSelect;
 export type Category = typeof categories.$inferSelect;

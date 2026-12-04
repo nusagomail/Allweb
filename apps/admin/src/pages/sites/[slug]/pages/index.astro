@@ -1,0 +1,142 @@
+---
+import { createPage, listPagesForAdmin, pagePath, type AdminPageState } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatDateTime } from '../../../../lib/format';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+
+let errors: string[] = [];
+let form = { title: '', slug: '' };
+if (Astro.request.method === 'POST') {
+  const data = await readFormLimited(Astro.request, 8 * 1024);
+  const value = (k: string) => {
+    const v = data?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  form = { title: value('title'), slug: value('slug') };
+  const result = await createPage(
+    scope,
+    { ...form, locale: site.defaultLocale },
+    Astro.locals.user.email,
+  );
+  if (result.ok) {
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'page.create',
+      entity: 'page',
+      entityId: result.value.id,
+      diff: { slug: result.value.slug },
+    });
+    return Astro.redirect(sitePath(site.slug, `pages/${result.value.id}`), 303);
+  }
+  errors = result.issues.map((i) => i.message);
+  Astro.response.status = 422;
+}
+
+const rows = await listPagesForAdmin(scope, new Date());
+const STATE_LABELS: Record<AdminPageState, string> = {
+  draft: 'Draf',
+  published: 'Terbit',
+  changed: 'Terbit · ada perubahan',
+  scheduled: 'Terjadwal',
+};
+const titleOf = (titles: Partial<Record<string, string>>) =>
+  titles[site.defaultLocale] ?? Object.values(titles)[0] ?? '(tanpa judul)';
+---
+
+<AdminLayout title={`Halaman · ${site.name}`} site={site} active="pages">
+  <h1>Halaman</h1>
+
+  {rows.length === 0 ? (
+    <p class="muted">Belum ada halaman.</p>
+  ) : (
+    <ul class="pages" data-testid="page-list">
+      {rows.map((p) => (
+        <li class="card">
+          <a href={sitePath(site.slug, `pages/${p.id}`)}>
+            <strong>{titleOf(p.titles)}</strong>
+          </a>
+          <span class="badge" data-state={p.state}>
+            {STATE_LABELS[p.state]}
+          </span>
+          <span class="muted meta">
+            {pagePath(p.slug)} ·{' '}
+            {[...new Set([...p.liveLocales, ...p.draftLocales])]
+              .map((l) => l.toUpperCase())
+              .join(', ')}{' '}
+            · diubah {formatDateTime(p.updatedAt)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <h2 id="new-page">Halaman baru</h2>
+  <form method="post" class="card new" aria-labelledby="new-page">
+    {errors.length > 0 && (
+      <div class="error" role="alert">
+        {errors.map((e) => (
+          <p>{e}</p>
+        ))}
+      </div>
+    )}
+    <label for="new-title">Judul</label>
+    <input id="new-title" name="title" required maxlength="200" value={form.title} />
+    <label for="new-slug">Alamat (slug)</label>
+    <input
+      id="new-slug"
+      name="slug"
+      required
+      maxlength="120"
+      pattern="[a-z0-9]+(-[a-z0-9]+)*"
+      value={form.slug}
+      aria-describedby="slug-hint"
+    />
+    <small id="slug-hint" class="muted">
+      Huruf kecil, angka, dan tanda hubung. Contoh: <code>layanan-kami</code> → /layanan-kami.
+      Beranda memakai <code>home</code>.
+    </small>
+    <button type="submit">Buat halaman (draf)</button>
+  </form>
+</AdminLayout>
+
+<style>
+  .pages {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .pages li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+  .meta {
+    width: 100%;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .badge[data-state='published'] {
+    color: var(--ok);
+  }
+  .badge[data-state='changed'],
+  .badge[data-state='draft'],
+  .badge[data-state='scheduled'] {
+    color: var(--warn);
+  }
+  .new {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 32rem;
+  }
+</style>

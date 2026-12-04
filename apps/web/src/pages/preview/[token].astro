@@ -1,0 +1,67 @@
+---
+/**
+ * Pratinjau draf halaman dari admin, dengan tema asli situs (ADR 0015).
+ * Token acak berumur pendek; respons tidak pernah di-cache atau diindeks.
+ */
+import { env } from 'cloudflare:workers';
+
+import { canonicalOrigin, cspHash, themeCss } from '@allweb/core';
+
+import { turnstileSiteKey } from '../../lib/contact-config';
+import { resolvePreviewView } from '../../lib/views';
+import { getTheme } from '../../themes/registry';
+
+const { site, contentVersion } = Astro.locals;
+const result = await resolvePreviewView(
+  {
+    db: env.DB,
+    site,
+    now: new Date(),
+    url: Astro.url,
+    turnstileSiteKey: turnstileSiteKey(),
+    origin: canonicalOrigin(site, Astro.url),
+    indexable: false,
+    contentVersion,
+  },
+  Astro.params['token'] ?? '',
+);
+
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
+// Token ada di URL: jangan bocor lewat header Referer.
+Astro.response.headers.set('referrer-policy', 'no-referrer');
+
+if (!result)
+  return new Response('Pratinjau tidak ditemukan atau sudah kedaluwarsa.', {
+    status: 404,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  });
+
+// Tema membaca bahasa & path dari locals.
+Astro.locals.locale = result.locale;
+Astro.locals.path = result.path;
+const { view } = result;
+const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
+Astro.csp?.insertStyleHash(await cspHash(themeCss(config)));
+const PageView = templates.page;
+---
+
+<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={undefined}>
+  <p class="preview-banner" role="status" data-preview>
+    Pratinjau draf (belum terbit)
+  </p>
+  {view.kind === 'page' && (
+    <PageView title={view.heading} blocks={view.blocks} ctx={view.ctx} components={components} />
+  )}
+</Layout>
+
+<style>
+  .preview-banner {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    font-weight: 600;
+    background: #ffe08a;
+    color: #1f1600;
+  }
+</style>
