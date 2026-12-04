@@ -1,0 +1,226 @@
+---
+/**
+ * Redirect per situs (BLUEPRINT §12, ADR 0017): alihkan alamat lama ke alamat baru.
+ * Redirect hanya dipakai bila alamat lama tidak lagi berisi halaman. Tanpa JavaScript.
+ */
+import { createRedirect, deleteRedirect, listRedirects } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { audit } from '../../../lib/audit';
+import { formatDateTime } from '../../../lib/format';
+import { sitePath } from '../../../lib/paths';
+import { afterPublish } from '../../../lib/publish';
+import { loadSite } from '../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const here = sitePath(site.slug, 'redirects');
+const waitUntil = (task: Promise<unknown>) => {
+  Astro.locals.cfContext.waitUntil(task);
+};
+
+let errors: string[] = [];
+let draft = { fromPath: '', toPath: '', code: '301' };
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 8 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  if (field('action') === 'delete') {
+    const removed = await deleteRedirect(scope, field('id'));
+    if (removed) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'redirect.delete',
+        entity: 'redirect',
+        entityId: removed.id,
+        diff: { fromPath: removed.fromPath, toPath: removed.toPath },
+      });
+      await afterPublish(site, [], waitUntil);
+    }
+    return Astro.redirect(`${here}?done=deleted`, 303);
+  }
+  draft = { fromPath: field('fromPath'), toPath: field('toPath'), code: field('code') };
+  const result = await createRedirect(scope, { ...draft, code: draft.code === '302' ? 302 : 301 });
+  if (result.ok) {
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'redirect.create',
+      entity: 'redirect',
+      entityId: result.value.id,
+      diff: {
+        fromPath: result.value.fromPath,
+        toPath: result.value.toPath,
+        code: result.value.code,
+      },
+    });
+    // Halaman 404 yang mungkin sudah ter-cache untuk alamat lama harus diganti.
+    await afterPublish(site, [], waitUntil);
+    return Astro.redirect(`${here}?done=created`, 303);
+  }
+  const FIELD: Record<string, string> = { fromPath: 'Alamat lama', toPath: 'Alamat baru' };
+  errors = result.issues.map((i) => `${FIELD[i.path] ? `${FIELD[i.path]}: ` : ''}${i.message}`);
+  Astro.response.status = 422;
+}
+
+const rows = await listRedirects(scope);
+const DONE: Record<string, string> = {
+  created: 'Redirect ditambahkan.',
+  deleted: 'Redirect dihapus.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+---
+
+<AdminLayout title={`Redirect · ${site.name}`} site={site} active="redirects">
+  <h1>Redirect</h1>
+  <p class="muted">
+    Pakai redirect saat alamat halaman berubah, supaya tautan lama (dari Google, media sosial, atau
+    bookmark) tetap sampai ke halaman yang benar.
+  </p>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+
+  <form method="post" class="card new" aria-labelledby="new-redirect">
+    <h2 id="new-redirect">Tambah redirect</h2>
+    {errors.length > 0 && (
+      <div class="error" role="alert">
+        {errors.map((e) => (
+          <p>{e}</p>
+        ))}
+      </div>
+    )}
+    <input type="hidden" name="action" value="create" />
+    <label>
+      <span>Alamat lama</span>
+      <input
+        name="fromPath"
+        required
+        maxlength="2000"
+        placeholder="/profil-lama"
+        value={draft.fromPath}
+      />
+    </label>
+    <small class="muted">
+      Diawali garis miring, termasuk kode bahasa bila ada (mis. <code>/en/old-page</code>).
+    </small>
+    <label>
+      <span>Alamat baru</span>
+      <input
+        name="toPath"
+        required
+        maxlength="2000"
+        placeholder="/tentang atau https://situs-lain.com"
+        value={draft.toPath}
+      />
+    </label>
+    <label>
+      <span>Jenis</span>
+      <select name="code">
+        <option value="301" selected={draft.code !== '302'}>
+          Permanen (301), disarankan
+        </option>
+        <option value="302" selected={draft.code === '302'}>
+          Sementara (302)
+        </option>
+      </select>
+    </label>
+    <button type="submit">Tambah redirect</button>
+  </form>
+
+  <h2>Daftar redirect</h2>
+  {rows.length === 0 ? (
+    <p class="muted">Belum ada redirect.</p>
+  ) : (
+    <ul class="redirects" data-testid="redirect-list">
+      {rows.map((r) => (
+        <li class="card" data-from={r.fromPath}>
+          <p class="route">
+            <code>{r.fromPath}</code>
+            <span aria-hidden="true">→</span>
+            <span class="sr-only">dialihkan ke</span>
+            <code>{r.toPath}</code>
+          </p>
+          <p class="muted meta">
+            {r.code === 302 ? 'Sementara (302)' : 'Permanen (301)'} · dibuat{' '}
+            {formatDateTime(r.createdAt)}
+          </p>
+          <details class="delete">
+            <summary>Hapus</summary>
+            <form method="post">
+              <input type="hidden" name="action" value="delete" />
+              <input type="hidden" name="id" value={r.id} />
+              <p>Hapus redirect ini? Alamat lama akan menampilkan “halaman tidak ditemukan”.</p>
+              <button type="submit" class="danger">
+                Ya, hapus
+              </button>
+            </form>
+          </details>
+        </li>
+      ))}
+    </ul>
+  )}
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .new {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 36rem;
+    margin-bottom: 2rem;
+  }
+  .new h2 {
+    margin: 0;
+  }
+  .new label {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .new button {
+    justify-self: start;
+  }
+  .error {
+    color: var(--danger);
+  }
+  .redirects {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .route {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .route code {
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    margin: 0.25rem 0 0;
+  }
+  .delete summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--danger);
+  }
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>

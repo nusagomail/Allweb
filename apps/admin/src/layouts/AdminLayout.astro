@@ -4,7 +4,7 @@
  * dan identitas; menu per situs saat sebuah situs dipilih. Tanpa JavaScript: dropdown memakai
  * <details>, mode warna memakai form POST.
  */
-import { createDb, listSites, type Site } from '@allweb/db';
+import { countNewMessagesBySite, createDb, listSites, type Site } from '@allweb/db';
 import { env } from 'cloudflare:workers';
 
 import { SITE_NAV, type SiteNavKey } from '../lib/nav';
@@ -15,12 +15,14 @@ interface Props {
   title: string;
   /** Situs yang sedang dikelola; kosong = tampilan "Semua situs". */
   site?: Site;
-  active?: SiteNavKey | 'all' | 'activity';
+  active?: SiteNavKey | 'all' | 'activity' | 'inbox-all';
 }
 
 const { title, site, active } = Astro.props;
 const { user, theme } = Astro.locals;
-const sites = await listSites(createDb(env.DB));
+const db = createDb(env.DB);
+const [sites, newCounts] = await Promise.all([listSites(db), countNewMessagesBySite(db)]);
+const newTotal = [...newCounts.values()].reduce((a, b) => a + b, 0);
 const returnPath = Astro.url.pathname;
 ---
 
@@ -41,6 +43,15 @@ const returnPath = Astro.url.pathname;
     <header class="topbar">
       <a class="brand" href="/">
         Admin Allweb
+      </a>
+
+      <a
+        class="inbox-link"
+        href="/inbox"
+        aria-current={active === 'inbox-all' ? 'page' : undefined}
+        data-testid="inbox-link"
+      >
+        Pesan masuk{newTotal > 0 && <span class="count">{newTotal} baru</span>}
       </a>
 
       <details class="switcher">
@@ -106,6 +117,9 @@ const returnPath = Astro.url.pathname;
                     aria-current={item.key === active ? 'page' : undefined}
                   >
                     {item.label}
+                    {item.key === 'inbox' && (newCounts.get(site.id) ?? 0) > 0 && (
+                      <span class="count">{newCounts.get(site.id)}</span>
+                    )}
                   </a>
                 )}
               </li>
@@ -298,6 +312,26 @@ const returnPath = Astro.url.pathname;
     font-weight: 700;
     color: var(--text);
     text-decoration: none;
+  }
+  .inbox-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    color: var(--text);
+  }
+  .inbox-link[aria-current='page'] {
+    font-weight: 600;
+  }
+  .count {
+    display: inline-block;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
   }
   .switcher {
     position: relative;

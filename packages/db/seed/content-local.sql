@@ -6,6 +6,7 @@ DELETE FROM tags WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 DELETE FROM authors WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 DELETE FROM media WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 DELETE FROM redirects WHERE site_id = '00000000-0000-4000-8000-00000000000a';
+DELETE FROM navigation WHERE site_id = '00000000-0000-4000-8000-00000000000a';
 
 INSERT INTO media (id, site_id, r2_key, mime, size, width, height, alt, folder) VALUES
   ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000a/demo/hero.svg', 'image/svg+xml', 0, 1200, 675, '{"id":"Ilustrasi pegunungan saat fajar","en":"Illustration of mountains at dawn"}', 'demo'),
@@ -107,6 +108,10 @@ INSERT INTO redirects (id, site_id, from_path, to_path, code) VALUES
   ('demo-a-redirect-lama', '00000000-0000-4000-8000-00000000000a', '/profil-lama', '/tentang', 301),
   ('demo-a-redirect-promo', '00000000-0000-4000-8000-00000000000a', '/promo', '/blog', 302);
 
+INSERT INTO navigation (id, site_id, locale, location, items) VALUES
+  ('demo-a-nav-header-id', '00000000-0000-4000-8000-00000000000a', 'id', 'header', '[{"label":"Beranda","href":"/"},{"label":"Tentang kami","href":"/tentang"},{"label":"Blog","href":"/blog","children":[{"label":"Tips","href":"/blog/category/tips"},{"label":"Berita","href":"/blog/category/berita"}]}]'),
+  ('demo-a-nav-header-en', '00000000-0000-4000-8000-00000000000a', 'en', 'header', '[{"label":"Home","href":"/"},{"label":"About us","href":"/tentang"},{"label":"Blog","href":"/blog"}]');
+
 -- Konten demo situs 00000000-0000-4000-8000-00000000000b (dihasilkan seed/content.ts, JANGAN diedit manual).
 DELETE FROM posts WHERE site_id = '00000000-0000-4000-8000-00000000000b';
 DELETE FROM pages WHERE site_id = '00000000-0000-4000-8000-00000000000b';
@@ -115,6 +120,7 @@ DELETE FROM tags WHERE site_id = '00000000-0000-4000-8000-00000000000b';
 DELETE FROM authors WHERE site_id = '00000000-0000-4000-8000-00000000000b';
 DELETE FROM media WHERE site_id = '00000000-0000-4000-8000-00000000000b';
 DELETE FROM redirects WHERE site_id = '00000000-0000-4000-8000-00000000000b';
+DELETE FROM navigation WHERE site_id = '00000000-0000-4000-8000-00000000000b';
 
 INSERT INTO pages (id, site_id, slug, status, published_at) VALUES
   ('demo-b-page-home', '00000000-0000-4000-8000-00000000000b', 'home', 'published', 1790820000000);

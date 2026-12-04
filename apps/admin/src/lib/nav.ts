@@ -25,9 +25,9 @@ export const SITE_NAV: readonly SiteNavItem[] = [
   { key: 'pages', label: 'Halaman', sub: 'pages' },
   { key: 'blog', label: 'Blog', sub: 'blog' },
   { key: 'media', label: 'Media', sub: null },
-  { key: 'navigation', label: 'Navigasi', sub: null },
-  { key: 'redirects', label: 'Redirect', sub: null },
-  { key: 'inbox', label: 'Pesan masuk', sub: null },
-  { key: 'settings', label: 'Pengaturan', sub: null },
+  { key: 'navigation', label: 'Navigasi', sub: 'navigation' },
+  { key: 'redirects', label: 'Redirect', sub: 'redirects' },
+  { key: 'inbox', label: 'Pesan masuk', sub: 'inbox' },
+  { key: 'settings', label: 'Pengaturan', sub: 'settings' },
   { key: 'activity', label: 'Aktivitas', sub: 'activity' },
 ];

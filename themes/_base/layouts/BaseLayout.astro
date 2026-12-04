@@ -8,11 +8,13 @@ import {
   themeCss,
   type Locale,
   type SeoMeta,
+  type SiteNavigation,
   type ThemeConfig,
 } from '@allweb/core';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
 
 import SeoHead from '../components/SeoHead.astro';
+import SiteNav from '../components/SiteNav.astro';
 
 interface Props {
   /** Meta SEO lengkap (judul, deskripsi, canonical, hreflang, Open Graph). */
@@ -21,9 +23,11 @@ interface Props {
   theme: ThemeConfig;
   /** Bahasa yang punya versi halaman ini (default: semua bahasa aktif situs). */
   locales?: readonly Locale[] | undefined;
+  /** Menu header & footer dari admin (kosong = tidak tampil). */
+  nav?: SiteNavigation | undefined;
 }
 
-const { seo, jsonLd, theme, locales } = Astro.props;
+const { seo, jsonLd, theme, locales, nav } = Astro.props;
 const { site, locale, path } = Astro.locals;
 const t = createTranslator(locale);
 // Token warna tema = <style> inline. Halaman yang memakai layout ini WAJIB mendaftarkan
@@ -33,7 +37,11 @@ const css = themeCss(theme);
 const languages = localeAlternates(path, site).filter(
   (alt) => alt.locale !== locale && (!locales || locales.includes(alt.locale)),
 );
-const blogHref = site.modules['blog'] === true ? localizePath('/blog', locale, site) : null;
+// Tanpa menu dari admin, tautan blog tetap tampil supaya blog bisa ditemukan.
+const blogHref =
+  site.modules['blog'] === true && (nav?.header.length ?? 0) === 0
+    ? localizePath('/blog', locale, site)
+    : null;
 const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
 ---
 
@@ -58,6 +66,12 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
         <a class="site-name" href={homeHref} data-testid="site-name">
           {site.name}
         </a>
+        <SiteNav
+          items={nav?.header ?? []}
+          label={t('nav.main')}
+          variant="header"
+          testId="site-nav"
+        />
         <div class="header-tools">
           {blogHref && <a href={blogHref}>{t('blog.title')}</a>}
           <nav aria-label={t('lang.label')} data-testid="lang-switcher">
@@ -80,6 +94,12 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     </main>
     <footer class="site-footer">
       <div class="container">
+        <SiteNav
+          items={nav?.footer ?? []}
+          label={t('nav.footer')}
+          variant="footer"
+          testId="footer-nav"
+        />
         <p>{t('footer.copyright', { year: new Date().getUTCFullYear(), site: site.name })}</p>
       </div>
     </footer>

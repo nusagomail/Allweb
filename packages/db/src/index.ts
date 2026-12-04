@@ -2,15 +2,19 @@
 export { createDb, type Db } from './client';
 export { newId, siteIdSchema, toSiteId, type SiteId } from './ids';
 export {
+  countNewMessagesBySite,
   createSite,
   findPrimaryHostname,
   findSiteByHostname,
   getSiteById,
   getSiteBySlug,
   listAuditLog,
+  listInboxMessages,
   listPrimaryHostnames,
+  listSiteHostnames,
   listSites,
   recordAudit,
+  updateSite,
   type AuditListOptions,
 } from './platform';
 export {

@@ -1,9 +1,17 @@
-import { COLOR_TOKEN_NAMES, contrastRatio } from '@allweb/core';
+import { COLOR_TOKEN_NAMES, contrastRatio, THEME_CATALOG } from '@allweb/core';
 import { describe, expect, it } from 'vitest';
 
 import { THEMES, getTheme } from '../src/themes/registry';
 
 describe('registry tema', () => {
+  it('katalog tema admin (core THEME_CATALOG) sama dengan registry', () => {
+    expect(THEME_CATALOG.map((t) => t.slug).sort()).toEqual(Object.keys(THEMES).sort());
+    for (const t of THEME_CATALOG) {
+      expect(THEMES[t.slug]?.config.name).toBe(t.name);
+      expect(THEMES[t.slug]?.config.description).toBe(t.description);
+    }
+  });
+
   it('slug tak dikenal → fallback _base', () => {
     expect(getTheme('tidak-ada').config.slug).toBe('_base');
     expect(getTheme('__proto__').config.slug).toBe('_base');

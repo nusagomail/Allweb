@@ -27,6 +27,12 @@ export const resolvedSiteSchema = z.object({
   modules: z.record(z.string(), z.unknown()),
   /** Hostname utama (domain kanonik). `null` bila belum ada domain utama. */
   primaryHostname: z.string().nullable(),
+  /**
+   * Waktu terakhir pengaturan situs diubah (epoch ms). Ikut kunci edge cache HTML, supaya
+   * halaman yang dirender dengan data situs lama (cache tenant belum kedaluwarsa) tidak
+   * tersimpan di bawah kunci yang sama dengan data barunya (ADR 0017).
+   */
+  updatedAt: z.number().int().nonnegative(),
 });
 export type ResolvedSite = z.infer<typeof resolvedSiteSchema>;
 
@@ -96,6 +102,7 @@ export async function resolveTenant(
   const site = row
     ? resolvedSiteSchema.parse({
         ...row,
+        updatedAt: row.updatedAt.getTime(),
         primaryHostname: await findPrimaryHostname(deps.db, row.id),
       })
     : null;

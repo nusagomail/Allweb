@@ -35,6 +35,7 @@ export const PUBLISH_STATUSES = ['draft', 'published'] as const;
 export type PublishStatus = (typeof PUBLISH_STATUSES)[number];
 export const NAV_LOCATIONS = ['header', 'footer'] as const;
 export const CONTACT_STATUSES = ['new', 'read', 'archived'] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 export const REDIRECT_CODES = [301, 302] as const;
 
 /** Blok halaman. Skema per jenis blok ditetapkan di Sistem Blok (Fase 1 tugas 5). */

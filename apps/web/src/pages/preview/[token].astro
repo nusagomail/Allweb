@@ -5,7 +5,8 @@
  */
 import { env } from 'cloudflare:workers';
 
-import { canonicalOrigin, cspHash, themeCss } from '@allweb/core';
+import { canonicalOrigin, cspHash, loadSiteNavigation, themeCss } from '@allweb/core';
+import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../../lib/contact-config';
 import { resolvePreviewView } from '../../lib/views';
@@ -41,13 +42,14 @@ if (!result)
 Astro.locals.locale = result.locale;
 Astro.locals.path = result.path;
 const { view } = result;
+const nav = await loadSiteNavigation(forSite(createDb(env.DB), site.id), result.locale, site);
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
 Astro.csp?.insertStyleHash(await cspHash(themeCss(config)));
 const PageView = templates.page;
 const PostView = templates.post;
 ---
 
-<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={undefined}>
+<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={undefined} nav={nav}>
   <p class="preview-banner" role="status" data-preview>
     Pratinjau draf (belum terbit)
   </p>

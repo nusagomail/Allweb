@@ -90,6 +90,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
     `DELETE FROM authors WHERE site_id = ${q(siteId)};`,
     `DELETE FROM media WHERE site_id = ${q(siteId)};`,
     `DELETE FROM redirects WHERE site_id = ${q(siteId)};`,
+    `DELETE FROM navigation WHERE site_id = ${q(siteId)};`,
     '',
   ];
 
@@ -438,6 +439,38 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         code: 301,
       },
       { id: id('redirect-promo'), ...site, from_path: '/promo', to_path: '/blog', code: 302 },
+    ]),
+    // Contoh menu header (dikelola admin, ADR 0017). Path tanpa prefix bahasa.
+    insert('navigation', [
+      {
+        id: id('nav-header-id'),
+        ...site,
+        locale: 'id',
+        location: 'header',
+        items: JSON.stringify([
+          { label: 'Beranda', href: '/' },
+          { label: 'Tentang kami', href: '/tentang' },
+          {
+            label: 'Blog',
+            href: '/blog',
+            children: [
+              { label: 'Tips', href: '/blog/category/tips' },
+              { label: 'Berita', href: '/blog/category/berita' },
+            ],
+          },
+        ]),
+      },
+      {
+        id: id('nav-header-en'),
+        ...site,
+        locale: 'en',
+        location: 'header',
+        items: JSON.stringify([
+          { label: 'Home', href: '/' },
+          { label: 'About us', href: '/tentang' },
+          { label: 'Blog', href: '/blog' },
+        ]),
+      },
     ]),
   );
   return out.join('\n');

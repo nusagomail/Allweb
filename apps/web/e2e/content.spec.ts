@@ -37,7 +37,10 @@ test.describe('Halaman dari database', () => {
 test.describe('Blog', () => {
   test('daftar artikel, paginasi, dan detail', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('banner').getByRole('link', { name: 'Blog' }).click();
+    // Menu Demo A: "Blog" punya sub-menu (kategori) → buka dulu.
+    const nav = page.getByTestId('site-nav');
+    await nav.locator('summary', { hasText: 'Blog' }).click();
+    await nav.getByRole('link', { name: 'Blog', exact: true }).click();
     await expect(page).toHaveURL(/\/blog$/);
     await expect(page.locator('h1')).toHaveText('Blog');
     const cards = page.getByTestId('post-list').locator('article');

@@ -1,0 +1,131 @@
+---
+/**
+ * Menu situs dari admin (ADR 0017). Tanpa JavaScript: sub-menu memakai <details>.
+ * Href sudah sesuai bahasa halaman (`loadSiteNavigation`).
+ */
+import { isCurrentNavHref, type SiteNavItem } from '@allweb/core';
+
+interface Props {
+  items: readonly SiteNavItem[];
+  label: string;
+  variant: 'header' | 'footer';
+  testId: string;
+}
+
+const { items, label, variant, testId } = Astro.props;
+const current = Astro.url.pathname;
+const isCurrent = (href: string) => (isCurrentNavHref(href, current) ? 'page' : undefined);
+---
+
+{items.length > 0 && (
+  <nav class:list={['site-nav', variant]} aria-label={label} data-testid={testId}>
+    <ul>
+      {items.map((item) =>
+        item.children.length > 0 && variant === 'header' ? (
+          <li class="has-sub">
+            <details>
+              <summary>{item.label}</summary>
+              <ul class="sub">
+                <li>
+                  <a href={item.href} aria-current={isCurrent(item.href)}>
+                    {item.label}
+                  </a>
+                </li>
+                {item.children.map((child) => (
+                  <li>
+                    <a href={child.href} aria-current={isCurrent(child.href)}>
+                      {child.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ) : (
+          <li>
+            <a href={item.href} aria-current={isCurrent(item.href)}>
+              {item.label}
+            </a>
+            {item.children.length > 0 && (
+              <ul class="sub">
+                {item.children.map((child) => (
+                  <li>
+                    <a href={child.href} aria-current={isCurrent(child.href)}>
+                      {child.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ),
+      )}
+    </ul>
+  </nav>
+)}
+
+<style>
+  .site-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .site-nav > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .site-nav a,
+  .site-nav summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .site-nav a:hover,
+  .site-nav summary:hover {
+    color: var(--color-primary);
+  }
+  .site-nav a[aria-current='page'] {
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  .site-nav summary {
+    cursor: pointer;
+    gap: 0.25rem;
+  }
+  .has-sub {
+    position: relative;
+  }
+  .header .sub {
+    position: absolute;
+    z-index: 10;
+    min-width: 12rem;
+    max-width: min(20rem, calc(100vw - 2rem));
+    padding: 0.25rem 0.75rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  /* Layar sempit: sub-menu ikut alur halaman (tidak melayang keluar layar). */
+  @media (max-width: 40rem) {
+    .header .sub {
+      position: static;
+      min-width: 0;
+      max-width: none;
+      border: 0;
+      padding: 0 0 0 1rem;
+      background: none;
+    }
+  }
+  .footer .sub {
+    padding-left: 1rem;
+  }
+  .footer a {
+    color: var(--color-muted);
+  }
+  .footer > ul {
+    margin-block: 1rem;
+  }
+</style>

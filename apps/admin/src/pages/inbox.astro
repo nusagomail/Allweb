@@ -1,0 +1,21 @@
+---
+/** Inbox gabungan: pesan kontak dari semua situs (BLUEPRINT §12, ADR 0017). */
+import { createDb, listInboxMessages, listSites } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import InboxTabs from '../components/InboxTabs.astro';
+import MessageList from '../components/MessageList.astro';
+import AdminLayout from '../layouts/AdminLayout.astro';
+
+const view = Astro.url.searchParams.get('view') === 'archived' ? 'archived' : 'open';
+const db = createDb(env.DB);
+const [sites, messages] = await Promise.all([listSites(db), listInboxMessages(db, { view })]);
+const sitesById = new Map(sites.map((s) => [s.id as string, s]));
+---
+
+<AdminLayout title="Pesan masuk" active="inbox-all">
+  <h1>Pesan masuk semua situs</h1>
+  <p class="muted">Pesan dari form kontak, terbaru di atas. Buka pesan untuk membalas.</p>
+  <InboxTabs base="/inbox" view={view} />
+  <MessageList messages={messages} sitesById={sitesById} showSite />
+</AdminLayout>

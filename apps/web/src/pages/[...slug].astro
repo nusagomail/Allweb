@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 
-import { canonicalOrigin, cspHash, findRedirect, themeCss } from '@allweb/core';
+import { canonicalOrigin, cspHash, findRedirect, loadSiteNavigation, themeCss } from '@allweb/core';
 import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../lib/contact-config';
@@ -12,26 +12,26 @@ import { getTheme } from '../themes/registry';
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
 // Data disiapkan dulu (lib/views.ts) supaya status HTTP diketahui sebelum render.
 const { site, locale, path, contentVersion } = Astro.locals;
-const view = await resolveView({
-  db: env.DB,
-  site,
-  locale,
-  path,
-  now: new Date(),
-  url: Astro.url,
-  turnstileSiteKey: turnstileSiteKey(),
-  origin: canonicalOrigin(site, Astro.url),
-  indexable: isIndexable(site),
-  contentVersion,
-});
+const scope = forSite(createDb(env.DB), site.id);
+const [view, nav] = await Promise.all([
+  resolveView({
+    db: env.DB,
+    site,
+    locale,
+    path,
+    now: new Date(),
+    url: Astro.url,
+    turnstileSiteKey: turnstileSiteKey(),
+    origin: canonicalOrigin(site, Astro.url),
+    indexable: isIndexable(site),
+    contentVersion,
+  }),
+  loadSiteNavigation(scope, locale, site),
+]);
 
 if (view.kind === 'notFound') {
   // Path lama yang dipindah (tabel redirects) atau garis miring di akhir → redirect.
-  const target = await findRedirect(
-    forSite(createDb(env.DB), site.id),
-    Astro.url.pathname,
-    Astro.url.search,
-  );
+  const target = await findRedirect(scope, Astro.url.pathname, Astro.url.search);
   if (target) return Astro.redirect(target.location, target.status);
   Astro.response.status = 404;
 }
@@ -50,7 +50,7 @@ const {
 const locales = view.kind === 'page' || view.kind === 'post' ? view.locales : undefined;
 ---
 
-<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={locales}>
+<Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={locales} nav={nav}>
   {view.kind === 'page' && (
     <PageView title={view.heading} blocks={view.blocks} ctx={view.ctx} components={components} />
   )}
