@@ -8,6 +8,10 @@ import cloudflare from '@astrojs/cloudflare';
 import svelte from '@astrojs/svelte';
 import { defineConfig } from 'astro/config';
 
+// Unik per build: bagian kunci edge cache, supaya HTML lama (yang merujuk aset build
+// sebelumnya) tidak tersaji lagi setelah deploy (ADR 0013).
+const BUILD_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 // https://docs.astro.build/en/guides/integrations-guide/cloudflare/
 export default defineConfig({
   output: 'server',
@@ -21,6 +25,7 @@ export default defineConfig({
   integrations: [svelte()],
   // Tidak ada halaman Markdown; Shiki (gaya inline) bentrok dengan CSP.
   markdown: { syntaxHighlight: false },
+  vite: { define: { __BUILD_ID__: JSON.stringify(BUILD_ID) } },
   security: {
     // CSP berbasis hash lewat <meta> (ADR 0003, 0012). Header tambahan: src/middleware.ts.
     csp: {

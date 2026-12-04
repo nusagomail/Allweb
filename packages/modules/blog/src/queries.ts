@@ -17,7 +17,7 @@ import {
   type LocalizedText,
   type SiteScope,
 } from '@allweb/db';
-import { and, asc, desc, eq, inArray, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
 
 export interface Term {
   id: string;
@@ -245,4 +245,14 @@ export async function listPostsForSitemap(scope: SiteScope, now: Date): Promise<
     const updated = Math.max(row.updatedAt.getTime(), ...trs.map((t) => t.updatedAt.getTime()));
     return [{ slug: row.slug, updatedAt: new Date(updated), locales: trs.map((t) => t.locale) }];
   });
+}
+
+/** Waktu terbit artikel terjadwal berikutnya (untuk umur edge cache, ADR 0013). */
+export async function nextScheduledPost(scope: SiteScope, now: Date): Promise<Date | null> {
+  const [next] = await scope.findMany(
+    posts,
+    and(eq(posts.status, 'published'), gt(posts.publishedAt, now)),
+    { orderBy: asc(posts.publishedAt), limit: 1 },
+  );
+  return next?.publishedAt ?? null;
 }

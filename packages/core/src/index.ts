@@ -7,3 +7,4 @@ export * from './content';
 export * from './seo';
 export * from './geo';
 export * from './security';
+export * from './cache';
