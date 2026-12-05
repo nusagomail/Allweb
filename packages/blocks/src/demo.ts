@@ -40,6 +40,14 @@ const copy = {
     gallery: 'Galeri',
     galleryCaptions: ['Biru laut', 'Hijau daun', 'Jingga senja'],
     clip: 'Cuplikan',
+    storyHeading: 'Bergerak secukupnya',
+    storyText:
+      'Bagian ini muncul halus saat digulir, tanpa JavaScript. Bila perangkat diatur untuk mengurangi gerakan, semuanya langsung tampil diam.',
+    storyItems: [
+      ['Ringan', 'Hanya CSS bawaan browser.'],
+      ['Ramah', 'Menghormati pengaturan kurangi gerakan.'],
+      ['Aman', 'Konten tetap terbaca di browser lama.'],
+    ],
     clipCaption: 'Video pendek yang disimpan di media library situs ini.',
     features: 'Keunggulan',
     featuresIntro: 'Tiga hal yang membuat situs ini berbeda.',
@@ -91,6 +99,14 @@ const copy = {
     gallery: 'Gallery',
     galleryCaptions: ['Ocean blue', 'Leaf green', 'Sunset orange'],
     clip: 'Clip',
+    storyHeading: 'Just enough motion',
+    storyText:
+      'This section fades in as you scroll, without JavaScript. If the device asks for reduced motion, everything simply appears still.',
+    storyItems: [
+      ['Light', 'Built-in browser CSS only.'],
+      ['Considerate', 'Respects the reduced motion setting.'],
+      ['Safe', 'Content stays readable in older browsers.'],
+    ],
     clipCaption: 'A short video stored in this site’s media library.',
     features: 'Highlights',
     featuresIntro: 'Three things that make this site different.',
@@ -187,6 +203,18 @@ function build(locale: Locale): BlockInput[] {
           { mediaId: M.photo2, caption: c.galleryCaptions[1] },
           { mediaId: M.photo3, caption: c.galleryCaptions[2] },
         ],
+      },
+    },
+    {
+      id: 'cerita',
+      type: 'animated_section',
+      v: 1,
+      data: {
+        heading: c.storyHeading,
+        text: c.storyText,
+        image: { mediaId: M.photo2 },
+        items: c.storyItems.map(([title, body]) => ({ title, text: body })),
+        effect: 'fade-up',
       },
     },
     {

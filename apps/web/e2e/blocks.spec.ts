@@ -15,6 +15,7 @@ const BLOCK_TYPES = [
   'logo_cloud',
   'embed',
   'video',
+  'animated_section',
 ];
 
 test.describe('Blok inti di tema _base (beranda contoh)', () => {

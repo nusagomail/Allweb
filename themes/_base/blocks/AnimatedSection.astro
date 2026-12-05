@@ -1,0 +1,98 @@
+---
+// Bagian beranimasi (ADR 0025): teks, gambar, dan poin muncul halus saat digulir memakai
+// util `reveal` di styles/motion.css (scroll-driven animations, CSS saja). Tanpa dukungan
+// browser atau dengan "kurangi gerakan", konten langsung tampil biasa.
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+
+import Img from './Img.astro';
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'animated_section'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { heading, text, image, imagePosition, items, effect } = block.data;
+const variant = effect === 'fade-up' ? undefined : `reveal--${effect}`;
+---
+
+<Section id={block.id} type="animated_section">
+  <div
+    class:list={['layout', { 'layout--image': image, 'image-start': imagePosition === 'start' }]}
+  >
+    <div class:list={['copy reveal', variant]}>
+      <h2>{heading}</h2>
+      {text && text.split(/\n{2,}/).map((para) => <p>{para}</p>)}
+    </div>
+    {image && (
+      <div class:list={['media reveal', variant]}>
+        <Img image={image} ctx={ctx} sizes="(min-width: 48rem) 36rem, 100vw" />
+      </div>
+    )}
+  </div>
+  {items.length > 0 && (
+    <ul class:list={['points reveal-stagger', variant]}>
+      {items.map((item) => (
+        <li>
+          <h3>{item.title}</h3>
+          {item.text && <p>{item.text}</p>}
+        </li>
+      ))}
+    </ul>
+  )}
+</Section>
+
+<style>
+  .layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  @media (min-width: 48rem) {
+    .layout--image {
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+    }
+    .image-start .media {
+      order: -1;
+    }
+  }
+  h2 {
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+    line-height: 1.15;
+    margin: 0 0 0.75rem;
+  }
+  .copy p {
+    color: var(--color-muted);
+    margin: 0 0 0.75rem;
+    max-width: 38rem;
+  }
+  .media :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .points {
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .points li {
+    padding: 1rem 1.25rem;
+    border-left: 3px solid var(--color-primary);
+    background: var(--color-surface);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .points h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.0625rem;
+  }
+  .points p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+</style>

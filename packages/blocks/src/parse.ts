@@ -81,6 +81,9 @@ export function collectMediaIds(blocks: readonly Block[]): string[] {
       case 'gallery':
         for (const img of block.data.images) ids.add(img.mediaId);
         break;
+      case 'animated_section':
+        if (block.data.image) ids.add(block.data.image.mediaId);
+        break;
       case 'video':
         ids.add(block.data.video.mediaId);
         if (block.data.poster) ids.add(block.data.poster.mediaId);

@@ -362,6 +362,48 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
       },
     ],
   },
+  animated_section: {
+    label: 'Bagian beranimasi',
+    description:
+      'Judul, teks, gambar, dan poin yang muncul halus saat digulir (mati otomatis bila pengunjung memilih "kurangi gerakan").',
+    fields: [
+      { kind: 'text', key: 'heading', label: 'Judul', required: true, max: 200 },
+      { kind: 'textarea', key: 'text', label: 'Teks', max: 1500 },
+      { kind: 'image', key: 'image', label: 'Gambar' },
+      {
+        kind: 'select',
+        key: 'imagePosition',
+        label: 'Letak gambar (layar lebar)',
+        options: [
+          { value: 'end', label: 'Kanan' },
+          { value: 'start', label: 'Kiri' },
+        ],
+      },
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Poin (opsional)',
+        itemLabel: 'Poin',
+        min: 0,
+        max: 6,
+        fields: [
+          { kind: 'text', key: 'title', label: 'Judul poin', required: true, max: 120 },
+          { kind: 'textarea', key: 'text', label: 'Penjelasan', max: 500 },
+        ],
+      },
+      {
+        kind: 'select',
+        key: 'effect',
+        label: 'Efek',
+        options: [
+          { value: 'fade-up', label: 'Muncul dari bawah' },
+          { value: 'fade', label: 'Memudar masuk' },
+          { value: 'zoom', label: 'Membesar' },
+          { value: 'slide', label: 'Bergeser dari samping' },
+        ],
+      },
+    ],
+  },
 };
 
 /** Data awal blok baru (belum tentu valid: isian wajib masih kosong). */
@@ -380,4 +422,5 @@ export const BLOCK_STARTERS: Record<BlockType, Record<string, unknown>> = {
   logo_cloud: { logos: [] },
   embed: { provider: 'youtube', videoId: '', title: '', aspect: '16:9' },
   video: { width: 'content' },
+  animated_section: { heading: '', items: [], imagePosition: 'end', effect: 'fade-up' },
 };

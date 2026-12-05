@@ -109,6 +109,18 @@ export const blockDataSchemas = {
     caption: longText(500).optional(),
     width: z.enum(['content', 'wide']).default('content'),
   }),
+  /** Bagian teks (+ gambar & poin) yang muncul halus saat digulir (CSS saja, ADR 0025). */
+  animated_section: z.strictObject({
+    heading: shortText(200),
+    text: longText(1500).optional(),
+    image: imageRefSchema.optional(),
+    imagePosition: z.enum(['start', 'end']).default('end'),
+    items: z
+      .array(z.strictObject({ title: shortText(120), text: longText(500).optional() }))
+      .max(6)
+      .default([]),
+    effect: z.enum(['fade-up', 'fade', 'zoom', 'slide']).default('fade-up'),
+  }),
 } as const;
 
 export type BlockType = keyof typeof blockDataSchemas;
@@ -130,6 +142,7 @@ export const BLOCK_VERSIONS: Record<BlockType, number> = {
   logo_cloud: 1,
   embed: 1,
   video: 1,
+  animated_section: 1,
 };
 
 export type BlockDataOf<T extends BlockType> = z.output<(typeof blockDataSchemas)[T]>;

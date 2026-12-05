@@ -21,7 +21,7 @@ import { DEMO_BLOCKS } from '../src/demo';
 const MEDIA = '0b7e4a52-8f3c-4d1e-9a6b-2c5d7e8f9a01';
 
 describe('kontrak blok', () => {
-  it('13 blok inti Fase 1 + video (Fase 2), semua punya schema & versi', () => {
+  it('13 blok inti Fase 1 + video & animated_section (Fase 2), semua punya schema & versi', () => {
     expect([...BLOCK_TYPES].sort()).toEqual(
       [
         'hero',
@@ -38,6 +38,7 @@ describe('kontrak blok', () => {
         'logo_cloud',
         'embed',
         'video',
+        'animated_section',
       ].sort(),
     );
     for (const type of BLOCK_TYPES) {
@@ -206,6 +207,26 @@ describe('media & JSON-LD', () => {
       { video: { mediaId: MEDIA }, autoplay: true },
     ]) {
       expect(() => parseBlock({ id: 'v', type: 'video', v: 1, data: bad })).toThrow();
+    }
+  });
+
+  it('animated_section: bawaan efek & letak gambar; efek asing & poin > 6 ditolak', () => {
+    const ok = parseBlock({
+      id: 'a',
+      type: 'animated_section',
+      v: 1,
+      data: { heading: 'Halo', image: { mediaId: MEDIA } },
+    });
+    expect(ok.data).toMatchObject({ effect: 'fade-up', imagePosition: 'end', items: [] });
+    expect(collectMediaIds([ok])).toEqual([MEDIA]);
+    const item = { title: 'P' };
+    for (const bad of [
+      { heading: 'H', effect: 'putar' },
+      { heading: 'H', items: Array.from({ length: 7 }, () => item) },
+      { heading: '' },
+      { heading: 'H', style: 'animation: x' },
+    ]) {
+      expect(() => parseBlock({ id: 'a', type: 'animated_section', v: 1, data: bad })).toThrow();
     }
   });
 

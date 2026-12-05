@@ -36,6 +36,8 @@ templates? })`) **dan** di `THEME_CATALOG` (`packages/core/src/site-settings.ts`
   komponen Astro aman.
 - Font: utamakan font sistem. Font web wajib self-host + subset dan alasannya ditulis di commit.
   Tidak boleh library berat global; animasi menghormati `prefers-reduced-motion`.
+- Layout sendiri wajib mengimpor `@allweb/theme-base/styles/motion.css` dan memberi kelas
+  `vt-header` pada header (transisi halaman & util `.reveal`, ADR 0025).
 - Warna tambahan di luar token (mis. "pita" Samudra) ditulis sebagai token yang ditimpa dalam
   scope elemen, lalu **ditambah tes kontrasnya** (lihat tes pita Samudra di `themes.test.ts`).
 - Kontras: teks/muted/primary vs bg & surface ≥ 4.5:1, onPrimary vs primary ≥ 4.5:1, focus ≥ 3:1,
