@@ -1,0 +1,59 @@
+---
+// Video dari media library (ADR 0024): <video> bawaan browser, tanpa JavaScript tambahan.
+// Tidak diputar otomatis; dengan gambar sampul, file video baru diunduh saat diputar.
+import { createTranslator } from '@allweb/core';
+import { resolveImage, type BlockContext, type BlockOf } from '@allweb/blocks';
+
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'video'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const { title, video, poster, caption, width } = block.data;
+const t = createTranslator(Astro.locals.locale);
+const file = ctx.media.get(video.mediaId);
+const cover = poster ? resolveImage(poster, ctx) : undefined;
+const label = title ?? file?.alt ?? undefined;
+---
+
+{file && (
+  <Section id={block.id} type="video" title={title} width={width}>
+    <figure>
+      <video
+        src={file.url}
+        poster={cover?.src}
+        controls
+        playsinline
+        preload={cover ? 'none' : 'metadata'}
+        width={file.width}
+        height={file.height}
+        aria-label={label || undefined}
+      >
+        <p>
+          {t('video.fallback')} <a href={file.url}>{label || file.url.split('/').pop()}</a>
+        </p>
+      </video>
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  </Section>
+)}
+
+<style>
+  figure {
+    margin: 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #000;
+    border-radius: var(--radius);
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+</style>

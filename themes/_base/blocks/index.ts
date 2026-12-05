@@ -16,6 +16,7 @@ import PostList from './PostList.astro';
 import RichText from './RichText.astro';
 import Stats from './Stats.astro';
 import Testimonials from './Testimonials.astro';
+import Video from './Video.astro';
 
 /** Komponen blok menerima props `{ block, ctx, first }`. */
 export type BlockComponent = AstroComponentFactory;
@@ -35,4 +36,5 @@ export const blocks: BlockComponents = {
   stats: Stats,
   logo_cloud: LogoCloud,
   embed: Embed,
+  video: Video,
 };

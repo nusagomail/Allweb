@@ -14,6 +14,7 @@ export const DEMO_MEDIA_IDS = {
   photo3: '00000000-0000-4000-8000-000000000004',
   person: '00000000-0000-4000-8000-000000000005',
   logo: '00000000-0000-4000-8000-000000000006',
+  video: '00000000-0000-4000-8000-000000000007',
 } as const;
 const M = DEMO_MEDIA_IDS;
 
@@ -37,6 +38,9 @@ const copy = {
     list: ['Ringan tanpa JavaScript berlebih', 'Mode terang dan gelap', 'Dua bahasa'],
     caption: 'Keterangan gambar contoh.',
     gallery: 'Galeri',
+    galleryCaptions: ['Biru laut', 'Hijau daun', 'Jingga senja'],
+    clip: 'Cuplikan',
+    clipCaption: 'Video pendek yang disimpan di media library situs ini.',
     features: 'Keunggulan',
     featuresIntro: 'Tiga hal yang membuat situs ini berbeda.',
     feat: [
@@ -85,6 +89,9 @@ const copy = {
     list: ['Lightweight, no excess JavaScript', 'Light and dark mode', 'Two languages'],
     caption: 'Sample image caption.',
     gallery: 'Gallery',
+    galleryCaptions: ['Ocean blue', 'Leaf green', 'Sunset orange'],
+    clip: 'Clip',
+    clipCaption: 'A short video stored in this site’s media library.',
     features: 'Highlights',
     featuresIntro: 'Three things that make this site different.',
     feat: [
@@ -175,7 +182,22 @@ function build(locale: Locale): BlockInput[] {
       v: 1,
       data: {
         title: c.gallery,
-        images: [{ mediaId: M.photo1 }, { mediaId: M.photo2 }, { mediaId: M.photo3 }],
+        images: [
+          { mediaId: M.photo1, caption: c.galleryCaptions[0] },
+          { mediaId: M.photo2, caption: c.galleryCaptions[1] },
+          { mediaId: M.photo3, caption: c.galleryCaptions[2] },
+        ],
+      },
+    },
+    {
+      id: 'cuplikan',
+      type: 'video',
+      v: 1,
+      data: {
+        title: c.clip,
+        video: { mediaId: M.video },
+        poster: { mediaId: M.hero },
+        caption: c.clipCaption,
       },
     },
     {

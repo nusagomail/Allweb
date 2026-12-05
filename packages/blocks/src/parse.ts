@@ -81,6 +81,10 @@ export function collectMediaIds(blocks: readonly Block[]): string[] {
       case 'gallery':
         for (const img of block.data.images) ids.add(img.mediaId);
         break;
+      case 'video':
+        ids.add(block.data.video.mediaId);
+        if (block.data.poster) ids.add(block.data.poster.mediaId);
+        break;
       case 'testimonials':
         for (const item of block.data.items) if (item.photo) ids.add(item.photo.mediaId);
         break;

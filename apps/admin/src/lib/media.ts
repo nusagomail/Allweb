@@ -23,4 +23,8 @@ export const MIME_LABELS: Record<string, string> = {
   'image/avif': 'AVIF',
   'image/gif': 'GIF',
   'image/svg+xml': 'SVG',
+  'video/mp4': 'Video MP4',
+  'video/webm': 'Video WebM',
 };
+
+export const isVideo = (m: Pick<Media, 'mime'>): boolean => m.mime.startsWith('video/');

@@ -28,6 +28,7 @@ const seedDir = join(
 const NOW = new Date(Date.UTC(2026, 11, 4));
 const ACTOR = 'pemilik@example.com';
 const MEDIA_A = '00000000-0000-4000-8000-000000000002';
+const MEDIA_VIDEO = '00000000-0000-4000-8000-000000000007';
 
 let a: SiteScope;
 let b: SiteScope;
@@ -141,6 +142,9 @@ describe('editor halaman: buat → draf → terbit', () => {
             v: 1,
             data: { image: { mediaId: '11111111-1111-4111-8111-111111111111' } },
           },
+          // Jenis media harus cocok: video di isian video, gambar di isian gambar.
+          { id: 'vid', type: 'video', v: 1, data: { video: { mediaId: MEDIA_A } } },
+          { id: 'img2', type: 'image', v: 1, data: { image: { mediaId: MEDIA_VIDEO } } },
         ],
       },
       ACTOR,
@@ -151,7 +155,15 @@ describe('editor halaman: buat → draf → terbit', () => {
     expect(paths).toContain('blocks.1');
     expect(paths).toContain('blocks.2');
     expect(paths.some((p) => p.startsWith('blocks.3.action.href'))).toBe(true);
-    expect(bad.issues.some((i) => i.message.includes('Gambar tidak ditemukan'))).toBe(true);
+    expect(bad.issues).toContainEqual({
+      path: 'blocks.4',
+      message: 'Gambar tidak ditemukan: 11111111-1111-4111-8111-111111111111',
+    });
+    expect(bad.issues).toContainEqual({ path: 'blocks.5', message: 'Pilih file video' });
+    expect(bad.issues).toContainEqual({
+      path: 'blocks.6',
+      message: 'Pilih file gambar, bukan video',
+    });
 
     const ok = await savePageDraft(
       a,

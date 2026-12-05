@@ -13,6 +13,7 @@ import {
   parseBlocks,
   focalClass,
   resolveImage,
+  videoJsonLd,
   serializeJsonLd,
 } from '../src';
 import { DEMO_BLOCKS } from '../src/demo';
@@ -20,7 +21,7 @@ import { DEMO_BLOCKS } from '../src/demo';
 const MEDIA = '0b7e4a52-8f3c-4d1e-9a6b-2c5d7e8f9a01';
 
 describe('kontrak blok', () => {
-  it('13 blok inti Fase 1, semua punya schema & versi', () => {
+  it('13 blok inti Fase 1 + video (Fase 2), semua punya schema & versi', () => {
     expect([...BLOCK_TYPES].sort()).toEqual(
       [
         'hero',
@@ -36,6 +37,7 @@ describe('kontrak blok', () => {
         'stats',
         'logo_cloud',
         'embed',
+        'video',
       ].sort(),
     );
     for (const type of BLOCK_TYPES) {
@@ -162,6 +164,91 @@ describe('media & JSON-LD', () => {
     });
     expect(resolveImage({ mediaId: MEDIA, alt: 'Ganti' }, ctx)?.alt).toBe('Ganti');
     expect(resolveImage({ mediaId: crypto.randomUUID() }, ctx)).toBeUndefined();
+  });
+
+  it('galeri lama tetap valid (bawaan kisi + perbesar); keterangan per gambar', () => {
+    const old = parseBlock({
+      id: 'g',
+      type: 'gallery',
+      v: 1,
+      data: { images: [{ mediaId: MEDIA }] },
+    });
+    expect(old.data).toMatchObject({ layout: 'grid', lightbox: true, columns: 3 });
+    const withCaption = parseBlock({
+      id: 'g',
+      type: 'gallery',
+      v: 1,
+      data: { images: [{ mediaId: MEDIA, caption: 'Kamar depan' }], layout: 'carousel' },
+    });
+    expect(withCaption.data).toMatchObject({ images: [{ caption: 'Kamar depan' }] });
+    for (const bad of [
+      { images: [{ mediaId: MEDIA, caption: 'a\nb' }] },
+      { images: [{ mediaId: MEDIA }], layout: 'slider' },
+      { images: [{ mediaId: MEDIA, extra: 1 }] },
+    ]) {
+      expect(() => parseBlock({ id: 'g', type: 'gallery', v: 1, data: bad })).toThrow();
+    }
+  });
+
+  it('video: wajib referensi media; sampul opsional; field asing ditolak', () => {
+    const ok = parseBlock({
+      id: 'v',
+      type: 'video',
+      v: 1,
+      data: { video: { mediaId: MEDIA }, poster: { mediaId: MEDIA }, caption: 'Tur' },
+    });
+    expect(ok.data).toMatchObject({ width: 'content' });
+    expect(collectMediaIds([ok])).toEqual([MEDIA]);
+    for (const bad of [
+      {},
+      { video: { mediaId: 'bukan-uuid' } },
+      { video: { mediaId: MEDIA, url: 'https://jahat.example/x.mp4' } },
+      { video: { mediaId: MEDIA }, autoplay: true },
+    ]) {
+      expect(() => parseBlock({ id: 'v', type: 'video', v: 1, data: bad })).toThrow();
+    }
+  });
+
+  it('VideoObject JSON-LD: hanya bila ada sampul & nama; URL absolut', () => {
+    const POSTER = crypto.randomUUID();
+    const ctx = {
+      media: new Map([
+        [
+          MEDIA,
+          {
+            url: '/media/s/m/x/original.mp4',
+            alt: 'Tur kamar',
+            width: 1280,
+            height: 720,
+            createdAt: new Date('2026-12-01T00:00:00Z'),
+          },
+        ],
+        [POSTER, { url: '/media/s/p.jpg', alt: '' }],
+      ]),
+      posts: new Map(),
+    };
+    const blocks = [
+      parseBlock({
+        id: 'v1',
+        type: 'video',
+        v: 1,
+        data: { video: { mediaId: MEDIA }, poster: { mediaId: POSTER } },
+      }),
+      parseBlock({ id: 'v2', type: 'video', v: 1, data: { video: { mediaId: MEDIA } } }),
+    ];
+    expect(videoJsonLd(blocks, ctx, 'https://contoh.id')).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: 'Tur kamar',
+        description: 'Tur kamar',
+        thumbnailUrl: 'https://contoh.id/media/s/p.jpg',
+        contentUrl: 'https://contoh.id/media/s/m/x/original.mp4',
+        uploadDate: '2026-12-01T00:00:00.000Z',
+        width: 1280,
+        height: 720,
+      },
+    ]);
   });
 
   it('resolveImage: srcset diteruskan, titik fokus jadi kelas (kelipatan 10)', () => {

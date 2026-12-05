@@ -71,7 +71,16 @@ const MEDIA_FILES: [keyof typeof DEMO_MEDIA_IDS, string, number, number, Record<
     ],
     ['person', 'orang.svg', 96, 96, { id: '', en: '' }],
     ['logo', 'logo.svg', 160, 48, { id: 'Logo mitra', en: 'Partner logo' }],
+    [
+      'video',
+      'video.mp4',
+      640,
+      360,
+      { id: 'Gradasi warna biru yang bergerak', en: 'Moving blue colour gradient' },
+    ],
   ];
+
+const mimeOf = (file: string) => (file.endsWith('.mp4') ? 'video/mp4' : 'image/svg+xml');
 
 /** Kunci R2 tiap file demo untuk situs ini (dipakai juga skrip unggah media). */
 export function demoMediaKeys(siteId: string): { file: string; key: string }[] {
@@ -144,7 +153,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
         id: DEMO_MEDIA_IDS[name],
         ...site,
         r2_key: `${siteId}/demo/${file}`,
-        mime: 'image/svg+xml',
+        mime: mimeOf(file),
         size: 0,
         width,
         height,

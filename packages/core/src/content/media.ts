@@ -17,6 +17,8 @@ export const SERVABLE_MEDIA_TYPES = [
   'image/png',
   'image/gif',
   'image/svg+xml',
+  'video/mp4',
+  'video/webm',
 ] as const;
 
 export const mediaUrl = (r2Key: string) => `${MEDIA_PATH_PREFIX}${r2Key}`;
@@ -71,6 +73,7 @@ export async function loadMedia(
         srcset: mediaSrcset(row),
         focalX: row.focalX,
         focalY: row.focalY,
+        createdAt: row.createdAt,
       },
     ]),
   );

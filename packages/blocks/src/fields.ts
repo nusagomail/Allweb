@@ -17,6 +17,8 @@ export type FieldSpec =
     }
   | { kind: 'href'; key: string; label: string; required?: boolean }
   | { kind: 'image'; key: string; label: string; required?: boolean }
+  | { kind: 'video'; key: string; label: string; required?: boolean }
+  | { kind: 'checkbox'; key: string; label: string; hint?: string }
   | { kind: 'group'; key: string; label: string; required?: boolean; fields: readonly FieldSpec[] }
   | {
       kind: 'list';
@@ -28,7 +30,15 @@ export type FieldSpec =
       /** Item berupa objek dengan field ini. */
       fields: readonly FieldSpec[];
     }
-  | { kind: 'imageList'; key: string; label: string; min: number; max: number }
+  | {
+      kind: 'imageList';
+      key: string;
+      label: string;
+      min: number;
+      max: number;
+      /** Tiap gambar boleh diberi keterangan (`caption`). */
+      captions?: boolean;
+    }
   | { kind: 'richtext'; key: string; label: string };
 
 export interface EmbedVariantSpec {
@@ -127,10 +137,25 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
   },
   gallery: {
     label: 'Galeri',
-    description: 'Kumpulan gambar dalam kisi.',
+    description: 'Kumpulan gambar: kisi, susun, atau geser, dengan tampilan besar saat diklik.',
     fields: [
       title,
-      { kind: 'imageList', key: 'images', label: 'Gambar', min: 1, max: 24 },
+      { kind: 'imageList', key: 'images', label: 'Gambar', min: 1, max: 24, captions: true },
+      {
+        kind: 'select',
+        key: 'layout',
+        label: 'Tata letak',
+        options: [
+          { value: 'grid', label: 'Kisi (ukuran sama)' },
+          { value: 'masonry', label: 'Susun (tinggi asli)' },
+          { value: 'carousel', label: 'Geser ke samping' },
+        ],
+      },
+      {
+        kind: 'checkbox',
+        key: 'lightbox',
+        label: 'Perbesar saat gambar diklik',
+      },
       {
         kind: 'select',
         key: 'columns',
@@ -271,7 +296,7 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
     ],
   },
   embed: {
-    label: 'Video / peta',
+    label: 'Sematan (YouTube, Vimeo, peta)',
     description: 'YouTube, Vimeo, atau Google Maps.',
     fields: [],
     variants: {
@@ -318,6 +343,25 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
       ],
     },
   },
+  video: {
+    label: 'Video',
+    description: 'Video dari media library (MP4/WebM), diputar langsung di situs.',
+    fields: [
+      title,
+      { kind: 'video', key: 'video', label: 'Video', required: true },
+      { kind: 'image', key: 'poster', label: 'Gambar sampul' },
+      { kind: 'textarea', key: 'caption', label: 'Keterangan', max: 500 },
+      {
+        kind: 'select',
+        key: 'width',
+        label: 'Lebar',
+        options: [
+          { value: 'content', label: 'Sebatas teks' },
+          { value: 'wide', label: 'Lebar' },
+        ],
+      },
+    ],
+  },
 };
 
 /** Data awal blok baru (belum tentu valid: isian wajib masih kosong). */
@@ -325,7 +369,7 @@ export const BLOCK_STARTERS: Record<BlockType, Record<string, unknown>> = {
   hero: { heading: '', actions: [], align: 'start' },
   rich_text: { doc: { type: 'doc', content: [] } },
   image: { width: 'content' },
-  gallery: { images: [], columns: 3 },
+  gallery: { images: [], columns: 3, layout: 'grid', lightbox: true },
   features: { items: [{ title: '', text: '' }] },
   cta: { heading: '', action: { label: '', href: '', style: 'primary' } },
   testimonials: { items: [{ quote: '', name: '' }] },
@@ -335,4 +379,5 @@ export const BLOCK_STARTERS: Record<BlockType, Record<string, unknown>> = {
   stats: { items: [{ value: '', label: '' }] },
   logo_cloud: { logos: [] },
   embed: { provider: 'youtube', videoId: '', title: '', aspect: '16:9' },
+  video: { width: 'content' },
 };

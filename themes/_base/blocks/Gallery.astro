@@ -1,4 +1,8 @@
 ---
+// Galeri (ADR 0024): kisi, susun (tinggi asli), atau geser ke samping (scroll-snap).
+// Tampilan besar memakai Popover API: tanpa JavaScript, Esc / klik di luar / tombol × menutup.
+// Gambar besar di popover baru dimuat saat dibuka (loading="lazy" pada elemen tersembunyi).
+import { createTranslator } from '@allweb/core';
 import type { BlockContext, BlockOf } from '@allweb/blocks';
 
 import Img from './Img.astro';
@@ -9,17 +13,77 @@ interface Props {
   ctx: BlockContext;
 }
 const { block, ctx } = Astro.props;
-const { title, images, columns } = block.data;
+const { title, images, columns, layout, lightbox } = block.data;
+const t = createTranslator(Astro.locals.locale);
+const total = images.length;
+const popId = (i: number) => `${block.id}-besar-${String(i + 1)}`;
+const thumbSizes =
+  layout === 'carousel'
+    ? '(min-width: 48rem) 40vw, 80vw'
+    : `(min-width: 72rem) ${String(Math.round(72 / columns))}rem, (min-width: 48rem) ${String(Math.round(100 / columns))}vw, 50vw`;
 ---
 
 <Section id={block.id} type="gallery" title={title}>
-  <ul class="gallery" data-cols={columns}>
-    {images.map((image) => (
-      <li>
-        <Img image={image} ctx={ctx} />
-      </li>
+  <div
+    class:list={['gallery-wrap', `gallery--${layout}`]}
+    role={layout === 'carousel' ? 'region' : undefined}
+    aria-label={layout === 'carousel' ? (title ?? t('gallery.label')) : undefined}
+    tabindex={layout === 'carousel' ? 0 : undefined}
+  >
+    <ul class="gallery" data-cols={columns}>
+      {images.map((image, i) => (
+        <li>
+          <figure>
+            {lightbox ? (
+              <button
+                type="button"
+                class="zoom"
+                popovertarget={popId(i)}
+                aria-label={t('gallery.zoom', { n: i + 1, total })}
+              >
+                <Img image={image} ctx={ctx} sizes={thumbSizes} />
+              </button>
+            ) : (
+              <Img image={image} ctx={ctx} sizes={thumbSizes} />
+            )}
+            {image.caption && <figcaption>{image.caption}</figcaption>}
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  {lightbox &&
+    images.map((image, i) => (
+      <div
+        popover
+        id={popId(i)}
+        class="lightbox"
+        role="dialog"
+        aria-label={t('gallery.count', { n: i + 1, total })}
+      >
+        <button
+          type="button"
+          class="close"
+          popovertarget={popId(i)}
+          popovertargetaction="hide"
+          aria-label={t('gallery.close')}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
+        <figure>
+          <Img image={image} ctx={ctx} sizes="100vw" />
+          <figcaption>
+            {image.caption && <span>{image.caption}</span>}
+            <span class="count">
+              {i + 1} / {total}
+            </span>
+          </figcaption>
+        </figure>
+      </div>
     ))}
-  </ul>
 </Section>
 
 <style>
@@ -27,27 +91,170 @@ const { title, images, columns } = block.data;
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(2, 1fr);
   }
-  @media (min-width: 48rem) {
-    .gallery {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .gallery[data-cols='2'] {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .gallery[data-cols='4'] {
-      grid-template-columns: repeat(4, 1fr);
-    }
+  figure {
+    margin: 0;
+  }
+  figcaption {
+    margin-top: 0.4rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
   }
   .gallery :global(img) {
     display: block;
     width: 100%;
-    height: 100%;
+    border-radius: var(--radius);
+  }
+
+  /* Kisi: semua gambar dipotong 4:3 (titik fokus menentukan bagian yang terlihat). */
+  .gallery--grid .gallery {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gallery--grid .gallery :global(img) {
+    height: auto;
     aspect-ratio: 4 / 3;
     object-fit: cover;
+  }
+  @media (min-width: 48rem) {
+    .gallery--grid .gallery {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .gallery--grid .gallery[data-cols='2'] {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .gallery--grid .gallery[data-cols='4'] {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  /* Susun: tinggi asli, kolom seperti papan foto. */
+  .gallery--masonry .gallery {
+    columns: 2;
+    column-gap: 0.75rem;
+  }
+  .gallery--masonry li {
+    break-inside: avoid;
+    margin-bottom: 0.75rem;
+  }
+  .gallery--masonry .gallery :global(img) {
+    height: auto;
+  }
+  @media (min-width: 48rem) {
+    .gallery--masonry .gallery {
+      columns: 3;
+    }
+    .gallery--masonry .gallery[data-cols='2'] {
+      columns: 2;
+    }
+    .gallery--masonry .gallery[data-cols='4'] {
+      columns: 4;
+    }
+  }
+
+  /* Geser: scroll-snap horizontal; wadah bisa difokus agar bisa digeser dengan keyboard. */
+  .gallery--carousel {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     border-radius: var(--radius);
+    padding-bottom: 0.5rem;
+  }
+  .gallery--carousel:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .gallery--carousel .gallery {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .gallery--carousel li {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+  }
+  @media (min-width: 48rem) {
+    .gallery--carousel li {
+      flex-basis: 40%;
+    }
+  }
+  .gallery--carousel .gallery :global(img) {
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .zoom {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    border-radius: var(--radius);
+  }
+  .zoom:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .lightbox {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 2.5rem);
+    border: 0;
+    background: rgb(0 0 0 / 0.9);
+    color: #f4f4f5;
+  }
+  .lightbox:popover-open {
+    display: grid;
+    place-items: center;
+  }
+  .lightbox::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  .lightbox figure {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: center;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .lightbox :global(img) {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 8rem);
+    height: auto;
+    object-fit: contain;
+    border-radius: 0;
+  }
+  .lightbox figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: center;
+    color: #d4d4d8;
+  }
+  .close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.5);
+    color: #fafafa;
+    cursor: pointer;
+  }
+  .close:focus-visible {
+    outline: 2px solid #fafafa;
+    outline-offset: 2px;
   }
 </style>

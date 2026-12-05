@@ -200,6 +200,8 @@ describe('editor artikel: buat → draf → terbit', () => {
     for (const input of [
       { slug: 'cek-pengaturan', authorId: 'tidak-ada' },
       { slug: 'cek-pengaturan', coverMediaId: 'tidak-ada' },
+      // Video tidak bisa jadi sampul (seed: media demo video).
+      { slug: 'cek-pengaturan', coverMediaId: '00000000-0000-4000-8000-000000000007' },
       { slug: 'cek-pengaturan', categoryIds: ['demo-a-cat-tips', 'tidak-ada'] },
       { slug: 'cek-pengaturan', tagIds: ['tidak-ada'] },
       { slug: 'Bukan Slug' },

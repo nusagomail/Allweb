@@ -17,6 +17,8 @@
 
   const { field, data = $bindable(), media, idPrefix, onchange }: Props = $props();
   const id = $derived(`${idPrefix}-${field.key}`);
+  const images = $derived(media.filter((m) => m.kind === 'image'));
+  const videos = $derived(media.filter((m) => m.kind === 'video'));
 
   const asString = (v: unknown): string =>
     typeof v === 'string' || typeof v === 'number' ? String(v) : '';
@@ -52,6 +54,18 @@
     onchange();
   }
 
+  function setVideo(mediaId: string) {
+    if (!mediaId) Reflect.deleteProperty(data, field.key);
+    else data[field.key] = { mediaId };
+    onchange();
+  }
+
+  function setCaption(item: Data, caption: string) {
+    if (caption.trim()) item['caption'] = caption;
+    else Reflect.deleteProperty(item, 'caption');
+    onchange();
+  }
+
   function setImageAlt(alt: string) {
     const current = asData(data[field.key]);
     if (!current['mediaId']) return;
@@ -75,7 +89,7 @@
   }
 
   function addItem() {
-    list().push(field.kind === 'imageList' ? { mediaId: media[0]?.id ?? '' } : {});
+    list().push(field.kind === 'imageList' ? { mediaId: images[0]?.id ?? '' } : {});
     onchange();
   }
   function removeItem(index: number) {
@@ -157,7 +171,7 @@
     </label>
     <select {id} value={asString(ref['mediaId'])} onchange={(e) => setImage(e.currentTarget.value)}>
       <option value="">{field.required ? '— pilih gambar —' : '— tanpa gambar —'}</option>
-      {#each media as m (m.id)}
+      {#each images as m (m.id)}
         <option value={m.id}>{m.label}</option>
       {/each}
     </select>
@@ -173,6 +187,37 @@
         oninput={(e) => setImageAlt(e.currentTarget.value)}
       />
     {/if}
+  </div>
+{:else if field.kind === 'video'}
+  {@const ref = asData(data[field.key])}
+  <div class="field">
+    <label for={id}>
+      {field.label}{#if field.required}<span aria-hidden="true">&nbsp;*</span>{/if}
+    </label>
+    <select {id} value={asString(ref['mediaId'])} onchange={(e) => setVideo(e.currentTarget.value)}>
+      <option value="">— pilih video —</option>
+      {#each videos as m (m.id)}
+        <option value={m.id}>{m.label}</option>
+      {/each}
+    </select>
+    {#if videos.length === 0}
+      <small>Belum ada video. Unggah MP4/WebM di menu Media dulu.</small>
+    {/if}
+  </div>
+{:else if field.kind === 'checkbox'}
+  <div class="field check">
+    <label>
+      <input
+        type="checkbox"
+        checked={data[field.key] !== false}
+        onchange={(e) => {
+          data[field.key] = e.currentTarget.checked;
+          onchange();
+        }}
+      />
+      {field.label}
+    </label>
+    {#if field.hint}<small>{field.hint}</small>{/if}
   </div>
 {:else if field.kind === 'group'}
   {@const group = ensureGroup()}
@@ -243,10 +288,24 @@
             onchange();
           }}
         >
-          {#each media as m (m.id)}
+          {#each images as m (m.id)}
             <option value={m.id}>{m.label}</option>
           {/each}
         </select>
+        {#if field.captions}
+          <label class="sr-only" for={`${id}-${index}-caption`}>
+            Keterangan gambar {index + 1}
+          </label>
+          <input
+            id={`${id}-${index}-caption`}
+            type="text"
+            class="caption"
+            maxlength="300"
+            placeholder="Keterangan (opsional)"
+            value={asString(item['caption'])}
+            oninput={(e) => setCaption(item, e.currentTarget.value)}
+          />
+        {/if}
         <span class="tools">
           <button
             type="button"
@@ -274,9 +333,9 @@
         </span>
       </div>
     {/each}
-    {#if items.length < field.max && media.length > 0}
+    {#if items.length < field.max && images.length > 0}
       <button type="button" class="add" onclick={addItem}>+ Tambah gambar</button>
-    {:else if media.length === 0}
+    {:else if images.length === 0}
       <small>Belum ada gambar di media situs ini.</small>
     {/if}
   </fieldset>

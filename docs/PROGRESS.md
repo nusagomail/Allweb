@@ -44,7 +44,7 @@
 ## Fase 2 — Konten Kaya
 
 - [x] 1. Media library: unggah langsung ke R2 (beberapa file sekaligus, folder), versi WebP 480/960/1600 px dibuat di browser admin (tanpa biaya transformasi), server memeriksa jenis & ukuran dari isi file, grid + cari (nama & alt) + saring folder, detail: nama, folder, alt per bahasa, titik fokus, info, daftar pemakaian, hapus hanya bila tidak dipakai. Situs publik memakai `srcset` + kelas titik fokus. Migrasi 0004 (hanya tambah kolom). ADR 0023; tes unit db/core/blocks + 3 skenario E2E admin × 3 viewport
-- [ ] 2. Blok media: galeri lanjutan, video (R2 / Stream)
+- [x] 2. Blok media: **galeri** lanjutan (kisi / susun / geser ke samping, keterangan per gambar, tampilan besar dengan Popover API tanpa JavaScript) dan blok **video** baru (MP4/WebM ≤ 90 MB di media library R2, unggah dialirkan langsung ke R2 setelah jenis file diperiksa, pemutar bawaan browser, gambar sampul, `Range` untuk menggeser, JSON-LD `VideoObject`). Server memastikan isian video hanya video dan isian gambar hanya gambar. **Cloudflare Stream ditunda** (berbayar, butuh persetujuan pemilik). ADR 0024; tes unit core/blocks/blog + E2E web (galeri, video) & admin (unggah video) × 3 viewport
 - [ ] 3. Animasi & transisi: View Transitions, util animasi CSS/scroll, `prefers-reduced-motion`
 - [ ] 4. Modul tools: kerangka alat + blok `tool` + 1 kalkulator contoh
 - [ ] 5. Cek performa ulang: budget tetap terpenuhi

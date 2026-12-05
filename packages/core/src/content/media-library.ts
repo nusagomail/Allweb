@@ -25,13 +25,24 @@ import {
 import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
 
 import { failure, zodIssues, type ValidationResult } from './editing';
-import { IMAGE_EXTENSIONS, sniffImage, type ImageMime } from './image-info';
+import {
+  IMAGE_EXTENSIONS,
+  sniffImage,
+  sniffVideo,
+  VIDEO_EXTENSIONS,
+  type ImageMime,
+} from './image-info';
 
 export const MAX_ORIGINAL_BYTES = 15 * 1024 * 1024;
 export const MAX_VARIANT_BYTES = 5 * 1024 * 1024;
 /** Lebar versi WebP yang dibuat browser admin (lebih kecil dari asli saja). */
 export const MEDIA_VARIANT_WIDTHS = [480, 960, 1600] as const;
 export const MEDIA_PAGE_SIZE = 48;
+/**
+ * Video kecil disimpan di R2 (BLUEPRINT §13). Batas di bawah batas body request Workers
+ * (100 MB); video lebih besar → Cloudflare Stream (berbayar, butuh persetujuan pemilik).
+ */
+export const MAX_VIDEO_BYTES = 90 * 1024 * 1024;
 /** Batas wajar dimensi gambar asli (piksel). */
 const MAX_DIMENSION = 20_000;
 /** Gambar yang dibuatkan versi WebP (SVG tetap vektor; GIF agar animasi tidak hilang). */
@@ -45,6 +56,30 @@ export interface MediaStore {
     options?: { httpMetadata?: { contentType?: string } },
   ): Promise<unknown>;
   delete(keys: string | string[]): Promise<void>;
+}
+
+/**
+ * Penyimpanan untuk unggahan video: isi dialirkan (tidak ditahan di memori). Pemanggil di
+ * Worker membungkus stream dengan `FixedLengthStream(size)` karena R2 butuh panjang pasti.
+ */
+export interface VideoStore {
+  put(
+    key: string,
+    value: ReadableStream<Uint8Array>,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>;
+  delete(keys: string | string[]): Promise<void>;
+}
+
+export interface VideoUploadInput {
+  name: string;
+  /** Ukuran dari header `Content-Length` (wajib ada). */
+  size: number;
+  body: ReadableStream<Uint8Array>;
+  folder?: string | undefined;
+  /** Ukuran video dari browser (`videoWidth`/`videoHeight`). */
+  width?: number | undefined;
+  height?: number | undefined;
 }
 
 export interface UploadFile {
@@ -174,6 +209,101 @@ export async function uploadMedia(
     return { ok: true, value: row };
   } catch (err) {
     if (written.length > 0) await store.delete(written);
+    throw err;
+  }
+}
+
+/**
+ * Baca `n` byte pertama sebuah stream tanpa kehilangan isinya: hasilnya byte awal + stream
+ * baru yang mengalirkan ulang byte awal itu lalu sisanya.
+ */
+export async function peekStream(
+  stream: ReadableStream<Uint8Array>,
+  n: number,
+): Promise<{ head: Uint8Array; stream: ReadableStream<Uint8Array> }> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let done = false;
+  while (total < n && !done) {
+    const r = await reader.read();
+    if (r.done) done = true;
+    else {
+      chunks.push(r.value);
+      total += r.value.byteLength;
+    }
+  }
+  const head = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    head.set(c, at);
+    at += c.byteLength;
+  }
+  let replayed = false;
+  const replay = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (!replayed) {
+        replayed = true;
+        if (head.byteLength > 0) controller.enqueue(head);
+        if (done) controller.close();
+        return;
+      }
+      const r = await reader.read();
+      if (r.done) controller.close();
+      else controller.enqueue(r.value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+  return { head: head.subarray(0, Math.min(n, head.byteLength)), stream: replay };
+}
+
+/**
+ * Unggah video MP4/WebM (ADR 0024). Byte awal diperiksa SEBELUM menulis ke R2; isi lalu
+ * dialirkan langsung ke kunci akhir. Gagal simpan ke database → objek R2 dihapus lagi.
+ */
+export async function uploadVideo(
+  scope: SiteScope,
+  store: VideoStore,
+  input: VideoUploadInput,
+): Promise<ValidationResult<Media>> {
+  if (!Number.isInteger(input.size) || input.size <= 0) return failure('File kosong', 'file');
+  if (input.size > MAX_VIDEO_BYTES) {
+    return failure(
+      `Video terlalu besar (maks ${MB(MAX_VIDEO_BYTES)}). Perkecil dulu atau pakai YouTube/Vimeo.`,
+      'file',
+    );
+  }
+  const folder = mediaFolderSchema.safeParse(input.folder ?? '');
+  if (!folder.success) return { ok: false, issues: zodIssues(folder.error, 'folder') };
+
+  const { head, stream } = await peekStream(input.body, 64);
+  const mime = sniffVideo(head);
+  if (!mime) {
+    await stream.cancel();
+    return failure('Format video tidak didukung. Pakai MP4 (H.264) atau WebM.', 'file');
+  }
+
+  const id = newId();
+  const r2Key = keyFor(scope.siteId, id, `original.${VIDEO_EXTENSIONS[mime]}`);
+  await store.put(r2Key, stream, { httpMetadata: { contentType: mime } });
+  try {
+    const [row] = await scope.insert(media, {
+      id,
+      r2Key,
+      mime,
+      size: input.size,
+      width: dimension(input.width),
+      height: dimension(input.height),
+      name: mediaNameFromFile(input.name),
+      folder: folder.data,
+      variants: [],
+    });
+    if (!row) throw new Error('insert media gagal');
+    return { ok: true, value: row };
+  } catch (err) {
+    await store.delete(r2Key);
     throw err;
   }
 }

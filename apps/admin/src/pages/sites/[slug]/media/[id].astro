@@ -12,7 +12,7 @@ import FocalPicker from '../../../../components/media/FocalPicker.svelte';
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import { audit } from '../../../../lib/audit';
 import { formatBytes, formatDateTime } from '../../../../lib/format';
-import { adminMediaUrl, MIME_LABELS, previewKey } from '../../../../lib/media';
+import { adminMediaUrl, isVideo, MIME_LABELS, previewKey } from '../../../../lib/media';
 import { sitePath } from '../../../../lib/paths';
 import { afterPublish } from '../../../../lib/publish';
 import { loadSite } from '../../../../lib/site';
@@ -145,11 +145,23 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
       </small>
 
       <fieldset class="alts">
-        <legend>Teks alternatif (alt)</legend>
-        <p class="muted">
-          Penjelasan singkat isi gambar untuk pembaca layar dan Google. Kosongkan bila gambar hanya
-          hiasan.
-        </p>
+        {isVideo(m) ? (
+          <>
+            <legend>Keterangan video</legend>
+            <p class="muted">
+              Satu kalimat tentang isi video, untuk pembaca layar dan Google (dipakai bila blok
+              video tidak diberi judul).
+            </p>
+          </>
+        ) : (
+          <>
+            <legend>Teks alternatif (alt)</legend>
+            <p class="muted">
+              Penjelasan singkat isi gambar untuk pembaca layar dan Google. Kosongkan bila gambar
+              hanya hiasan.
+            </p>
+          </>
+        )}
         {locales.map((l) => (
           <label>
             <span>{LOCALE_LABELS[l] ?? l}</span>
@@ -158,7 +170,7 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
         ))}
       </fieldset>
 
-      {m.mime !== 'image/svg+xml' ? (
+      {m.mime !== 'image/svg+xml' && !isVideo(m) ? (
         <FocalPicker
           client:idle
           src={adminMediaUrl(site.slug, previewKey(m))}
@@ -179,6 +191,17 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
       {m.mime === 'image/svg+xml' && (
         <img class="preview card" src={adminMediaUrl(site.slug, m.r2Key)} alt="" />
       )}
+      {isVideo(m) && (
+        <video
+          class="preview card"
+          src={adminMediaUrl(site.slug, m.r2Key)}
+          controls
+          preload="metadata"
+          width={m.width ?? undefined}
+          height={m.height ?? undefined}
+          data-testid="media-video"
+        />
+      )}
       <dl class="card info">
         <dt>Format</dt>
         <dd>{MIME_LABELS[m.mime] ?? m.mime}</dd>
@@ -187,12 +210,16 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
           {m.width && m.height ? `${String(m.width)}×${String(m.height)} px · ` : ''}
           {formatBytes(m.size)}
         </dd>
-        <dt>Versi untuk HP/tablet</dt>
-        <dd data-testid="media-variants">
-          {m.variants.length > 0
-            ? m.variants.map((v) => `${String(v.width)} px (${formatBytes(v.size)})`).join(', ')
-            : 'Tidak ada (dipakai file asli)'}
-        </dd>
+        {!isVideo(m) && (
+          <>
+            <dt>Versi untuk HP/tablet</dt>
+            <dd data-testid="media-variants">
+              {m.variants.length > 0
+                ? m.variants.map((v) => `${String(v.width)} px (${formatBytes(v.size)})`).join(', ')
+                : 'Tidak ada (dipakai file asli)'}
+            </dd>
+          </>
+        )}
         <dt>Diunggah</dt>
         <dd>{formatDateTime(m.createdAt)}</dd>
         <dt>Alamat di situs</dt>

@@ -5,7 +5,15 @@
  */
 import { z } from 'zod';
 
-import { actionSchema, hrefSchema, imageRefSchema, longText, shortText } from './common';
+import {
+  actionSchema,
+  galleryImageSchema,
+  hrefSchema,
+  imageRefSchema,
+  longText,
+  shortText,
+  videoRefSchema,
+} from './common';
 import { embedDataSchema } from './embed';
 import { richTextSchema } from './rich-text';
 
@@ -27,8 +35,12 @@ export const blockDataSchemas = {
   }),
   gallery: z.strictObject({
     title,
-    images: z.array(imageRefSchema).min(1).max(24),
+    images: z.array(galleryImageSchema).min(1).max(24),
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
+    /** Kisi rapi (dipotong sama), susun (tinggi asli), atau geser samping. */
+    layout: z.enum(['grid', 'masonry', 'carousel']).default('grid'),
+    /** Klik gambar → tampilan besar (Popover API, tanpa JavaScript). */
+    lightbox: z.boolean().default(true),
   }),
   features: z.strictObject({
     title,
@@ -89,6 +101,14 @@ export const blockDataSchemas = {
       .max(24),
   }),
   embed: embedDataSchema,
+  video: z.strictObject({
+    title,
+    video: videoRefSchema,
+    /** Gambar sampul sebelum diputar (juga dipakai `VideoObject` untuk Google). */
+    poster: imageRefSchema.optional(),
+    caption: longText(500).optional(),
+    width: z.enum(['content', 'wide']).default('content'),
+  }),
 } as const;
 
 export type BlockType = keyof typeof blockDataSchemas;
@@ -109,6 +129,7 @@ export const BLOCK_VERSIONS: Record<BlockType, number> = {
   stats: 1,
   logo_cloud: 1,
   embed: 1,
+  video: 1,
 };
 
 export type BlockDataOf<T extends BlockType> = z.output<(typeof blockDataSchemas)[T]>;

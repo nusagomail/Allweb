@@ -9,7 +9,7 @@ import { mediaFolderSchema } from '@allweb/db';
 import MediaUploader from '../../../../components/media/MediaUploader.svelte';
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import { formatBytes } from '../../../../lib/format';
-import { adminMediaUrl, MIME_LABELS, thumbKey } from '../../../../lib/media';
+import { adminMediaUrl, isVideo, MIME_LABELS, thumbKey } from '../../../../lib/media';
 import { sitePath } from '../../../../lib/paths';
 import { loadSite } from '../../../../lib/site';
 
@@ -45,7 +45,7 @@ const link = (over: Record<string, string | number | undefined>) => {
 };
 
 const DONE: Record<string, string> = {
-  uploaded: 'Gambar berhasil diunggah.',
+  uploaded: 'Berhasil diunggah.',
   deleted: 'Media dihapus.',
 };
 const done = DONE[params.get('done') ?? ''];
@@ -54,7 +54,7 @@ const done = DONE[params.get('done') ?? ''];
 <AdminLayout title={`Media · ${site.name}`} site={site} active="media">
   <h1>Media</h1>
   <p class="muted">
-    Semua gambar situs ini. Unggah sekali, lalu pakai di halaman, artikel, dan pengaturan.
+    Semua gambar dan video situs ini. Unggah sekali, lalu pakai di halaman, artikel, dan pengaturan.
   </p>
   {done && (
     <p class="notice" role="status">
@@ -115,14 +115,22 @@ const done = DONE[params.get('done') ?? ''];
         <li class="item">
           <a href={sitePath(site.slug, `media/${m.id}`)} class="thumb-link">
             <span class="thumb">
-              <img
-                src={adminMediaUrl(site.slug, thumbKey(m))}
-                alt={m.alt[site.defaultLocale as 'id' | 'en'] ?? ''}
-                loading="lazy"
-                decoding="async"
-                width={m.width ?? undefined}
-                height={m.height ?? undefined}
-              />
+              {isVideo(m) ? (
+                <span class="video-thumb" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor">
+                    <path d="M8 5.5v13l11-6.5z" />
+                  </svg>
+                </span>
+              ) : (
+                <img
+                  src={adminMediaUrl(site.slug, thumbKey(m))}
+                  alt={m.alt[site.defaultLocale as 'id' | 'en'] ?? ''}
+                  loading="lazy"
+                  decoding="async"
+                  width={m.width ?? undefined}
+                  height={m.height ?? undefined}
+                />
+              )}
             </span>
             <span class="name">{m.name || '(tanpa nama)'}</span>
           </a>
@@ -132,7 +140,9 @@ const done = DONE[params.get('done') ?? ''];
             {formatBytes(m.size)}
             {m.folder && ` · ${m.folder}`}
           </span>
-          {Object.keys(m.alt).length === 0 && <span class="badge warn">Tanpa alt</span>}
+          {!isVideo(m) && Object.keys(m.alt).length === 0 && (
+            <span class="badge warn">Tanpa alt</span>
+          )}
         </li>
       ))}
     </ul>
@@ -201,6 +211,14 @@ const done = DONE[params.get('done') ?? ''];
     width: 100%;
     height: 100%;
     object-fit: contain;
+  }
+  .video-thumb {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--text);
+    color: var(--bg);
   }
   .thumb-link:hover .thumb {
     border-color: var(--accent);

@@ -62,6 +62,8 @@ export async function validatePageDraft(
 
   const issues: FieldIssue[] = [];
   const blocks: Block[] = [];
+  /** Posisi tiap blok valid di input asli (untuk path galat yang tepat). */
+  const inputIndex: number[] = [];
   const ids = new Set<string>();
   parsed.data.blocks.forEach((raw, index) => {
     try {
@@ -72,23 +74,32 @@ export async function validatePageDraft(
       }
       ids.add(block.id);
       blocks.push(block);
+      inputIndex.push(index);
     } catch (err) {
       if (err instanceof z.ZodError) issues.push(...zodIssues(err, `blocks.${String(index)}`));
       else issues.push({ path: `blocks.${String(index)}`, message: (err as Error).message });
     }
   });
 
-  // Gambar harus dari media library situs ini (bukan id acak / milik situs lain).
-  const mediaIds = [...new Set(blocks.flatMap((b) => mediaRefs(b)))];
+  // Gambar/video harus dari media library situs ini (bukan id acak / milik situs lain), dan
+  // jenisnya cocok: isian `video` hanya video, isian gambar hanya gambar.
+  const mediaIds = [...new Set(blocks.flatMap((b) => mediaRefs(b).map((r) => r.id)))];
   if (mediaIds.length > 0) {
     const found = await scope.findMany(media, inArray(media.id, mediaIds));
-    const known = new Set(found.map((m) => m.id));
+    const mimes = new Map(found.map((m) => [m.id, m.mime]));
     blocks.forEach((block, index) => {
-      for (const id of mediaRefs(block)) {
-        if (!known.has(id)) {
+      for (const ref of mediaRefs(block)) {
+        const mime = mimes.get(ref.id);
+        const path = `blocks.${String(inputIndex[index] ?? index)}`;
+        if (mime === undefined) {
           issues.push({
-            path: `blocks.${String(index)}`,
-            message: `Gambar tidak ditemukan: ${id}`,
+            path,
+            message: `${ref.kind === 'video' ? 'Video' : 'Gambar'} tidak ditemukan: ${ref.id}`,
+          });
+        } else if (mime.startsWith('video/') !== (ref.kind === 'video')) {
+          issues.push({
+            path,
+            message: ref.kind === 'video' ? 'Pilih file video' : 'Pilih file gambar, bukan video',
           });
         }
       }
@@ -99,19 +110,24 @@ export async function validatePageDraft(
   return { ok: true, value: { ...parsed.data, blocks } };
 }
 
-/** Semua mediaId di dalam satu blok (cari rekursif properti `mediaId`). */
-function mediaRefs(block: Block): string[] {
-  const out: string[] = [];
-  const walk = (v: unknown) => {
-    if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === 'object') {
+/**
+ * Semua mediaId di dalam satu blok (cari rekursif properti `mediaId`). Objek di bawah kunci
+ * `video` merujuk video; selain itu gambar.
+ */
+function mediaRefs(block: Block): { id: string; kind: 'image' | 'video' }[] {
+  const out: { id: string; kind: 'image' | 'video' }[] = [];
+  const walk = (v: unknown, parentKey: string) => {
+    if (Array.isArray(v)) {
+      for (const item of v) walk(item, parentKey);
+    } else if (v && typeof v === 'object') {
       for (const [k, child] of Object.entries(v)) {
-        if (k === 'mediaId' && typeof child === 'string') out.push(child);
-        else walk(child);
+        if (k === 'mediaId' && typeof child === 'string') {
+          out.push({ id: child, kind: parentKey === 'video' ? 'video' : 'image' });
+        } else walk(child, k);
       }
     }
   };
-  walk(block.data);
+  walk(block.data, '');
   return out;
 }
 

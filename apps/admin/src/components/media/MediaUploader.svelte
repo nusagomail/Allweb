@@ -5,6 +5,7 @@
    * Unggah media (ADR 0023). Sebelum mengirim, browser membuat versi WebP
    * (lebar 480/960/1600, hanya yang lebih kecil dari asli) supaya situs cepat di HP.
    * Gratis: tanpa layanan pengolah gambar. Server tetap memeriksa ulang semua file.
+   * Video MP4/WebM (ADR 0024) dikirim mentah ke endpoint terpisah dengan progres persen.
    */
   interface Props {
     uploadUrl: string;
@@ -16,6 +17,8 @@
   const WIDTHS = [480, 960, 1600];
   const RESIZABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
   const MAX_BYTES = 15 * 1024 * 1024;
+  const VIDEO_TYPES = ['video/mp4', 'video/webm'];
+  const MAX_VIDEO_BYTES = 90 * 1024 * 1024;
 
   type Status = 'waiting' | 'processing' | 'uploading' | 'done' | 'error';
   interface Item {
@@ -83,7 +86,80 @@
     return w > 0 && h > 0 ? { width: Math.round(w), height: Math.round(h) } : {};
   }
 
+  /** Lebar & tinggi video dari metadata (tanpa memutar). */
+  function videoSize(file: File): Promise<{ width?: number; height?: number }> {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      const done = (size: { width?: number; height?: number }) => {
+        URL.revokeObjectURL(url);
+        resolve(size);
+      };
+      video.preload = 'metadata';
+      video.muted = true;
+      video.onloadedmetadata = () => {
+        done(video.videoWidth > 0 ? { width: video.videoWidth, height: video.videoHeight } : {});
+      };
+      video.onerror = () => {
+        done({});
+      };
+      video.src = url;
+    });
+  }
+
+  function errorMessage(status: number, text: string): string {
+    try {
+      const data = JSON.parse(text) as { issues?: { message: string }[] };
+      if (data.issues?.[0]) return data.issues[0].message;
+    } catch {
+      // bukan JSON
+    }
+    return `Gagal (kode ${String(status)})`;
+  }
+
+  async function uploadVideo(file: File, item: Item) {
+    if (file.size > MAX_VIDEO_BYTES) {
+      throw new Error('Video lebih dari 90 MB. Perkecil dulu atau pakai YouTube/Vimeo.');
+    }
+    item.status = 'processing';
+    const size = await videoSize(file);
+    const parts = [
+      ['name', file.name],
+      ['folder', folder.trim()],
+      ...(size.width && size.height
+        ? [
+            ['width', String(size.width)],
+            ['height', String(size.height)],
+          ]
+        : []),
+    ];
+    const query = parts.map(([k = '', v = '']) => `${k}=${encodeURIComponent(v)}`).join('&');
+    item.status = 'uploading';
+    // XHR (bukan fetch) supaya progres unggah video besar terlihat.
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${uploadUrl}/video?${query}`);
+      xhr.setRequestHeader('content-type', file.type);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) item.message = `${String(Math.round((e.loaded / e.total) * 100))}%`;
+      };
+      xhr.onload = () => {
+        item.message = '';
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error(errorMessage(xhr.status, xhr.responseText)));
+      };
+      xhr.onerror = () => {
+        reject(new Error('Koneksi terputus'));
+      };
+      xhr.send(file);
+    });
+  }
+
   async function uploadOne(file: File, item: Item) {
+    if (VIDEO_TYPES.includes(file.type)) {
+      await uploadVideo(file, item);
+      return;
+    }
     if (file.size > MAX_BYTES) throw new Error('File lebih dari 15 MB');
     const body = new FormData();
     body.set('file', file);
@@ -150,9 +226,10 @@
     void start();
   }}
 >
-  <h2>Unggah gambar</h2>
+  <h2>Unggah gambar atau video</h2>
   <p class="muted">
-    JPG, PNG, WebP, AVIF, GIF, atau SVG, maks 15 MB per file. Versi kecil untuk HP dibuat otomatis.
+    Gambar (JPG, PNG, WebP, AVIF, GIF, SVG) maks 15 MB, versi kecil untuk HP dibuat otomatis. Video
+    MP4 atau WebM maks 90 MB.
   </p>
   <div class="row">
     <label class="file">
@@ -161,7 +238,7 @@
         bind:this={input}
         type="file"
         name="file"
-        accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml"
+        accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml,video/mp4,video/webm"
         multiple
         required
         disabled={busy}

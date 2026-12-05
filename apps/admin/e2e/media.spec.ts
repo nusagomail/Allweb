@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
@@ -68,7 +70,7 @@ test.describe('Media library', () => {
       .setInputFiles({ name, mimeType: 'image/png', buffer: png(1200, 800) });
     await uploader.getByLabel('Folder (opsional)').fill(`uji/${info.project.name}`);
     await uploader.getByRole('button', { name: 'Unggah' }).click();
-    await expect(page.getByRole('status')).toContainText('berhasil diunggah', { timeout: 20_000 });
+    await expect(page.getByRole('status')).toContainText('Berhasil diunggah', { timeout: 20_000 });
 
     // Cari berdasarkan nama.
     await page.getByRole('searchbox', { name: 'Cari' }).fill(`uji-${info.project.name}`);
@@ -128,6 +130,42 @@ test.describe('Media library', () => {
           buffer: Buffer.from('<html><script>alert(1)</script></html>'),
         },
       },
+    });
+    expect(res.status()).toBe(422);
+  });
+
+  test('video: unggah MP4 → detail dengan pemutar; video palsu ditolak; hapus', async ({
+    page,
+  }, info) => {
+    const mp4 = readFileSync(
+      join(import.meta.dirname, '../../../packages/db/seed/media/video.mp4'),
+    );
+    const name = `klip-${info.project.name}.mp4`;
+    await page.goto('/sites/demo-a/media');
+    const uploader = page.getByTestId('media-uploader');
+    await expect(uploader.getByRole('button', { name: 'Unggah' })).toBeEnabled();
+    await uploader.getByLabel('File').setInputFiles({ name, mimeType: 'video/mp4', buffer: mp4 });
+    await uploader.getByLabel('Folder (opsional)').fill(`video/${info.project.name}`);
+    await uploader.getByRole('button', { name: 'Unggah' }).click();
+    await expect(page.getByRole('status')).toContainText('Berhasil diunggah', { timeout: 20_000 });
+
+    await page.getByTestId('media-grid').getByRole('link', { name }).click();
+    await expect(page.getByTestId('media-video')).toHaveAttribute('src', /original\.mp4$/);
+    await expect(page.getByText('Video MP4')).toBeVisible();
+    await expect(page.getByTestId('focal-picker')).toHaveCount(0);
+    // Pratinjau admin mendukung Range (dibutuhkan pemutar video).
+    const src = (await page.getByTestId('media-video').getAttribute('src')) ?? '';
+    const part = await page.request.get(src, { headers: { range: 'bytes=0-15' } });
+    expect(part.status()).toBe(206);
+
+    await page.getByText('Hapus media').click();
+    await page.getByRole('button', { name: 'Ya, hapus' }).click();
+    await expect(page.getByRole('status')).toContainText('Media dihapus');
+
+    // Isi bukan video walau mengaku MP4 → 422; tanpa ukuran pasti → ditolak.
+    const res = await page.request.post('/api/sites/demo-a/media/video?name=jahat.mp4', {
+      headers: { origin: new URL(page.url()).origin, 'content-type': 'video/mp4' },
+      data: Buffer.from('<html><script>alert(1)</script></html>'),
     });
     expect(res.status()).toBe(422);
   });

@@ -20,6 +20,8 @@ test.describe('Editor halaman', () => {
     await page.getByLabel('Alamat (slug)').fill(slug);
     await page.getByRole('button', { name: 'Buat halaman (draf)' }).click();
     await expect(page.getByTestId('page-state')).toHaveText('Draf (belum pernah terbit)');
+    // Editor = island `client:idle`: klik sebelum hidrasi tidak berefek.
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
     // Blok hero lalu FAQ, kemudian FAQ dipindah ke atas.
     const addType = page.getByLabel('Tambah blok');
@@ -81,6 +83,8 @@ test.describe('Editor halaman', () => {
     await page.getByLabel('Judul').fill('Uji validasi');
     await page.getByLabel('Alamat (slug)').fill(slug);
     await page.getByRole('button', { name: 'Buat halaman (draf)' }).click();
+    await expect(page.getByTestId('page-state')).toBeVisible();
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
     await page.getByLabel('Tambah blok').selectOption({ label: 'Ajakan (CTA)' });
     await page.getByRole('button', { name: '+ Tambah', exact: true }).click();
@@ -123,10 +127,10 @@ test.describe('Editor halaman', () => {
   });
 });
 
-test('editor halaman berisi 13 blok tidak melebar di layar kecil', async ({ page, context }) => {
+test('editor halaman berisi 14 blok tidak melebar di layar kecil', async ({ page, context }) => {
   await context.setExtraHTTPHeaders({ 'cf-access-jwt-assertion': await accessToken() });
   await page.goto('/sites/demo-a/pages/demo-a-page-home');
-  await expect(page.locator('.blocks > li')).toHaveCount(13);
+  await expect(page.locator('.blocks > li')).toHaveCount(14);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

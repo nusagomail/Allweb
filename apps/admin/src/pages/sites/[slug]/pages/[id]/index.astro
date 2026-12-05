@@ -116,9 +116,10 @@ const toEditorBlocks = (raw: unknown): EditorBlock[] =>
 const mediaRows = await scope.findMany(mediaTable, undefined, { orderBy: asc(mediaTable.r2Key) });
 const media = mediaRows.map((m) => ({
   id: m.id,
-  label: [m.alt[locale] ?? m.alt[site.defaultLocale as Locale], m.r2Key.split('/').pop()]
+  label: [m.alt[locale] ?? m.alt[site.defaultLocale as Locale], m.name || m.r2Key.split('/').pop()]
     .filter(Boolean)
     .join(' · '),
+  kind: m.mime.startsWith('video/') ? ('video' as const) : ('image' as const),
 }));
 
 const STATE_LABELS: Record<AdminPageState, string> = {
