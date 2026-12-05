@@ -8,6 +8,7 @@
   import type { JSONContent } from '@tiptap/core';
   import { untrack } from 'svelte';
 
+  import { AI_FILLED, callAssist, docToText } from './assist';
   import RichTextEditor from './RichTextEditor.svelte';
   import type { Issue } from './types';
 
@@ -38,6 +39,8 @@
     /** Nilai awal `datetime-local` (WIB) dan batas minimumnya. */
     scheduleValue: string;
     scheduleMin: string;
+    /** Endpoint asisten AI; `null` = AI mati untuk situs ini (tombol disembunyikan). */
+    assistUrl?: string | null;
   }
 
   const {
@@ -51,6 +54,7 @@
     publication,
     scheduleValue,
     scheduleMin,
+    assistUrl = null,
   }: Props = $props();
 
   // Salinan lokal diambil SEKALI dari props; halaman dimuat ulang setelah aksi server.
@@ -66,6 +70,10 @@
   let status = $state<{ kind: 'ok' | 'error'; text: string } | null>(null);
   let issues = $state<Issue[]>([]);
   let publishable = $state(start.canPublish);
+  /** Tugas AI yang sedang berjalan (satu per satu). */
+  let aiBusy = $state<'summarize' | 'seo' | 'draft' | null>(null);
+  let notes = $state('');
+  let rte = $state<ReturnType<typeof RichTextEditor>>();
 
   const touch = () => {
     dirty = true;
@@ -118,6 +126,32 @@
     }
     return FIELD_LABELS[head ?? ''] ?? path;
   };
+
+  async function assist(task: 'summarize' | 'seo' | 'draft') {
+    if (!assistUrl || aiBusy) return;
+    aiBusy = task;
+    status = null;
+    try {
+      if (task === 'draft') {
+        const r = await callAssist(assistUrl, { task, locale, title, notes });
+        if (!r.ok) return void (status = { kind: 'error', text: r.error });
+        rte?.appendParagraphs(r.result.paragraphs);
+      } else {
+        const text = `${excerpt}\n${docToText(content)}`;
+        const r = await callAssist(assistUrl, { task, locale, title, text });
+        if (!r.ok) return void (status = { kind: 'error', text: r.error });
+        if (r.result.task === 'summarize') excerpt = r.result.excerpt;
+        else {
+          seoTitle = r.result.seoTitle;
+          seoDescription = r.result.seoDescription;
+        }
+      }
+      touch();
+      status = { kind: 'ok', text: AI_FILLED };
+    } finally {
+      aiBusy = null;
+    }
+  }
 
   async function save() {
     saving = true;
@@ -182,10 +216,16 @@
       <textarea id="post-excerpt" rows="3" maxlength="500" bind:value={excerpt} oninput={touch}
       ></textarea>
       <small>Tampil di daftar artikel dan sebagai ringkasan untuk mesin pencari & AI.</small>
+      {#if assistUrl}
+        <button type="button" class="ai" onclick={() => assist('summarize')} disabled={!!aiBusy}>
+          {aiBusy === 'summarize' ? 'AI sedang meringkas…' : 'Ringkas dengan AI'}
+        </button>
+      {/if}
     </div>
     <div class="field">
       <span class="label" id="post-content-label">Isi</span>
       <RichTextEditor
+        bind:this={rte}
         id="post-content"
         labelledby="post-content-label"
         value={start.content}
@@ -195,6 +235,27 @@
         }}
       />
     </div>
+    {#if assistUrl}
+      <details class="ai-draft">
+        <summary>Bantu tulis dengan AI</summary>
+        <div class="field">
+          <label for="ai-notes">Poin-poin yang ingin dibahas</label>
+          <textarea
+            id="ai-notes"
+            rows="3"
+            maxlength="2000"
+            bind:value={notes}
+            placeholder="Mis. roti tanpa pengawet, dipanggang tiap pagi, pesan antar di Bandung"
+          ></textarea>
+          <small>
+            AI menulis draf beberapa paragraf di akhir isi. Selalu baca dan perbaiki dulu.
+          </small>
+        </div>
+        <button type="button" class="ai" onclick={() => assist('draft')} disabled={!!aiBusy}>
+          {aiBusy === 'draft' ? 'AI sedang menulis…' : 'Buat draf paragraf'}
+        </button>
+      </details>
+    {/if}
   </section>
 
   <section class="card" aria-labelledby="faq-title">
@@ -269,6 +330,11 @@
         oninput={touch}></textarea>
       <small>Kosongkan untuk memakai ringkasan.</small>
     </div>
+    {#if assistUrl}
+      <button type="button" class="ai" onclick={() => assist('seo')} disabled={!!aiBusy}>
+        {aiBusy === 'seo' ? 'AI sedang menyusun…' : 'Sarankan SEO dengan AI'}
+      </button>
+    {/if}
   </details>
 
   {#if issues.length > 0}

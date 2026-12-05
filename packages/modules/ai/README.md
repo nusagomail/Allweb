@@ -7,6 +7,8 @@ memanggil `runAi()`, supaya saklar per situs, kuota harian, dan log AI Gateway s
   `siteId` + `feature`), penyedia palsu untuk tes, batas teks & token.
 - `src/quota.ts`: kuota harian per situs di KV (`ai:usage:<siteId>:<YYYY-MM-DD>`, hari UTC).
 - `src/service.ts`: `resolveAiSetup(env)`, `runAi()`, `aiStatus()`, pesan galat sederhana.
+- `src/assistant.ts`: asisten admin (ADR 0029): ringkasan, saran SEO, draf paragraf, alt gambar;
+  menyusun permintaan + merapikan jawaban (murni, teruji). Hasil selalu berupa saran.
 
 ## Konfigurasi (wrangler.jsonc)
 

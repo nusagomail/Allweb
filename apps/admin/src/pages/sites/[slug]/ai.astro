@@ -3,13 +3,7 @@
  * AI per situs (WORKPLAN Fase 3 tugas 1, ADR 0028): status layanan, saklar modul, pemakaian
  * hari ini, dan uji coba singkat. Tanpa JavaScript; semua lewat form POST.
  */
-import {
-  AI_FAILURE_MESSAGES,
-  aiStatus,
-  MAX_PROMPT_CHARS,
-  runAi,
-  type AiRunResult,
-} from '@allweb/module-ai';
+import { AI_FAILURE_MESSAGES, aiStatus, runAi, type AiRunResult } from '@allweb/module-ai';
 import { readFormLimited } from '@allweb/core/security';
 import { env } from 'cloudflare:workers';
 
@@ -22,13 +16,15 @@ const loaded = await loadSite(Astro.params['slug']);
 if (!loaded) return Astro.rewrite('/404');
 const { site } = loaded;
 const setup = aiSetup();
+/** Uji coba cukup pendek; batas biaya per permintaan tetap dijaga `runAi`. */
+const TRY_MAX_CHARS = 2000;
 
 let prompt = '';
 let result: AiRunResult | null = null;
 if (Astro.request.method === 'POST') {
   const form = await readFormLimited(Astro.request, 16 * 1024);
   const v = form?.get('prompt');
-  prompt = typeof v === 'string' ? v.trim() : '';
+  prompt = typeof v === 'string' ? v.trim().slice(0, TRY_MAX_CHARS) : '';
   result = await runAi({
     setup,
     store: env.CACHE,
@@ -95,7 +91,7 @@ const ready = status.configured && status.moduleEnabled;
         name="prompt"
         rows="3"
         required
-        maxlength={MAX_PROMPT_CHARS}
+        maxlength={TRY_MAX_CHARS}
         placeholder="Mis. Buatkan satu kalimat sambutan untuk halaman beranda toko roti."
         disabled={!ready}
       >{prompt}</textarea>

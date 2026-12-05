@@ -72,6 +72,17 @@
     };
   });
 
+  /** Tambah paragraf teks polos di akhir dokumen (draf dari asisten AI, ADR 0029). */
+  export function appendParagraphs(paragraphs: readonly string[]): void {
+    if (!editor || paragraphs.length === 0) return;
+    // Tanpa `.focus()` di dalam chain: di HP fokus memicu transaksi seleksi sendiri sehingga
+    // chain gagal ("mismatched transaction"). Sisipkan di akhir dokumen lewat posisi.
+    editor.commands.insertContentAt(
+      editor.state.doc.content.size,
+      paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+    );
+  }
+
   const ui = $derived.by(() => {
     if (version < 0 || !editor) return null;
     const e = editor;

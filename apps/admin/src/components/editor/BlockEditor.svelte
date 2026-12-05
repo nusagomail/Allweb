@@ -9,6 +9,7 @@
 
   import { untrack } from 'svelte';
 
+  import { AI_FILLED, blocksToText, callAssist } from './assist';
   import FieldInput from './FieldInput.svelte';
   import RichTextEditor from './RichTextEditor.svelte';
   import type { BlockType, Data, EditorBlock, Issue, MediaOption } from './types';
@@ -25,6 +26,8 @@
     canPublish: boolean;
     /** Pesan per tipe blok, mis. modul yang belum dinyalakan. */
     notices?: Partial<Record<BlockType, string>>;
+    /** Endpoint asisten AI; `null` = AI mati untuk situs ini. */
+    assistUrl?: string | null;
   }
 
   const {
@@ -37,6 +40,7 @@
     media,
     canPublish,
     notices = {},
+    assistUrl = null,
   }: Props = $props();
 
   // Salinan lokal yang bisa diedit, diambil SEKALI dari props (sengaja tidak reaktif:
@@ -58,6 +62,28 @@
     dirty = true;
     status = null;
   };
+
+  let aiBusy = $state(false);
+  async function suggestSeo() {
+    if (!assistUrl || aiBusy) return;
+    aiBusy = true;
+    status = null;
+    const r = await callAssist(assistUrl, {
+      task: 'seo',
+      locale,
+      title,
+      text: blocksToText($state.snapshot(blocks)),
+    });
+    aiBusy = false;
+    if (!r.ok) {
+      status = { kind: 'error', text: r.error };
+      return;
+    }
+    seoTitle = r.result.seoTitle;
+    seoDescription = r.result.seoDescription;
+    touch();
+    status = { kind: 'ok', text: AI_FILLED };
+  }
 
   $effect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -194,6 +220,11 @@
           bind:value={seoDescription}
           oninput={touch}></textarea>
       </div>
+      {#if assistUrl}
+        <button type="button" class="ai" onclick={suggestSeo} disabled={aiBusy}>
+          {aiBusy ? 'AI sedang menyusun…' : 'Sarankan SEO dengan AI'}
+        </button>
+      {/if}
     </details>
     {#each pageIssues as issue (issue.path + issue.message)}
       <p class="error">{issue.path ? `${issue.path}: ` : ''}{issue.message}</p>

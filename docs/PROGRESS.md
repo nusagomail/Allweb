@@ -55,6 +55,7 @@
 ## Fase 3 — AI
 
 - [x] 1. AI Gateway + Workers AI: gateway `allweb-staging` (log, rate limit 30/menit, batas biaya $0,50/hari), paket `@allweb/module-ai` (`runAi()` = satu pintu: layanan aktif → modul situs → isian → kuota → panggil; penyedia palsu untuk tes), modul situs baru **AI** (default mati), kuota 50 permintaan/situs/hari di staging, halaman admin **AI** (status, pemakaian, Coba AI). Production tetap mati sampai pemilik setuju. ADR 0028; 10 tes unit + E2E admin × 3 viewport
+- [x] 2. Asisten admin AI (saran, selalu ditinjau sebelum disimpan): **Ringkas dengan AI** & **Bantu tulis dengan AI** (draf paragraf dari poin pemilik) di editor artikel, **Sarankan SEO dengan AI** di editor artikel & halaman (judul ≤ 60, deskripsi ≤ 160 karakter), **Isi alt dengan AI** di detail media (membaca gambar, semua bahasa sekaligus). Tombol hanya tampil bila AI aktif untuk situs; semua lewat kuota & AI Gateway. Model gambar Gemma 4; mode "berpikir" model dimatikan supaya hemat. ADR 0029; 21 tes unit module-ai + E2E admin × 3 viewport
 
 ## Keputusan pemilik (2026-12-03)
 
