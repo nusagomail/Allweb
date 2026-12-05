@@ -36,6 +36,8 @@ test.describe('Admin situs: navigasi, redirect, pengaturan', () => {
     page.on('dialog', (d) => void d.accept());
     await page.goto(`/sites/demo-b/navigation?locale=${menu.locale}`);
     const form = page.getByRole('form', { name: menu.title });
+    // Editor menu adalah island: tunggu hidup sebelum diklik (tanpa ini kadang klik hilang).
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
     // Alamat tidak aman ditolak server.
     await form.getByRole('button', { name: '+ Tambah item' }).click();
