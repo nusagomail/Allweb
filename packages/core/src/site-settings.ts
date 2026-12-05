@@ -40,6 +40,11 @@ export const SITE_MODULES = [
     name: 'AI',
     description: 'Fitur AI (asisten, terjemahan, chatbot) dengan batas pemakaian harian.',
   },
+  {
+    key: 'livechat',
+    name: 'Live chat',
+    description: 'Pengunjung bisa chat langsung dengan Anda; dibalas dari menu "Live chat".',
+  },
 ] as const;
 
 export const SETTINGS_SECTIONS = ['general', 'appearance', 'languages', 'modules', 'seo'] as const;

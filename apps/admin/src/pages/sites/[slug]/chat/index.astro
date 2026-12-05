@@ -1,0 +1,53 @@
+---
+/** Live chat satu situs (ADR 0033): percakapan terbuka / ditutup, terbaru di atas. */
+import { countSiteConversations, listSiteConversations } from '@allweb/module-chat';
+
+import ChatList from '../../../../components/chat/ChatList.astro';
+import ChatNotifier from '../../../../components/chat/ChatNotifier.svelte';
+import ChatTabs from '../../../../components/chat/ChatTabs.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const status = Astro.url.searchParams.get('status') === 'closed' ? 'closed' : 'open';
+const [conversations, counts] = await Promise.all([
+  listSiteConversations(scope, status),
+  countSiteConversations(scope),
+]);
+const sitesById = new Map([[site.id as string, site]]);
+const moduleOn = site.modules['livechat'] === true;
+const DONE: Record<string, string> = { deleted: 'Percakapan dihapus permanen.' };
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+---
+
+<AdminLayout title={`Live chat · ${site.name}`} site={site} active="chat">
+  <h1>Live chat</h1>
+  {!moduleOn && (
+    <p class="notice" data-testid="chat-module-off">
+      Live chat belum aktif untuk situs ini. Nyalakan modul <strong>Live chat</strong> di{' '}
+      <a href={`${sitePath(site.slug, 'settings')}#modules`}>Pengaturan</a>.
+    </p>
+  )}
+  <p class="muted">
+    {counts.unread} belum dibaca · {counts.open} terbuka · {counts.closed} ditutup
+  </p>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  <ChatNotifier client:idle endpoint="/api/chat/unread" initial={counts.unread} />
+  <ChatTabs base={sitePath(site.slug, 'chat')} status={status} />
+  <ChatList conversations={conversations} sitesById={sitesById} />
+</AdminLayout>
+
+<style>
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+</style>

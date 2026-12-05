@@ -36,6 +36,13 @@
       "when": 1796426369847,
       "tag": "0004_media_library",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796510587554,
+      "tag": "0005_live_chat",
+      "breakpoints": true
     }
   ]
 }

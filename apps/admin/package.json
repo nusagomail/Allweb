@@ -22,6 +22,7 @@
     "@allweb/db": "workspace:*",
     "@allweb/module-ai": "workspace:*",
     "@allweb/module-blog": "workspace:*",
+    "@allweb/module-chat": "workspace:*",
     "@allweb/module-contact": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/svelte": "^9.1.6",

@@ -9,10 +9,13 @@ import type { Db } from './client';
 import { newId, type SiteId } from './ids';
 import {
   auditLog,
+  chatConversations,
   contactMessages,
   domains,
   sites,
   type AuditLogEntry,
+  type ChatConversation,
+  type ChatStatus,
   type ContactMessage,
   type Site,
 } from './schema';
@@ -186,5 +189,32 @@ export async function countNewMessagesBySite(db: Db): Promise<Map<SiteId, number
     .from(contactMessages)
     .where(eq(contactMessages.status, 'new'))
     .groupBy(contactMessages.siteId);
+  return new Map(rows.map((r) => [r.siteId, r.n]));
+}
+
+/** Syarat "belum dibaca admin": masih terbuka & ada pesan pengunjung setelah terakhir dibaca. */
+const chatUnread = sql`${chatConversations.status} = 'open' AND ${chatConversations.visitorLastAt} IS NOT NULL AND ${chatConversations.visitorLastAt} > coalesce(${chatConversations.agentReadAt}, 0)`;
+
+/** Inbox live chat gabungan semua situs (ADR 0033), terbaru di atas. */
+export async function listChatInbox(
+  db: Db,
+  options: { status: ChatStatus; limit?: number },
+): Promise<ChatConversation[]> {
+  const limit = Math.min(Math.max(options.limit ?? 100, 1), 200);
+  return db
+    .select()
+    .from(chatConversations)
+    .where(eq(chatConversations.status, options.status))
+    .orderBy(desc(chatConversations.lastMessageAt), desc(sql`rowid`))
+    .limit(limit);
+}
+
+/** Jumlah percakapan live chat yang belum dibaca admin, per situs. */
+export async function countUnreadChatsBySite(db: Db): Promise<Map<SiteId, number>> {
+  const rows = await db
+    .select({ siteId: chatConversations.siteId, n: sql<number>`count(*)` })
+    .from(chatConversations)
+    .where(chatUnread)
+    .groupBy(chatConversations.siteId);
   return new Map(rows.map((r) => [r.siteId, r.n]));
 }

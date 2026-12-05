@@ -76,6 +76,9 @@ importers:
       '@allweb/module-blog':
         specifier: workspace:*
         version: link:../../packages/modules/blog
+      '@allweb/module-chat':
+        specifier: workspace:*
+        version: link:../../packages/modules/chat
       '@allweb/module-contact':
         specifier: workspace:*
         version: link:../../packages/modules/contact
@@ -174,6 +177,9 @@ importers:
       '@allweb/module-blog':
         specifier: workspace:*
         version: link:../../packages/modules/blog
+      '@allweb/module-chat':
+        specifier: workspace:*
+        version: link:../../packages/modules/chat
       '@allweb/module-contact':
         specifier: workspace:*
         version: link:../../packages/modules/contact
@@ -204,6 +210,9 @@ importers:
       svelte:
         specifier: ^5.60.0
         version: 5.60.0(@typescript-eslint/types@8.74.0)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -357,6 +366,34 @@ importers:
       '@allweb/core':
         specifier: workspace:*
         version: link:../../core
+      '@allweb/db':
+        specifier: workspace:*
+        version: link:../../db
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.10.0)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261201.1
+        version: 5.20261201.1
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      miniflare:
+        specifier: 4.20260730.0
+        version: 4.20260730.0(@types/node@22.20.7)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/modules/chat:
+    dependencies:
       '@allweb/db':
         specifier: workspace:*
         version: link:../../db

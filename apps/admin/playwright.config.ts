@@ -1,9 +1,24 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4330;
 // Opsional: pakai Chromium yang sudah terpasang di mesin (mis. container dev).
 const executablePath = process.env['PW_CHROMIUM_PATH'];
 const launchOptions = executablePath ? { executablePath } : {};
+
+// Dev registry wrangler TERSENDIRI per run: admin menjangkau Durable Object live chat milik Worker
+// web lewat registry ini (ADR 0033). Registry bawaan bisa berisi entri `allweb` dari server yang baru
+// dimatikan (mis. E2E web tepat sebelumnya); entri itu dianggap hidup 90 detik dan menahan server web
+// baru mendaftar, sehingga admin menyambung ke alamat mati. Folder baru menghindari sisa run lain.
+const devRegistry = mkdtempSync(join(tmpdir(), 'allweb-e2e-registry-'));
+const serverEnv = {
+  ASTRO_TELEMETRY_DISABLED: '1',
+  WRANGLER_SEND_METRICS: 'false',
+  CLOUDFLARE_DEV_REGISTRY_PATH: devRegistry,
+};
 
 /**
  * Tes E2E admin di 3 viewport (BLUEPRINT §15). Login Cloudflare Access ditiru dengan token
@@ -47,7 +62,7 @@ export default defineConfig({
       url: 'http://localhost:4329',
       reuseExistingServer: !process.env['CI'],
       timeout: 180_000,
-      env: { ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
+      env: serverEnv,
     },
     // Admin: kunci tes baru, contoh audit log, build, lalu jalankan di workerd.
     {
@@ -56,7 +71,7 @@ export default defineConfig({
       url: `http://localhost:${String(PORT)}/`,
       reuseExistingServer: false,
       timeout: 180_000,
-      env: { ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
+      env: serverEnv,
     },
   ],
 });

@@ -22,6 +22,7 @@
     "@allweb/db": "workspace:*",
     "@allweb/module-ai": "workspace:*",
     "@allweb/module-blog": "workspace:*",
+    "@allweb/module-chat": "workspace:*",
     "@allweb/module-contact": "workspace:*",
     "@allweb/module-tools": "workspace:*",
     "@allweb/theme-base": "workspace:*",
@@ -31,7 +32,8 @@
     "@astrojs/svelte": "^9.1.6",
     "@resvg/resvg-wasm": "2.6.2",
     "astro": "^7.4.14",
-    "svelte": "^5.60.0"
+    "svelte": "^5.60.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

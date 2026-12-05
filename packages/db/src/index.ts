@@ -3,12 +3,14 @@ export { createDb, type Db } from './client';
 export { newId, siteIdSchema, toSiteId, type SiteId } from './ids';
 export {
   countNewMessagesBySite,
+  countUnreadChatsBySite,
   createSite,
   findPrimaryHostname,
   findSiteByHostname,
   getSiteById,
   getSiteBySlug,
   listAuditLog,
+  listChatInbox,
   listInboxMessages,
   listPrimaryHostnames,
   listSiteHostnames,

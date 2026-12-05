@@ -61,6 +61,10 @@
 - [x] 5. Chatbot situs: tombol **Tanya kami** di pojok setiap halaman situs yang modul AI-nya menyala (semua tema). Menjawab hanya dari potongan konten situs itu sendiri (Vectorize, namespace situs, bahasa yang sama) dan menampilkan maks 3 tautan sumber; bila tidak ada konten relevan menjawab "belum menemukan" tanpa memanggil model. Batas: kuota harian situs, 10 pertanyaan/menit per pengunjung, batas gateway. Widget Svelte ±2 KB, budget JS tetap lolos. Production mati. ADR 0032; tes unit module-ai + E2E situs × 3 viewport
 - [x] 6. Review fase: kriteria BLUEPRINT §14 Fase 3 + review keamanan manual area AI (`docs/reviews/fase-3.md`). Fase 3 **diterima** pemilik (2026-12-05)
 
+## Fase 4 — Interaksi & Jualan
+
+- [x] 1. Live chat: widget di situs (modul `livechat`) → Durable Object per percakapan (WebSocket, hibernasi), D1 sumber kebenaran (migrasi `0005_live_chat`), token pengunjung hanya disimpan hash. Admin: inbox per situs & gabungan, balas realtime, tutup/buka/hapus (audit), lencana belum dibaca, notifikasi tab & browser. Handoff dari chatbot (riwayat ikut) dan tautan WhatsApp opsional. Batas laju & ukuran pesan. Production mati (`LIVE_CHAT=0`). ADR 0033; tes unit module-chat + db, E2E situs & admin (realtime antar dua browser)
+
 ## Keputusan pemilik (2026-12-03)
 
 - Repo: `nusagomail/Allweb`.

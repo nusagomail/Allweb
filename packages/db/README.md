@@ -23,6 +23,7 @@ if (site) {
 
 - `src/schema/tenant.ts`: `sites`, `domains` (tingkat platform).
 - `src/schema/content.ts`: tabel konten BLUEPRINT §6, yaitu media, authors, pages(+translations), posts(+translations), categories, tags, post_categories, post_tags, navigation, redirects, contact_messages, audit_log, serta `page_drafts`, `post_drafts` & `preview_tokens` (alur draf/pratinjau admin, ADR 0015 & 0016).
+- `src/schema/chat.ts`: `chat_conversations`, `chat_messages` (live chat, ADR 0033). `src/schema/helpers.ts`: kolom `site_id` & cek locale bersama.
   - **Semua** tabel (termasuk terjemahan & relasi) punya `site_id`. Ini dicek tes.
   - Relasi antar-tabel memakai **FK komposit `(id, site_id)`**, jadi database menolak relasi lintas situs.
   - Referensi opsional (cover, avatar, og image, penulis) bersifat RESTRICT: media atau penulis yang masih dipakai tidak bisa dihapus. Menghapus situs menghapus semua kontennya.
@@ -65,3 +66,4 @@ if (site) {
 | `0002_page_drafts.sql` (draf halaman, token pratinjau) | otomatis saat merge | ⏳ sebelum rilis berikutnya |
 | `0003_post_drafts.sql` (draf artikel, token artikel)   | otomatis saat merge | ⏳ sebelum rilis berikutnya |
 | `0004_media_library.sql` (nama, fokus, versi media)    | otomatis saat merge | ⏳ sebelum rilis berikutnya |
+| `0005_live_chat.sql` (percakapan & pesan live chat)    | otomatis saat merge | ⏳ sebelum rilis berikutnya |

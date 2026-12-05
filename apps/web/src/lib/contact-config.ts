@@ -43,9 +43,14 @@ export function contactRateLimiter(): ((key: string) => Promise<boolean>) | unde
   return limiter ? async (key) => (await limiter.limit({ key })).success : undefined;
 }
 
+/** Email notifikasi (form kontak atau live chat). */
+type OutgoingEmail = Omit<NotificationEmail, 'replyTo'> & {
+  replyTo?: NotificationEmail['replyTo'];
+};
+
 export function emailSender(): {
   from: string;
-  send: (email: NotificationEmail) => Promise<unknown>;
+  send: (email: OutgoingEmail) => Promise<unknown>;
 } | null {
   const e = contactEnv();
   const from = e.CONTACT_FROM?.trim();

@@ -1,0 +1,163 @@
+---
+/**
+ * Satu percakapan live chat (ADR 0033). Riwayat dirender server, lalu island Svelte tersambung
+ * realtime lewat WebSocket. Aksi lewat form biasa: tutup, buka kembali, hapus permanen.
+ * Isi pesan dari publik selalu di-escape (teks biasa, tanpa HTML).
+ */
+import { readFormLimited } from '@allweb/core/security';
+import {
+  deleteConversation,
+  getConversation,
+  listMessages,
+  setConversationStatus,
+  toWire,
+} from '@allweb/module-chat';
+
+import AgentChat from '../../../../components/chat/AgentChat.svelte';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatDateTime } from '../../../../lib/format';
+import { announceStatus } from '../../../../lib/live-chat';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const id = Astro.params['id'] ?? '';
+const here = sitePath(site.slug, `chat/${id}`);
+const list = sitePath(site.slug, 'chat');
+
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 1024);
+  const action = form?.get('action');
+  if (action === 'delete') {
+    if (await deleteConversation(scope, id)) {
+      await announceStatus(site.id, id, 'closed');
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'chat.delete',
+        entity: 'chat_conversation',
+        entityId: id,
+      });
+    }
+    return Astro.redirect(`${list}?done=deleted`, 303);
+  }
+  const status = action === 'close' ? 'closed' : action === 'reopen' ? 'open' : null;
+  if (status && (await setConversationStatus(scope, id, status))) {
+    await announceStatus(site.id, id, status);
+    await audit(Astro, {
+      siteId: site.id,
+      action: `chat.${status === 'closed' ? 'close' : 'reopen'}`,
+      entity: 'chat_conversation',
+      entityId: id,
+    });
+  }
+  return Astro.redirect(here, 303);
+}
+
+const conversation = await getConversation(scope, id);
+if (!conversation) return Astro.rewrite('/404');
+const messages = (await listMessages(scope, id)).map(toWire);
+const visitor = conversation.visitorName || 'Pengunjung';
+const replyHref = conversation.visitorEmail
+  ? `mailto:${conversation.visitorEmail}?subject=${encodeURIComponent(`Re: chat Anda di ${site.name}`)}`
+  : null;
+---
+
+<AdminLayout title={`Chat dengan ${visitor} · ${site.name}`} site={site} active="chat">
+  <p>
+    <a href={conversation.status === 'closed' ? `${list}?status=closed` : list}>← Semua chat</a>
+  </p>
+  <h1>Chat dengan {visitor}</h1>
+  <dl class="card meta" data-testid="chat-meta">
+    {conversation.visitorEmail && (
+      <>
+        <dt>Email</dt>
+        <dd>{conversation.visitorEmail}</dd>
+      </>
+    )}
+    <dt>Dimulai</dt>
+    <dd>{formatDateTime(conversation.createdAt)}</dd>
+    <dt>Dari halaman</dt>
+    <dd>
+      {conversation.pagePath} ({conversation.locale})
+      {conversation.origin === 'bot' && ' · dialihkan dari chatbot'}
+    </dd>
+    <dt>Status</dt>
+    <dd data-testid="chat-status">{conversation.status === 'open' ? 'Terbuka' : 'Ditutup'}</dd>
+  </dl>
+
+  <AgentChat
+    client:load
+    socket={`${here}/socket`}
+    visitor={visitor}
+    status={conversation.status}
+    initial={messages}
+  />
+
+  <div class="actions">
+    {replyHref && (
+      <a class="button" href={replyHref}>
+        Balas lewat email
+      </a>
+    )}
+    {conversation.status === 'open' ? (
+      <form method="post">
+        <input type="hidden" name="action" value="close" />
+        <button type="submit">Tutup percakapan</button>
+      </form>
+    ) : (
+      <form method="post">
+        <input type="hidden" name="action" value="reopen" />
+        <button type="submit">Buka kembali</button>
+      </form>
+    )}
+  </div>
+  <details class="delete">
+    <summary>Hapus permanen</summary>
+    <form method="post">
+      <input type="hidden" name="action" value="delete" />
+      <p>Percakapan dan semua pesannya akan hilang selamanya.</p>
+      <button type="submit" class="danger">
+        Ya, hapus percakapan
+      </button>
+    </form>
+  </details>
+</AdminLayout>
+
+<style>
+  .meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.3rem 1rem;
+  }
+  .meta dt {
+    font-weight: 600;
+  }
+  .meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .actions form {
+    margin: 0;
+  }
+  .delete summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--danger);
+  }
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>

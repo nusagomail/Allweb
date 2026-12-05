@@ -4,12 +4,11 @@
  * Gagal tertutup: tanpa konfigurasi atau token valid → 403.
  * Setiap respons: `no-store`, `noindex`, dan security headers yang sama dengan situs publik.
  */
-import { accessConfigSchema, testKeysFromEnv, verifyAccessRequest } from '@allweb/auth';
 import { withSecurityHeaders } from '@allweb/core/security';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
-import { env } from 'cloudflare:workers';
 
+import { identify } from './lib/identity';
 import { ADMIN_THEME_COOKIE, parseAdminTheme } from './lib/theme';
 
 const plain = (status: number, body: string): Response =>
@@ -37,18 +36,4 @@ async function handle(context: APIContext, next: MiddlewareNext): Promise<Respon
 
   context.locals.theme = parseAdminTheme(context.cookies.get(ADMIN_THEME_COOKIE)?.value);
   return next();
-}
-
-async function identify(request: Request): Promise<App.Locals['user'] | null> {
-  // `astro dev` di laptop tidak lewat Cloudflare Access.
-  if (import.meta.env.DEV) return { sub: 'dev', email: 'dev@localhost.test' };
-
-  const config = accessConfigSchema.safeParse({
-    teamDomain: env.ACCESS_TEAM_DOMAIN,
-    audience: env.ACCESS_AUD,
-  });
-  if (!config.success) return null;
-
-  const keys = testKeysFromEnv(env.APP_ENV, Reflect.get(env, 'ACCESS_TEST_JWKS'));
-  return verifyAccessRequest(request, config.data, keys ? { keys } : {});
 }

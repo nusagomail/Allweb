@@ -3,6 +3,9 @@
   // Worker publik: melayani semua domain website. Production = 'allweb', staging = 'allweb-staging'.
   // Pilih environment saat build: CLOUDFLARE_ENV=staging pnpm build (default: production).
   "name": "allweb",
+  // Entry sendiri (bukan bawaan adapter) supaya bisa mengekspor Durable Object live chat
+  // dan menerima WebSocket di luar Astro (ADR 0033).
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
@@ -16,7 +19,12 @@
     "TURNSTILE_SITE_KEY": "",
     "AI_GATEWAY_ID": "",
     "AI_DAILY_LIMIT": "0",
+    // Live chat (ADR 0033): mati di production sampai pemilik menyetujui.
+    "LIVE_CHAT": "0",
   },
+  // Live chat: satu Durable Object `ChatRoom` per percakapan (SQLite, ADR 0033).
+  "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "v1-chat-room", "new_sqlite_classes": ["ChatRoom"] }],
   // Rate limit form kontak: maks. 5 kiriman / 60 detik per situs + IP. Tanpa biaya tambahan.
   "ratelimits": [
     {
@@ -28,6 +36,12 @@
     {
       "name": "CHAT_RATE_LIMIT",
       "namespace_id": "1003",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    // Live chat: maks. 10 percakapan baru / sambungan WebSocket per 60 detik per situs + IP.
+    {
+      "name": "LIVE_CHAT_RATE_LIMIT",
+      "namespace_id": "1005",
       "simple": { "limit": 10, "period": 60 },
     },
   ],
@@ -51,6 +65,10 @@
       "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
       "AI_GATEWAY_ID": "allweb-staging",
       "AI_DAILY_LIMIT": "50",
+      // Live chat di preview akan memakai Durable Object milik Worker STAGING (script_name
+      // "allweb-staging") supaya admin staging bisa bergabung. Binding itu baru bisa dibuat setelah
+      // staging mengekspor ChatRoom (deploy pertama sesudah merge), jadi sementara mati di preview.
+      "LIVE_CHAT": "0",
     },
     // Chatbot (ADR 0032): Workers AI lewat gateway staging + index Vectorize staging.
     "ai": { "binding": "AI" },
@@ -64,6 +82,11 @@
       {
         "name": "CHAT_RATE_LIMIT",
         "namespace_id": "1004",
+        "simple": { "limit": 10, "period": 60 },
+      },
+      {
+        "name": "LIVE_CHAT_RATE_LIMIT",
+        "namespace_id": "1006",
         "simple": { "limit": 10, "period": 60 },
       },
     ],
@@ -88,7 +111,10 @@
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
         "AI_GATEWAY_ID": "allweb-staging",
         "AI_DAILY_LIMIT": "50",
+        "LIVE_CHAT": "1",
       },
+      // Live chat (ADR 0033): Durable Object staging, juga dipakai preview & admin staging.
+      "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
       // Chatbot (ADR 0032): Workers AI lewat gateway staging + index Vectorize staging.
       "ai": { "binding": "AI" },
       "vectorize": [{ "binding": "VECTORIZE", "index_name": "allweb-content-staging" }],
@@ -101,6 +127,11 @@
         {
           "name": "CHAT_RATE_LIMIT",
           "namespace_id": "1004",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "LIVE_CHAT_RATE_LIMIT",
+          "namespace_id": "1006",
           "simple": { "limit": 10, "period": 60 },
         },
       ],
