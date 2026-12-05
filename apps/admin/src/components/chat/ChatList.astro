@@ -1,0 +1,85 @@
+---
+/** Daftar percakapan live chat (per situs & gabungan, ADR 0033). Isi selalu di-escape. */
+import type { ChatConversation, Site } from '@allweb/db';
+import { isUnread } from '@allweb/module-chat';
+
+import { formatDateTime } from '../../lib/format';
+import { sitePath } from '../../lib/paths';
+
+interface Props {
+  conversations: ChatConversation[];
+  sitesById: Map<string, Site>;
+  /** Tampilkan nama situs (inbox gabungan). */
+  showSite?: boolean;
+}
+const { conversations, sitesById, showSite = false } = Astro.props;
+const SENDER: Record<string, string> = {
+  visitor: '',
+  agent: 'Anda: ',
+  bot: 'Chatbot: ',
+  system: '',
+};
+---
+
+{conversations.length === 0 ? (
+  <p class="muted" data-testid="chat-empty">
+    Belum ada percakapan.
+  </p>
+) : (
+  <ul class="chats" data-testid="chat-list">
+    {conversations.map((c) => {
+      const site = sitesById.get(c.siteId);
+      const unread = isUnread(c);
+      return (
+        <li class:list={['card', { unread }]}>
+          <a href={site ? sitePath(site.slug, `chat/${c.id}`) : '#'} class="who">
+            <strong>{c.visitorName || 'Pengunjung'}</strong>
+            {unread && <span class="badge new">baru</span>}
+            {c.origin === 'bot' && <span class="badge">dari chatbot</span>}
+          </a>
+          <span class="muted meta">
+            {c.visitorEmail && <>{c.visitorEmail} · </>}
+            {showSite && site && <>{site.name} · </>}
+            {formatDateTime(c.lastMessageAt)} · {c.messageCount} pesan
+          </span>
+          <p class="snippet">
+            {SENDER[c.lastSender]}
+            {c.lastPreview}
+          </p>
+        </li>
+      );
+    })}
+  </ul>
+)}
+
+<style>
+  .chats {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .chats li {
+    min-width: 0;
+  }
+  .unread {
+    border-left: 4px solid var(--accent);
+  }
+  .who {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+  }
+  .meta {
+    display: block;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .snippet {
+    margin: 0.35rem 0 0;
+    overflow-wrap: anywhere;
+  }
+</style>

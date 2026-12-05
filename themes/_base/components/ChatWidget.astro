@@ -1,25 +1,68 @@
 ---
-// Widget chatbot (ADR 0032). Tampil hanya bila `Astro.locals.chat` (modul AI situs menyala &
-// layanan tersedia). Island Svelte `client:idle`: tidak menghambat render halaman.
+// Widget chat situs: chatbot (ADR 0032) dan/atau live chat (ADR 0033). Tampil bila salah satu
+// menyala (`Astro.locals.chat` / `Astro.locals.liveChat`). Island Svelte `client:idle`: tidak
+// menghambat render halaman.
 import { createTranslator } from '@allweb/core';
 import ChatWidget from '@allweb/ui/ChatWidget.svelte';
 
-const { site, locale, chat } = Astro.locals;
+const { site, locale, chat, liveChat } = Astro.locals;
 const t = createTranslator(locale);
-const labels = {
-  open: t('chat.open'),
-  title: t('chat.title', { site: site.name }),
-  close: t('chat.close'),
-  intro: t('chat.intro'),
-  label: t('chat.label'),
-  placeholder: t('chat.placeholder'),
-  send: t('chat.send'),
-  thinking: t('chat.thinking'),
-  sources: t('chat.sources'),
-  you: t('chat.you'),
-  bot: t('chat.bot'),
-  error: t('chat.error'),
-};
+const bot = chat
+  ? {
+      endpoint: '/api/chat',
+      labels: {
+        open: t('chat.open'),
+        title: t('chat.title', { site: site.name }),
+        close: t('chat.close'),
+        intro: t('chat.intro'),
+        label: t('chat.label'),
+        placeholder: t('chat.placeholder'),
+        send: t('chat.send'),
+        thinking: t('chat.thinking'),
+        sources: t('chat.sources'),
+        you: t('chat.you'),
+        bot: t('chat.bot'),
+        error: t('chat.error'),
+      },
+    }
+  : null;
+const live = liveChat
+  ? {
+      endpoint: '/api/live-chat',
+      socket: '/api/live-chat/socket',
+      whatsapp: liveChat.whatsapp,
+      labels: {
+        open: t('livechat.open'),
+        close: t('livechat.close'),
+        title: t('livechat.title', { site: site.name }),
+        handoff: t('livechat.handoff'),
+        back: t('livechat.back'),
+        intro: t('livechat.intro'),
+        name: t('livechat.name'),
+        email: t('livechat.email'),
+        message: t('livechat.message'),
+        start: t('livechat.start'),
+        label: t('livechat.label'),
+        placeholder: t('livechat.placeholder'),
+        send: t('livechat.send'),
+        you: t('livechat.you'),
+        agent: t('livechat.agent'),
+        bot: t('livechat.bot'),
+        online: t('livechat.online'),
+        away: t('livechat.away'),
+        connecting: t('livechat.connecting'),
+        reconnecting: t('livechat.reconnecting'),
+        offline: t('livechat.offline'),
+        closed: t('livechat.closed'),
+        restart: t('livechat.restart'),
+        whatsapp: t('livechat.whatsapp'),
+        error: t('livechat.error'),
+        rate: t('livechat.rate'),
+        full: t('livechat.full'),
+        unread: t('livechat.unread'),
+      },
+    }
+  : null;
 ---
 
-{chat === true && <ChatWidget client:idle endpoint="/api/chat" locale={locale} labels={labels} />}
+{(bot || live) && <ChatWidget client:idle locale={locale} bot={bot} live={live} />}

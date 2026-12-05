@@ -22,6 +22,7 @@ import {
 
 import type { SiteId } from '../ids';
 import { createdAt, updatedAt } from './columns';
+import { localeCheck, siteId } from './helpers';
 import { sites } from './tenant';
 
 // ---- Tipe bersama ----------------------------------------------------------
@@ -74,13 +75,6 @@ export interface AuthorLink {
 
 // ---- Helper kolom -----------------------------------------------------------
 
-const siteId = () =>
-  text('site_id')
-    .$type<SiteId>()
-    .notNull()
-    .references(() => sites.id, { onDelete: 'cascade' });
-
-const localeCheck = (name: string, col: unknown) => check(name, sql`${col} IN ('id', 'en')`);
 const slugCheck = (name: string, col: unknown) =>
   check(name, sql`${col} <> '' AND ${col} NOT GLOB '*[^a-z0-9-]*'`);
 

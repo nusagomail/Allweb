@@ -59,10 +59,12 @@ test.describe('Chatbot situs', () => {
     await expect(page.getByRole('button', { name: 'Ask us' })).toBeVisible();
   });
 
-  test('situs tanpa modul AI: widget tidak ada & API menolak', async ({ page }) => {
+  test('situs tanpa modul AI: chatbot tidak ada & API menolak', async ({ page }) => {
     await page.goto(at('situs-b.localhost'));
     await expect(page.getByTestId('site-name')).toHaveText('Situs Demo B');
-    await expect(page.getByTestId('chat-widget')).toHaveCount(0);
+    // Demo B hanya punya live chat (ADR 0033), bukan chatbot.
+    await expect(page.getByRole('button', { name: 'Chat with us' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ask us' })).toHaveCount(0);
     // Dari dalam halaman (hostname *.localhost hanya dikenali browser).
     const status = await page.evaluate(async () => {
       const r = await fetch('/api/chat', {

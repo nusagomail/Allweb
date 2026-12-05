@@ -1,0 +1,39 @@
+---
+/** Tab "Terbuka" / "Ditutup" (link biasa, tanpa JavaScript). */
+interface Props {
+  base: string;
+  status: 'open' | 'closed';
+}
+const { base, status } = Astro.props;
+---
+
+<nav class="tabs" aria-label="Tampilan percakapan">
+  <a href={base} aria-current={status === 'open' ? 'page' : undefined}>
+    Terbuka
+  </a>
+  <a href={`${base}?status=closed`} aria-current={status === 'closed' ? 'page' : undefined}>
+    Ditutup
+  </a>
+</nav>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+</style>

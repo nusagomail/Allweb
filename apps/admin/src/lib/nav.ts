@@ -10,6 +10,7 @@ export type SiteNavKey =
   | 'navigation'
   | 'redirects'
   | 'inbox'
+  | 'chat'
   | 'ai'
   | 'domains'
   | 'settings'
@@ -30,6 +31,7 @@ export const SITE_NAV: readonly SiteNavItem[] = [
   { key: 'navigation', label: 'Navigasi', sub: 'navigation' },
   { key: 'redirects', label: 'Redirect', sub: 'redirects' },
   { key: 'inbox', label: 'Pesan masuk', sub: 'inbox' },
+  { key: 'chat', label: 'Live chat', sub: 'chat' },
   { key: 'ai', label: 'AI', sub: 'ai' },
   { key: 'domains', label: 'Domain', sub: 'domains' },
   { key: 'settings', label: 'Pengaturan', sub: 'settings' },

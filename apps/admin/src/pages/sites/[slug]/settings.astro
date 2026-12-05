@@ -17,6 +17,11 @@ import {
 } from '@allweb/core';
 import { readFormLimited } from '@allweb/core/security';
 import { listSiteHostnames, LOCALES, updateSite, type UpdateSiteInput } from '@allweb/db';
+import {
+  liveChatSettingsSchema,
+  normalizeWhatsapp,
+  readLiveChatSettings,
+} from '@allweb/module-chat';
 import { contactSettingsSchema, readContactSettings } from '@allweb/module-contact';
 import { env } from 'cloudflare:workers';
 
@@ -31,7 +36,7 @@ const loaded = await loadSite(Astro.params['slug']);
 if (!loaded) return Astro.rewrite('/404');
 const { db, site } = loaded;
 const here = sitePath(site.slug, 'settings');
-type Section = SettingsSection | 'contact';
+type Section = SettingsSection | 'contact' | 'livechat';
 const SECTION_TITLES: Record<Section, string> = {
   general: 'Umum',
   appearance: 'Tampilan',
@@ -39,6 +44,7 @@ const SECTION_TITLES: Record<Section, string> = {
   modules: 'Modul',
   seo: 'SEO & mesin pencari',
   contact: 'Formulir kontak',
+  livechat: 'Live chat',
 };
 const FIELD_LABELS: Record<string, string> = {
   name: 'Nama situs',
@@ -55,6 +61,7 @@ const FIELD_LABELS: Record<string, string> = {
   'organization.address': 'Alamat',
   'organization.sameAs': 'Akun media sosial',
   notifyEmail: 'Email penerima',
+  whatsapp: 'Nomor WhatsApp',
 };
 const label = (path: string) => {
   const key = path.replace(/\.\d+$/, '');
@@ -67,7 +74,8 @@ let submitted: FormData | null = null;
 if (Astro.request.method === 'POST') {
   const form = (await readFormLimited(Astro.request, 16 * 1024)) ?? new FormData();
   const raw = form.get('section');
-  const section = [...SETTINGS_SECTIONS, 'contact'].find((s) => s === raw) as Section | undefined;
+  const section = [...SETTINGS_SECTIONS, 'contact', 'livechat'].find((s) => s === raw) as
+    Section | undefined;
   let patch: UpdateSiteInput | null = null;
   if (section === 'contact') {
     const email = form.get('notifyEmail');
@@ -75,6 +83,14 @@ if (Astro.request.method === 'POST') {
       notifyEmail: typeof email === 'string' && email.trim() !== '' ? email.trim() : undefined,
     });
     if (parsed.success) patch = { settings: { ...site.settings, contact: parsed.data } };
+    else issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+  } else if (section === 'livechat') {
+    const raw = form.get('whatsapp');
+    const number = typeof raw === 'string' ? normalizeWhatsapp(raw.trim()) : '';
+    const parsed = liveChatSettingsSchema.safeParse({
+      whatsapp: number === '' ? undefined : number,
+    });
+    if (parsed.success) patch = { settings: { ...site.settings, liveChat: parsed.data } };
     else issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
   } else if (section) {
     const result = parseSettingsSection(section, form, site);
@@ -103,7 +119,10 @@ if (Astro.request.method === 'POST') {
         action: 'site.update',
         entity: 'site',
         entityId: site.id,
-        diff: { section, ...(section === 'seo' || section === 'contact' ? {} : patch) },
+        diff: {
+          section,
+          ...(section === 'seo' || section === 'contact' || section === 'livechat' ? {} : patch),
+        },
       });
       return Astro.redirect(`${here}?done=${section}#${section}`, 303);
     }
@@ -127,6 +146,7 @@ const checked = (section: Section, name: string, v: string, saved: boolean): boo
 const seo = readSeoSettings(site.settings);
 const org = seo.organization ?? {};
 const contact = readContactSettings(site.settings);
+const liveChat = readLiveChatSettings(site.settings);
 const LOCALE_LABELS: Record<string, string> = { id: 'Bahasa Indonesia', en: 'Bahasa Inggris' };
 const AI_BOT_LABELS = {
   selective: {
@@ -389,6 +409,26 @@ const enabledLocales = site.enabledLocales as string[];
     <p class="muted">
       Setiap pesan baru dari form kontak dikirim ke email ini (selain tersimpan di “Pesan masuk”).
       Alamatnya harus sudah diverifikasi di Cloudflare; kosongkan bila tidak perlu email.
+    </p>
+    <button type="submit">Simpan</button>
+  </form>
+  <form method="post" id="livechat" class="card section" aria-labelledby="livechat-title">
+    <h2 id="livechat-title">{SECTION_TITLES.livechat}</h2>
+    <input type="hidden" name="section" value="livechat" />
+    <label>
+      <span>Nomor WhatsApp (opsional)</span>
+      <input
+        name="whatsapp"
+        type="tel"
+        inputmode="tel"
+        maxlength="20"
+        placeholder="mis. 0812 3456 7890"
+        value={value('livechat', 'whatsapp', liveChat.whatsapp)}
+      />
+    </label>
+    <p class="muted">
+      Bila diisi, widget chat menampilkan tombol “Chat lewat WhatsApp” sebagai pilihan lain. Live
+      chat sendiri dinyalakan lewat bagian Modul di atas; pesan masuk ke menu “Live chat”.
     </p>
     <button type="submit">Simpan</button>
   </form>

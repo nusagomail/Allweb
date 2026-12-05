@@ -16,6 +16,8 @@ declare global {
       path: string;
       /** Widget chatbot tampil (modul AI situs menyala & layanan tersedia, ADR 0032). */
       chat: boolean;
+      /** Live chat tampil (modul `livechat` menyala & layanan aktif, ADR 0033); `null` = tidak. */
+      liveChat: { whatsapp: string | null } | null;
     }
   }
 }

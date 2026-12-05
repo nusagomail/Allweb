@@ -3,6 +3,8 @@
   // Worker dashboard admin. Production = 'allweb-admin', staging = 'allweb-admin-staging'. JANGAN di-deploy sebelum Cloudflare Access aktif.
   // Pilih environment saat build: CLOUDFLARE_ENV=staging pnpm build (default: production).
   "name": "allweb-admin",
+  // Entry sendiri: meneruskan WebSocket live chat admin ke Durable Object (ADR 0033).
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
@@ -29,6 +31,10 @@
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "allweb-media-production" }],
   "kv_namespaces": [{ "binding": "CACHE", "id": "98e3b971199142ae93a239729f0edf00" }],
+  // Live chat (ADR 0033): Durable Object `ChatRoom` milik Worker situs publik.
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom", "script_name": "allweb" }],
+  },
 
   // ---- Preview per branch/PR (Workers Previews) ----
   // Selalu memakai resource STAGING, tidak pernah production.
@@ -54,6 +60,11 @@
     "kv_namespaces": [{ "binding": "CACHE", "id": "9c317257e6de41648f7002a447cd257b" }],
     // Antrean index konten untuk chatbot (ADR 0031), dikonsumsi Worker allweb-jobs-staging.
     "queues": { "producers": [{ "binding": "INDEX_QUEUE", "queue": "allweb-index-staging" }] },
+    "durable_objects": {
+      "bindings": [
+        { "name": "CHAT_ROOM", "class_name": "ChatRoom", "script_name": "allweb-staging" },
+      ],
+    },
   },
 
   "env": {
@@ -81,6 +92,12 @@
       "kv_namespaces": [{ "binding": "CACHE", "id": "9c317257e6de41648f7002a447cd257b" }],
       // Antrean index konten untuk chatbot (ADR 0031), dikonsumsi Worker allweb-jobs-staging.
       "queues": { "producers": [{ "binding": "INDEX_QUEUE", "queue": "allweb-index-staging" }] },
+      // Live chat (ADR 0033): Durable Object milik Worker situs staging.
+      "durable_objects": {
+        "bindings": [
+          { "name": "CHAT_ROOM", "class_name": "ChatRoom", "script_name": "allweb-staging" },
+        ],
+      },
     },
   },
 }

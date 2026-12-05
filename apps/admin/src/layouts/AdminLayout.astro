@@ -4,7 +4,13 @@
  * dan identitas; menu per situs saat sebuah situs dipilih. Tanpa JavaScript: dropdown memakai
  * <details>, mode warna memakai form POST.
  */
-import { countNewMessagesBySite, createDb, listSites, type Site } from '@allweb/db';
+import {
+  countNewMessagesBySite,
+  countUnreadChatsBySite,
+  createDb,
+  listSites,
+  type Site,
+} from '@allweb/db';
 import { env } from 'cloudflare:workers';
 
 import { SITE_NAV, type SiteNavKey } from '../lib/nav';
@@ -15,14 +21,26 @@ interface Props {
   title: string;
   /** Situs yang sedang dikelola; kosong = tampilan "Semua situs". */
   site?: Site;
-  active?: SiteNavKey | 'all' | 'activity' | 'inbox-all';
+  active?: SiteNavKey | 'all' | 'activity' | 'inbox-all' | 'chat-all';
 }
 
 const { title, site, active } = Astro.props;
 const { user, theme } = Astro.locals;
 const db = createDb(env.DB);
-const [sites, newCounts] = await Promise.all([listSites(db), countNewMessagesBySite(db)]);
+const [sites, newCounts, chatCounts] = await Promise.all([
+  listSites(db),
+  countNewMessagesBySite(db),
+  countUnreadChatsBySite(db),
+]);
 const newTotal = [...newCounts.values()].reduce((a, b) => a + b, 0);
+const chatTotal = [...chatCounts.values()].reduce((a, b) => a + b, 0);
+/** Lencana angka per menu situs. */
+const badge = (key: SiteNavKey, siteId: string): number =>
+  key === 'inbox'
+    ? (newCounts.get(siteId as Site['id']) ?? 0)
+    : key === 'chat'
+      ? (chatCounts.get(siteId as Site['id']) ?? 0)
+      : 0;
 const returnPath = Astro.url.pathname;
 ---
 
@@ -52,6 +70,14 @@ const returnPath = Astro.url.pathname;
         data-testid="inbox-link"
       >
         Pesan masuk{newTotal > 0 && <span class="count">{newTotal} baru</span>}
+      </a>
+      <a
+        class="inbox-link"
+        href="/chat"
+        aria-current={active === 'chat-all' ? 'page' : undefined}
+        data-testid="chat-link"
+      >
+        Live chat{chatTotal > 0 && <span class="count">{chatTotal} baru</span>}
       </a>
 
       <details class="switcher">
@@ -120,8 +146,8 @@ const returnPath = Astro.url.pathname;
                     aria-current={item.key === active ? 'page' : undefined}
                   >
                     {item.label}
-                    {item.key === 'inbox' && (newCounts.get(site.id) ?? 0) > 0 && (
-                      <span class="count">{newCounts.get(site.id)}</span>
+                    {badge(item.key, site.id) > 0 && (
+                      <span class="count">{badge(item.key, site.id)}</span>
                     )}
                   </a>
                 )}

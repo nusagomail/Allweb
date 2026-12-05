@@ -1,0 +1,30 @@
+---
+/** Live chat gabungan semua situs (ADR 0033), terbaru di atas. */
+import { countUnreadChatsBySite, createDb, listChatInbox, listSites } from '@allweb/db';
+import { env } from 'cloudflare:workers';
+
+import ChatList from '../components/chat/ChatList.astro';
+import ChatNotifier from '../components/chat/ChatNotifier.svelte';
+import ChatTabs from '../components/chat/ChatTabs.astro';
+import AdminLayout from '../layouts/AdminLayout.astro';
+
+const status = Astro.url.searchParams.get('status') === 'closed' ? 'closed' : 'open';
+const db = createDb(env.DB);
+const [sites, conversations, unread] = await Promise.all([
+  listSites(db),
+  listChatInbox(db, { status }),
+  countUnreadChatsBySite(db),
+]);
+const sitesById = new Map(sites.map((s) => [s.id as string, s]));
+const total = [...unread.values()].reduce((a, b) => a + b, 0);
+---
+
+<AdminLayout title="Live chat" active="chat-all">
+  <h1>Live chat semua situs</h1>
+  <p class="muted">
+    Percakapan pengunjung dari semua situs. Buka percakapan untuk membalas langsung.
+  </p>
+  <ChatNotifier client:idle endpoint="/api/chat/unread" initial={total} />
+  <ChatTabs base="/chat" status={status} />
+  <ChatList conversations={conversations} sitesById={sitesById} showSite />
+</AdminLayout>
