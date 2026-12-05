@@ -13,7 +13,7 @@ test.describe('Live chat admin', () => {
 
   test('pengunjung ↔ admin realtime, tutup, hapus', async ({ page, browser }, info) => {
     test.setTimeout(90_000);
-    const name = `Tamu chat ${info.project.name}`;
+    const name = `Tamu chat ${info.project.name} ${String(info.retry)}-${String(Date.now() % 100_000)}`;
 
     // Perangkat pengunjung.
     const visitorContext = await browser.newContext({
