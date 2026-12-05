@@ -5,12 +5,14 @@
 
 export type AssistPayload =
   | { task: 'summarize' | 'seo'; locale: string; title: string; text: string }
-  | { task: 'draft'; locale: string; title: string; notes: string };
+  | { task: 'draft'; locale: string; title: string; notes: string }
+  | { task: 'translate'; from: string; to: string; items: string[] };
 
 export interface AssistResults {
   summarize: { task: 'summarize'; excerpt: string };
   seo: { task: 'seo'; seoTitle: string; seoDescription: string };
   draft: { task: 'draft'; paragraphs: string[] };
+  translate: { task: 'translate'; items: string[] };
 }
 
 export type AssistReply<T> = { ok: true; result: T } | { ok: false; error: string };
@@ -69,3 +71,38 @@ export function blocksToText(blocks: readonly { data: unknown }[]): string {
 }
 
 export const AI_FILLED = 'Saran AI dimasukkan. Periksa dan ubah bila perlu, lalu Simpan draf.';
+
+/** Pengubah satu teks (sama dengan `TextMapper` di @allweb/blocks). */
+type Mapper = (text: string) => string;
+
+/**
+ * Terjemahkan struktur apa pun yang teksnya bisa dipetakan (ADR 0030): `map` dipanggil dua
+ * kali, pertama untuk mengumpulkan teks berurutan, lalu untuk memasang terjemahan di urutan
+ * yang sama. Hasil berupa salinan baru; isi editor diganti oleh pemanggil.
+ */
+export async function translateWith<T>(
+  url: string,
+  from: string,
+  to: string,
+  map: (fn: Mapper) => T,
+): Promise<AssistReply<T>> {
+  const texts: string[] = [];
+  map((s) => {
+    texts.push(s);
+    return s;
+  });
+  if (texts.every((t) => t.trim() === '')) {
+    return { ok: false, error: 'Belum ada teks untuk diterjemahkan di bahasa asal.' };
+  }
+  const r = await callAssist(url, { task: 'translate', from, to, items: texts });
+  if (!r.ok) return r;
+  let i = 0;
+  const value = map((s) => r.result.items[i++] ?? s);
+  return { ok: true, result: value };
+}
+
+/** Terapkan `fn` hanya pada teks yang berisi. */
+export const mapText = (fn: Mapper, s: string): string => (s.trim() === '' ? s : fn(s));
+
+export const TRANSLATED = (from: string) =>
+  `Draf terjemahan dari bahasa ${from} dimasukkan. Periksa setiap bagian, lalu Simpan draf.`;

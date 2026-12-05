@@ -129,4 +129,53 @@ test.describe('AI per situs', () => {
     await page.getByRole('button', { name: 'Ya, hapus' }).click();
     await expect(page.getByRole('status')).toContainText('Media dihapus');
   });
+
+  test('terjemahan AI halaman: teks diterjemahkan, susunan blok disalin (belum disimpan)', async ({
+    page,
+  }) => {
+    page.on('dialog', (d) => void d.accept());
+    await page.goto('/sites/demo-a/pages/demo-a-page-home?lang=en');
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    const count = await page.locator('.blocks > li').count();
+    const translate = page.getByRole('region', { name: 'Terjemahan AI' });
+    await expect(translate.getByLabel('Terjemahkan dari')).toHaveValue('id');
+    await translate.getByRole('button', { name: 'Buat draf terjemahan' }).click();
+    await expect(page.getByRole('status')).toContainText('Draf terjemahan dari bahasa Indonesia');
+    await expect(page.getByLabel('Judul halaman')).toHaveValue(/^\[AI tes:translate\] t\d+$/);
+    await expect(page.locator('.blocks > li')).toHaveCount(count);
+    await expect(page.locator('.rte-content').first()).toContainText('[AI tes:translate]');
+    await expect(page.getByText('Ada perubahan yang belum disimpan.')).toBeVisible();
+  });
+
+  test('terjemahan AI artikel: draf bahasa Inggris dari Indonesia lalu disimpan', async ({
+    page,
+  }, info) => {
+    page.on('dialog', (d) => void d.accept());
+    const slug = `uji-terjemah-${info.project.name}-${String(Date.now() % 1_000_000)}`;
+    await page.goto('/sites/demo-a/blog');
+    await page.getByLabel('Judul').fill('Roti pagi');
+    await page.getByLabel('Alamat (slug)').fill(slug);
+    await page.getByRole('button', { name: 'Buat artikel (draf)' }).click();
+    await expect(page.getByTestId('post-state')).toHaveText('Draf (belum terbit)');
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await page.getByLabel('Ringkasan').fill('Roti hangat setiap pagi.');
+    await page.getByRole('textbox', { name: 'Isi' }).click();
+    await page.keyboard.type('Kami memanggang roti sejak subuh.');
+    await page.getByRole('button', { name: 'Simpan draf' }).click();
+    await expect(page.getByRole('status')).toContainText('Draf tersimpan');
+
+    await page.goto(`${page.url().split('?')[0] ?? ''}?lang=en`);
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await page
+      .getByRole('region', { name: 'Terjemahan AI' })
+      .getByRole('button', { name: 'Buat draf terjemahan' })
+      .click();
+    await expect(page.getByLabel('Judul artikel')).toHaveValue('[AI tes:translate] t0');
+    await expect(page.getByLabel('Ringkasan')).toHaveValue('[AI tes:translate] t1');
+    await expect(page.getByRole('textbox', { name: 'Isi' })).toContainText('[AI tes:translate] t2');
+    await page.getByRole('button', { name: 'Simpan draf' }).click();
+    await expect(page.getByRole('status')).toContainText('Draf tersimpan');
+    await page.reload();
+    await expect(page.getByLabel('Judul artikel')).toHaveValue('[AI tes:translate] t0');
+  });
 });

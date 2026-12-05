@@ -137,6 +137,27 @@ const DONE: Record<string, string> = {
 const done = DONE[Astro.url.searchParams.get('done') ?? ''];
 const neverPublished = data.page.status !== 'published' && !data.page.publishedAt;
 const title = source?.title ?? '';
+const aiUrl = assistUrl(site);
+/** Bahasa lain yang punya isi → sumber terjemahan AI (ADR 0030). */
+const translateSources = aiUrl
+  ? (site.enabledLocales as Locale[]).flatMap((l) => {
+      const src = l === locale ? undefined : (data.drafts[l] ?? data.live[l]);
+      return src
+        ? [
+            {
+              locale: l,
+              label: LOCALE_LABELS[l] ?? l,
+              value: {
+                title: src.title,
+                seoTitle: src.seoTitle ?? '',
+                seoDescription: src.seoDescription ?? '',
+                blocks: toEditorBlocks(src.blocks),
+              },
+            },
+          ]
+        : [];
+    })
+  : [];
 ---
 
 <AdminLayout title={`${title || 'Halaman'} · ${site.name}`} site={site} active="pages">
@@ -206,7 +227,8 @@ const title = source?.title ?? '';
 
   <BlockEditor
     client:load
-    assistUrl={assistUrl(site)}
+    assistUrl={aiUrl}
+    translateSources={translateSources}
     saveUrl={`/api/sites/${site.slug}/pages/${pageId}/draft`}
     previewUrl={`${sitePath(site.slug, `pages/${pageId}/preview`)}?lang=${locale}`}
     publishAction={here}

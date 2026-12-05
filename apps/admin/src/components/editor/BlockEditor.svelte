@@ -5,14 +5,34 @@
    * memvalidasi setiap blok dengan schema Zod (`parseBlock`). Tidak ada yang tampil di situs
    * publik sebelum "Terbitkan".
    */
-  import { BLOCK_FORMS, BLOCK_STARTERS, BLOCK_TYPES, BLOCK_VERSIONS } from '@allweb/blocks';
+  import {
+    BLOCK_FORMS,
+    BLOCK_STARTERS,
+    BLOCK_TYPES,
+    BLOCK_VERSIONS,
+    mapBlockText,
+  } from '@allweb/blocks';
 
   import { untrack } from 'svelte';
 
-  import { AI_FILLED, blocksToText, callAssist } from './assist';
+  import {
+    AI_FILLED,
+    blocksToText,
+    callAssist,
+    mapText,
+    TRANSLATED,
+    translateWith,
+  } from './assist';
   import FieldInput from './FieldInput.svelte';
   import RichTextEditor from './RichTextEditor.svelte';
-  import type { BlockType, Data, EditorBlock, Issue, MediaOption } from './types';
+  import type { BlockType, Data, EditorBlock, Issue, MediaOption, TranslateSource } from './types';
+
+  interface PageFields {
+    title: string;
+    seoTitle: string;
+    seoDescription: string;
+    blocks: EditorBlock[];
+  }
 
   interface Props {
     saveUrl: string;
@@ -20,7 +40,7 @@
     publishAction: string;
     locale: string;
     localeLabel: string;
-    initial: { title: string; seoTitle: string; seoDescription: string; blocks: EditorBlock[] };
+    initial: PageFields;
     media: MediaOption[];
     /** Ada perubahan tersimpan yang belum terbit (di bahasa mana pun). */
     canPublish: boolean;
@@ -28,6 +48,8 @@
     notices?: Partial<Record<BlockType, string>>;
     /** Endpoint asisten AI; `null` = AI mati untuk situs ini. */
     assistUrl?: string | null;
+    /** Isi bahasa lain untuk terjemahan AI (kosong = tidak ditawarkan). */
+    translateSources?: TranslateSource<PageFields>[];
   }
 
   const {
@@ -41,6 +63,7 @@
     canPublish,
     notices = {},
     assistUrl = null,
+    translateSources = [],
   }: Props = $props();
 
   // Salinan lokal yang bisa diedit, diambil SEKALI dari props (sengaja tidak reaktif:
@@ -64,6 +87,42 @@
   };
 
   let aiBusy = $state(false);
+  let translating = $state(false);
+  let translateFrom = $state(untrack(() => translateSources[0]?.locale ?? ''));
+  /** Naik setelah terjemahan supaya editor teks kaya di setiap blok dibuat ulang. */
+  let generation = $state(0);
+
+  async function translate() {
+    const src = translateSources.find((t) => t.locale === translateFrom);
+    if (!assistUrl || aiBusy || translating || !src) return;
+    if (
+      (title.trim() !== '' || blocks.length > 0) &&
+      !confirm(`Isi bahasa ${localeLabel} akan diganti dengan terjemahan AI. Lanjutkan?`)
+    ) {
+      return;
+    }
+    translating = true;
+    status = null;
+    const v = src.value;
+    const r = await translateWith(assistUrl, src.locale, locale, (fn) => ({
+      title: mapText(fn, v.title),
+      seoTitle: mapText(fn, v.seoTitle),
+      seoDescription: mapText(fn, v.seoDescription),
+      blocks: v.blocks.map((b) => ({ ...b, data: mapBlockText(b.type, b.data, fn) })),
+    }));
+    translating = false;
+    if (!r.ok) {
+      status = { kind: 'error', text: r.error };
+      return;
+    }
+    title = r.result.title;
+    seoTitle = r.result.seoTitle;
+    seoDescription = r.result.seoDescription;
+    blocks.splice(0, blocks.length, ...r.result.blocks);
+    generation++;
+    touch();
+    status = { kind: 'ok', text: TRANSLATED(src.label) };
+  }
   async function suggestSeo() {
     if (!assistUrl || aiBusy) return;
     aiBusy = true;
@@ -191,6 +250,27 @@
 </script>
 
 <div class="editor">
+  {#if assistUrl && translateSources.length > 0}
+    <section class="card translate" aria-labelledby="translate-title">
+      <h2 id="translate-title">Terjemahan AI</h2>
+      <p class="muted">
+        Buat draf {localeLabel} dari bahasa lain: teks diterjemahkan, susunan blok, gambar, dan tautan
+        disalin. Isi {localeLabel} yang sekarang akan diganti; periksa setiap blok sebelum menyimpan dan
+        menerbitkan.
+      </p>
+      <div class="field">
+        <label for="translate-from">Terjemahkan dari</label>
+        <select id="translate-from" bind:value={translateFrom}>
+          {#each translateSources as src (src.locale)}
+            <option value={src.locale}>{src.label}</option>
+          {/each}
+        </select>
+      </div>
+      <button type="button" class="ai" onclick={translate} disabled={translating || aiBusy}>
+        {translating ? 'AI sedang menerjemahkan…' : 'Buat draf terjemahan'}
+      </button>
+    </section>
+  {/if}
   <section class="card" aria-labelledby="page-fields">
     <h2 id="page-fields">Isi halaman ({localeLabel})</h2>
     <div class="field">
@@ -236,127 +316,133 @@
     <p class="muted">Belum ada blok. Tambahkan blok pertama di bawah.</p>
   {/if}
 
-  <ol class="blocks">
-    {#each blocks as block, index (block.id)}
-      {@const form = BLOCK_FORMS[block.type]}
-      {@const blockIssues = issuesFor(index)}
-      <li class="card block" class:has-error={blockIssues.length > 0} data-block-type={block.type}>
-        <div class="block-head">
-          <button
-            type="button"
-            class="toggle"
-            id={`block-${block.id}`}
-            aria-expanded={!collapsed[block.id]}
-            onclick={() => (collapsed[block.id] = !collapsed[block.id])}
-          >
-            <span class="num">{index + 1}</span>
-            <strong>{form.label}</strong>
-            <span class="muted id">#{block.id}</span>
-          </button>
-          <span class="tools">
+  {#key generation}
+    <ol class="blocks">
+      {#each blocks as block, index (block.id)}
+        {@const form = BLOCK_FORMS[block.type]}
+        {@const blockIssues = issuesFor(index)}
+        <li
+          class="card block"
+          class:has-error={blockIssues.length > 0}
+          data-block-type={block.type}
+        >
+          <div class="block-head">
             <button
               type="button"
-              onclick={() => move(index, -1)}
-              disabled={index === 0}
-              aria-label={`Naikkan blok ${index + 1}`}
+              class="toggle"
+              id={`block-${block.id}`}
+              aria-expanded={!collapsed[block.id]}
+              onclick={() => (collapsed[block.id] = !collapsed[block.id])}
             >
-              ↑
+              <span class="num">{index + 1}</span>
+              <strong>{form.label}</strong>
+              <span class="muted id">#{block.id}</span>
             </button>
-            <button
-              type="button"
-              onclick={() => move(index, 1)}
-              disabled={index === blocks.length - 1}
-              aria-label={`Turunkan blok ${index + 1}`}
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              onclick={() => remove(index)}
-              aria-label={`Hapus blok ${index + 1}`}
-            >
-              Hapus
-            </button>
-          </span>
-        </div>
-
-        {#if blockIssues.length > 0}
-          <ul class="error-list">
-            {#each blockIssues as issue (issue.path + issue.message)}
-              <li>
-                {issue.path.replace(`blocks.${String(index)}`, '').replace(/^\./, '') || 'blok'}: {issue.message}
-              </li>
-            {/each}
-          </ul>
-        {/if}
-
-        {#if !collapsed[block.id]}
-          <div class="block-body">
-            {#if form.variants}
-              {@const variant =
-                form.variants.options.find(
-                  (o) => o.value === block.data[form.variants?.key ?? ''],
-                ) ?? form.variants.options[0]}
-              <div class="field">
-                <label for={`b${block.id}-provider`}>{form.variants.label}</label>
-                <select
-                  id={`b${block.id}-provider`}
-                  value={variant?.value}
-                  onchange={(e) => setVariant(block, e.currentTarget.value)}
-                >
-                  {#each form.variants.options as option (option.value)}
-                    <option value={option.value}>{option.label}</option>
-                  {/each}
-                </select>
-              </div>
-            {/if}
-            {#each form.fields as field (field.key)}
-              {#if field.kind === 'richtext'}
-                <div class="field">
-                  <span class="label" id={`b${block.id}-text-label`}>{field.label}</span>
-                  <RichTextEditor
-                    id={`b${block.id}-text`}
-                    labelledby={`b${block.id}-text-label`}
-                    value={block.data[field.key]}
-                    onchange={(doc) => {
-                      block.data[field.key] = doc;
-                      touch();
-                    }}
-                  />
-                </div>
-              {:else}
-                <FieldInput
-                  {field}
-                  bind:data={block.data}
-                  {media}
-                  idPrefix={`b${block.id}`}
-                  onchange={touch}
-                />
-              {/if}
-            {/each}
-            {#if form.variants}
-              {@const variant =
-                form.variants.options.find(
-                  (o) => o.value === block.data[form.variants?.key ?? ''],
-                ) ?? form.variants.options[0]}
-              {#each variant?.fields ?? [] as field (field.key)}
-                <FieldInput
-                  {field}
-                  bind:data={block.data}
-                  {media}
-                  idPrefix={`b${block.id}`}
-                  onchange={touch}
-                />
-              {/each}
-            {/if}
-            {#if notices[block.type]}
-              <p class="notice" role="note">{notices[block.type]}</p>
-            {/if}
+            <span class="tools">
+              <button
+                type="button"
+                onclick={() => move(index, -1)}
+                disabled={index === 0}
+                aria-label={`Naikkan blok ${index + 1}`}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onclick={() => move(index, 1)}
+                disabled={index === blocks.length - 1}
+                aria-label={`Turunkan blok ${index + 1}`}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                onclick={() => remove(index)}
+                aria-label={`Hapus blok ${index + 1}`}
+              >
+                Hapus
+              </button>
+            </span>
           </div>
-        {/if}
-      </li>
-    {/each}
-  </ol>
+
+          {#if blockIssues.length > 0}
+            <ul class="error-list">
+              {#each blockIssues as issue (issue.path + issue.message)}
+                <li>
+                  {issue.path.replace(`blocks.${String(index)}`, '').replace(/^\./, '') || 'blok'}: {issue.message}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+
+          {#if !collapsed[block.id]}
+            <div class="block-body">
+              {#if form.variants}
+                {@const variant =
+                  form.variants.options.find(
+                    (o) => o.value === block.data[form.variants?.key ?? ''],
+                  ) ?? form.variants.options[0]}
+                <div class="field">
+                  <label for={`b${block.id}-provider`}>{form.variants.label}</label>
+                  <select
+                    id={`b${block.id}-provider`}
+                    value={variant?.value}
+                    onchange={(e) => setVariant(block, e.currentTarget.value)}
+                  >
+                    {#each form.variants.options as option (option.value)}
+                      <option value={option.value}>{option.label}</option>
+                    {/each}
+                  </select>
+                </div>
+              {/if}
+              {#each form.fields as field (field.key)}
+                {#if field.kind === 'richtext'}
+                  <div class="field">
+                    <span class="label" id={`b${block.id}-text-label`}>{field.label}</span>
+                    <RichTextEditor
+                      id={`b${block.id}-text`}
+                      labelledby={`b${block.id}-text-label`}
+                      value={block.data[field.key]}
+                      onchange={(doc) => {
+                        block.data[field.key] = doc;
+                        touch();
+                      }}
+                    />
+                  </div>
+                {:else}
+                  <FieldInput
+                    {field}
+                    bind:data={block.data}
+                    {media}
+                    idPrefix={`b${block.id}`}
+                    onchange={touch}
+                  />
+                {/if}
+              {/each}
+              {#if form.variants}
+                {@const variant =
+                  form.variants.options.find(
+                    (o) => o.value === block.data[form.variants?.key ?? ''],
+                  ) ?? form.variants.options[0]}
+                {#each variant?.fields ?? [] as field (field.key)}
+                  <FieldInput
+                    {field}
+                    bind:data={block.data}
+                    {media}
+                    idPrefix={`b${block.id}`}
+                    onchange={touch}
+                  />
+                {/each}
+              {/if}
+              {#if notices[block.type]}
+                <p class="notice" role="note">{notices[block.type]}</p>
+              {/if}
+            </div>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+  {/key}
 
   <div class="card add-block">
     <label for="new-block-type">Tambah blok</label>
