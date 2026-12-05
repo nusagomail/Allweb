@@ -20,6 +20,7 @@
     "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
+    "@allweb/module-ai": "workspace:*",
     "@allweb/module-blog": "workspace:*",
     "@allweb/module-contact": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",

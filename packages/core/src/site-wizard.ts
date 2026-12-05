@@ -48,6 +48,7 @@ const wizardSchema = z
     defaultLocale: z.enum(LOCALES, 'Pilih bahasa utama'),
     blog: z.boolean(),
     tools: z.boolean().default(false),
+    ai: z.boolean().default(false),
     domain: z.string().max(300),
   })
   .refine((v) => v.enabledLocales.includes(v.defaultLocale), {
@@ -78,6 +79,7 @@ export function readNewSiteForm(form: FormLike): Record<string, unknown> {
     defaultLocale: text('defaultLocale'),
     blog: form.get('blog') === 'on',
     tools: form.get('tools') === 'on',
+    ai: form.get('ai') === 'on',
     domain: text('domain'),
   };
 }
@@ -115,7 +117,9 @@ export async function createSiteFromWizard(
   });
   const scope = forSite(db, site.id);
   const updated =
-    (await updateSite(db, site.id, { modules: { blog: data.blog, tools: data.tools } })) ?? site;
+    (await updateSite(db, site.id, {
+      modules: { blog: data.blog, tools: data.tools, ai: data.ai },
+    })) ?? site;
   if (domain) {
     const added = await addDomain(db, scope, domain);
     if (!added.ok) domain = null;

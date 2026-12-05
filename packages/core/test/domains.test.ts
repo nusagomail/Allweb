@@ -145,7 +145,7 @@ describe('wizard situs baru', () => {
       slug: 'bengkel-maju',
       status: 'draft',
       enabledLocales: ['id'],
-      modules: { blog: true, tools: false },
+      modules: { blog: true, tools: false, ai: false },
     });
     expect(domain).toBe('bengkelmaju.com');
     const scope = forSite(db, site.id);

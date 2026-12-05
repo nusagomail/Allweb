@@ -52,4 +52,5 @@
 
 ## Keputusan
 
-Menunggu penerimaan Fase 2 oleh pemilik.
+Fase 2 **diterima** pemilik (2026-12-05). Pemilik memasang kalkulator di situs demo staging
+sendiri. Lanjut ke Fase 3 (AI).
