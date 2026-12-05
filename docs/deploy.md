@@ -11,6 +11,7 @@ Alur (ADR 0005): **PR → preview** (resource staging) · **merge ke `main` → 
 | `allweb-staging`            | `main`       | `CLOUDFLARE_ENV=staging` | `apps/web`     | `pnpm run build` | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
 | `allweb-admin-staging`      | `main`       | `CLOUDFLARE_ENV=staging` | `apps/admin`   | `pnpm run build` | `npx wrangler deploy`                                                 |
 | `allweb-admin` (production) | belum dibuat | –                        | `apps/admin`   | –                | –                                                                     |
+| `allweb-jobs-staging`       | `main`       | (tidak ada)              | `apps/jobs`    | `true`           | `npx wrangler deploy --env staging`                                   |
 
 URL: production `https://allweb.nusagomail.workers.dev`, staging `https://allweb-staging.nusagomail.workers.dev`, admin staging `https://allweb-admin-staging.nusagomail.workers.dev` (wajib login).
 

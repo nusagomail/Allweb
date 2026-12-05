@@ -1,0 +1,26 @@
+{
+  "name": "@allweb/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker latar belakang: konsumen Queue (index konten untuk chatbot, ADR 0031).",
+  "scripts": {
+    "cf-typegen": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "deploy": "wrangler deploy --env staging"
+  },
+  "dependencies": {
+    "@allweb/blocks": "workspace:*",
+    "@allweb/core": "workspace:*",
+    "@allweb/db": "workspace:*",
+    "@allweb/module-ai": "workspace:*",
+    "@allweb/module-blog": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}

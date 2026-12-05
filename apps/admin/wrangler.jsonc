@@ -52,6 +52,8 @@
     ],
     "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "allweb-media-staging" }],
     "kv_namespaces": [{ "binding": "CACHE", "id": "9c317257e6de41648f7002a447cd257b" }],
+    // Antrean index konten untuk chatbot (ADR 0031), dikonsumsi Worker allweb-jobs-staging.
+    "queues": { "producers": [{ "binding": "INDEX_QUEUE", "queue": "allweb-index-staging" }] },
   },
 
   "env": {
@@ -77,6 +79,8 @@
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "allweb-media-staging" }],
       "kv_namespaces": [{ "binding": "CACHE", "id": "9c317257e6de41648f7002a447cd257b" }],
+      // Antrean index konten untuk chatbot (ADR 0031), dikonsumsi Worker allweb-jobs-staging.
+      "queues": { "producers": [{ "binding": "INDEX_QUEUE", "queue": "allweb-index-staging" }] },
     },
   },
 }

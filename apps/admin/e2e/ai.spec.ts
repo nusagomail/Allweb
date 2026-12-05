@@ -30,10 +30,29 @@ test.describe('AI per situs', () => {
     expect(await usage()).toBeGreaterThan(before);
   });
 
+  test('index ulang konten masuk antrean (ADR 0031)', async ({ page }) => {
+    await page.goto('/sites/demo-a/ai');
+    const card = page.getByTestId('ai-index');
+    await card.getByRole('button', { name: 'Index ulang semua konten' }).click();
+    // Demo A punya halaman & artikel; antrean palsu di mode tes menerima semuanya.
+    await expect(page.getByTestId('ai-index-result')).toContainText(/[1-9]\d* konten dimasukkan/);
+
+    // Situs tanpa modul AI: tombol mati dan permintaan langsung ditolak.
+    await page.goto('/sites/demo-b/ai');
+    await expect(
+      page.getByTestId('ai-index').getByRole('button', { name: 'Index ulang semua konten' }),
+    ).toBeDisabled();
+    const res = await page.request.post('/sites/demo-b/ai', {
+      form: { action: 'reindex' },
+      headers: { origin: new URL(page.url()).origin },
+    });
+    expect(res.status()).toBe(422);
+  });
+
   test('modul mati: form nonaktif dan arahan ke Pengaturan', async ({ page }) => {
     await page.goto('/sites/demo-b/ai');
     await expect(page.getByTestId('ai-module')).toContainText('Mati');
-    await expect(page.getByRole('note')).toContainText('Pengaturan → Modul');
+    await expect(page.getByRole('note').first()).toContainText('Pengaturan → Modul');
     await expect(page.getByRole('button', { name: 'Kirim ke AI' })).toBeDisabled();
 
     // Permintaan langsung tetap ditolak di server.

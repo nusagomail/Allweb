@@ -1,0 +1,62 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Worker latar belakang (BLUEPRINT §5 `apps/jobs`): konsumen Queue index konten (ADR 0031).
+  // Hanya STAGING yang di-deploy (Workers Builds `allweb-jobs-staging`, `wrangler deploy --env staging`).
+  // Konfigurasi production sengaja tanpa AI/Vectorize/Queue sampai pemilik menyetujui.
+  "name": "allweb-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // ---- Production (belum dipakai) ----
+  "vars": {
+    "APP_ENV": "production",
+    "AI_GATEWAY_ID": "",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "allweb-production",
+      "database_id": "5632edc9-e5ea-40e6-a81b-10b771ee42b7",
+    },
+  ],
+
+  "env": {
+    // ---- Staging ----
+    "staging": {
+      "vars": {
+        "APP_ENV": "staging",
+        "AI_GATEWAY_ID": "allweb-staging",
+      },
+      // Workers AI lewat AI Gateway staging (batas: 30 permintaan/menit, $0,50/hari).
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "allweb-staging",
+          "database_id": "67bb7260-b2b8-4121-b05f-17e1267f9c2f",
+        },
+      ],
+      // Index vektor 1024 dimensi (bge-m3, cosine); namespace = siteId.
+      "vectorize": [{ "binding": "VECTORIZE", "index_name": "allweb-content-staging" }],
+      "queues": {
+        // Produser dipakai untuk menjadwal ulang artikel terjadwal (> 12 jam).
+        "producers": [{ "binding": "INDEX_QUEUE", "queue": "allweb-index-staging" }],
+        "consumers": [
+          {
+            "queue": "allweb-index-staging",
+            // Kecil & satu per satu supaya tidak melewati batas 30 permintaan/menit gateway.
+            "max_batch_size": 5,
+            "max_batch_timeout": 5,
+            "max_concurrency": 1,
+            "max_retries": 5,
+            "retry_delay": 60,
+          },
+        ],
+      },
+    },
+  },
+}
