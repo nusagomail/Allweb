@@ -24,6 +24,7 @@ import { assistUrl } from '../../../../../lib/ai';
 import { audit } from '../../../../../lib/audit';
 import { formatDateTime } from '../../../../../lib/format';
 import { sitePath } from '../../../../../lib/paths';
+import { queueIndex } from '../../../../../lib/indexing';
 import { afterPublish } from '../../../../../lib/publish';
 import { loadSite } from '../../../../../lib/site';
 
@@ -60,6 +61,7 @@ if (Astro.request.method === 'POST') {
         result.value.locales.map((l) => ({ path: pagePath(result.value.page.slug), locale: l })),
         (task) => Astro.locals.cfContext.waitUntil(task),
       );
+      await queueIndex(site, [{ kind: 'page', id: pageId }]);
       return Astro.redirect(`${here}&done=published`, 303);
     }
     errors = result.issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message));
@@ -84,6 +86,7 @@ if (Astro.request.method === 'POST') {
         entityId: pageId,
         diff: { slug: result.value.slug },
       });
+      await queueIndex(site, [{ kind: 'page', id: pageId }]);
       return Astro.redirect(`${here}&done=slug`, 303);
     }
     errors = result.issues.map((i) => i.message);

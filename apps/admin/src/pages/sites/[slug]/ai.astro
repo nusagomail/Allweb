@@ -9,6 +9,8 @@ import { env } from 'cloudflare:workers';
 
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { aiSetup } from '../../../lib/ai';
+import { audit } from '../../../lib/audit';
+import { indexingAvailable, queueReindexAll } from '../../../lib/indexing';
 import { sitePath } from '../../../lib/paths';
 import { loadSite } from '../../../lib/site';
 
@@ -21,9 +23,24 @@ const TRY_MAX_CHARS = 2000;
 
 let prompt = '';
 let result: AiRunResult | null = null;
-if (Astro.request.method === 'POST') {
-  const form = await readFormLimited(Astro.request, 16 * 1024);
-  const v = form?.get('prompt');
+let queued: number | null = null;
+const form =
+  Astro.request.method === 'POST' ? await readFormLimited(Astro.request, 16 * 1024) : null;
+if (form?.get('action') === 'reindex') {
+  if (indexingAvailable(site)) {
+    queued = await queueReindexAll(site);
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'ai.reindex',
+      entity: 'site',
+      entityId: site.id,
+      diff: { queued },
+    });
+  } else {
+    Astro.response.status = 422;
+  }
+} else if (form) {
+  const v = form.get('prompt');
   prompt = typeof v === 'string' ? v.trim().slice(0, TRY_MAX_CHARS) : '';
   result = await runAi({
     setup,
@@ -48,6 +65,7 @@ if (Astro.request.method === 'POST') {
 const status = await aiStatus(setup, env.CACHE, site);
 const settingsHref = `${sitePath(site.slug, 'settings')}#modules`;
 const ready = status.configured && status.moduleEnabled;
+const canIndex = indexingAvailable(site);
 ---
 
 <AdminLayout title={`AI · ${site.name}`} site={site} active="ai">
@@ -80,6 +98,7 @@ const ready = status.configured && status.moduleEnabled;
 
   <form method="post" class="card try" aria-labelledby="try-title">
     <h2 id="try-title">Coba AI</h2>
+    <input type="hidden" name="action" value="try" />
     {!ready && (
       <p class="notice" role="note">
         {status.configured ? AI_FAILURE_MESSAGES.module_off : AI_FAILURE_MESSAGES.not_configured}
@@ -112,6 +131,31 @@ const ready = status.configured && status.moduleEnabled;
           {AI_FAILURE_MESSAGES[result.reason]}
         </p>
       ))}
+  </form>
+
+  <form method="post" class="card try" aria-labelledby="index-title" data-testid="ai-index">
+    <h2 id="index-title">Index konten untuk chatbot</h2>
+    <p class="muted">
+      Chatbot situs menjawab dari halaman dan artikel yang sudah terbit. Index diperbarui otomatis
+      setiap kali Anda menerbitkan. Tekan tombol di bawah setelah menyalakan AI, mengubah bahasa
+      situs, atau bila jawaban chatbot terasa ketinggalan.
+    </p>
+    {!canIndex && (
+      <p class="notice" role="note">
+        {status.moduleEnabled
+          ? 'Index konten belum aktif di lingkungan ini.'
+          : AI_FAILURE_MESSAGES.module_off}
+      </p>
+    )}
+    <input type="hidden" name="action" value="reindex" />
+    <button type="submit" disabled={!canIndex}>
+      Index ulang semua konten
+    </button>
+    {queued !== null && (
+      <p class="answer" role="status" data-testid="ai-index-result">
+        {queued} konten dimasukkan ke antrean. Index selesai dalam beberapa menit.
+      </p>
+    )}
   </form>
 </AdminLayout>
 
