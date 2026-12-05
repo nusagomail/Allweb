@@ -79,6 +79,8 @@ describe('workersAiProvider', () => {
     const [model, inputs, options] = b.run.mock.calls[0] ?? [];
     expect(model).toBe('@cf/zai-org/glm-4.7-flash');
     expect(inputs?.max_tokens).toBe(MAX_OUTPUT_TOKENS);
+    expect(inputs?.chat_template_kwargs).toEqual({ enable_thinking: false });
+    expect(inputs?.response_format).toBeUndefined();
     expect(options?.gateway).toEqual({ id: 'gw', metadata: { siteId: 's', feature: 'test' } });
   });
 

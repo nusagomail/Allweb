@@ -1,4 +1,4 @@
-import { resolveAiSetup, type AiSetup } from '@allweb/module-ai';
+import { aiModuleEnabled, resolveAiSetup, type AiSetup, type AiSite } from '@allweb/module-ai';
 import { env } from 'cloudflare:workers';
 
 /**
@@ -18,4 +18,9 @@ export function aiSetup(): AiSetup {
     AI_PROVIDER: str('AI_PROVIDER'),
     APP_ENV: str('APP_ENV'),
   });
+}
+
+/** URL asisten AI untuk editor; `null` bila AI mati (lingkungan atau situs). */
+export function assistUrl(site: AiSite & { slug: string }): string | null {
+  return aiSetup().provider && aiModuleEnabled(site) ? `/api/sites/${site.slug}/ai/assist` : null;
 }

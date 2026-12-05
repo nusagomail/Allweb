@@ -6,13 +6,21 @@
 import { deleteMedia, getMedia, listMediaFolders, mediaUsage, updateMedia } from '@allweb/core';
 import { readFormLimited } from '@allweb/core/security';
 import type { Locale } from '@allweb/db';
+import { AI_FAILURE_MESSAGES, runAlt } from '@allweb/module-ai';
 import { env } from 'cloudflare:workers';
 
 import FocalPicker from '../../../../components/media/FocalPicker.svelte';
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { aiSetup, assistUrl } from '../../../../lib/ai';
 import { audit } from '../../../../lib/audit';
 import { formatBytes, formatDateTime } from '../../../../lib/format';
-import { adminMediaUrl, isVideo, MIME_LABELS, previewKey } from '../../../../lib/media';
+import {
+  adminMediaUrl,
+  aiImageSource,
+  isVideo,
+  MIME_LABELS,
+  previewKey,
+} from '../../../../lib/media';
 import { sitePath } from '../../../../lib/paths';
 import { afterPublish } from '../../../../lib/publish';
 import { loadSite } from '../../../../lib/site';
@@ -31,13 +39,56 @@ const waitUntil = (task: Promise<unknown>) => {
 
 let errors: string[] = [];
 let usage: string[] = [];
+/** Isian yang belum disimpan (dipakai saat AI mengisi saran alt). */
+let draft: {
+  name: string;
+  folder: string;
+  alt: Partial<Record<string, string>>;
+  focalX: string;
+  focalY: string;
+} | null = null;
+let aiNotice: string | null = null;
+const aiOn = assistUrl(site) !== null;
 if (Astro.request.method === 'POST') {
   const form = await readFormLimited(Astro.request, 16 * 1024);
   const field = (k: string) => {
     const v = form?.get(k);
     return typeof v === 'string' ? v : '';
   };
-  if (field('action') === 'delete') {
+  const actions = form?.getAll('action') ?? [];
+  if (actions.includes('ai_alt')) {
+    // Saran alt dari AI: TIDAK disimpan; isian lain yang sedang diketik tetap dipertahankan.
+    draft = {
+      name: field('name'),
+      folder: field('folder'),
+      alt: Object.fromEntries(locales.map((l) => [l, field(`alt.${l}`)])),
+      focalX: field('focalX'),
+      focalY: field('focalY'),
+    };
+    const current = await getMedia(scope, id);
+    if (!current) return Astro.rewrite('/404');
+    const source = aiImageSource(current);
+    const object = source ? await env.MEDIA.get(source.key) : null;
+    if (!source || !object) {
+      errors = ['Media ini tidak bisa dibaca AI (hanya gambar JPG, PNG, atau WebP).'];
+      Astro.response.status = 422;
+    } else {
+      const outcome = await runAlt(
+        { setup: aiSetup(), store: env.CACHE, site },
+        locales,
+        { mimeType: source.mime, data: new Uint8Array(await object.arrayBuffer()) },
+        current.name,
+      );
+      if (outcome.ok) {
+        draft.alt = { ...draft.alt, ...outcome.result };
+        aiNotice =
+          'Saran AI sudah diisi ke teks alternatif. Periksa, ubah bila perlu, lalu Simpan.';
+      } else {
+        errors = [AI_FAILURE_MESSAGES[outcome.reason]];
+        Astro.response.status = outcome.reason === 'quota_exceeded' ? 429 : 422;
+      }
+    }
+  } else if (field('action') === 'delete') {
     const result = await deleteMedia(scope, env.MEDIA, id, site.settings);
     if (!result) return Astro.rewrite('/404');
     if (result.ok) {
@@ -97,7 +148,8 @@ const [folders, usedIn] = await Promise.all([
   listMediaFolders(scope),
   usage.length > 0 ? Promise.resolve(usage) : mediaUsage(scope, id, site.settings),
 ]);
-const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpan.' : null;
+const done =
+  aiNotice ?? (Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpan.' : null);
 ---
 
 <AdminLayout title={`${m.name || 'Media'} · ${site.name}`} site={site} active="media">
@@ -123,14 +175,14 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
       <input type="hidden" name="action" value="save" />
       <label>
         <span>Nama</span>
-        <input name="name" required maxlength="200" value={m.name} />
+        <input name="name" required maxlength="200" value={draft?.name ?? m.name} />
       </label>
       <label>
         <span>Folder</span>
         <input
           name="folder"
           maxlength="120"
-          value={m.folder}
+          value={draft?.folder ?? m.folder}
           list="folders"
           placeholder="(tanpa folder)"
         />
@@ -165,7 +217,12 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
         {locales.map((l) => (
           <label>
             <span>{LOCALE_LABELS[l] ?? l}</span>
-            <input name={`alt.${l}`} maxlength="500" value={m.alt[l] ?? ''} lang={l} />
+            <input
+              name={`alt.${l}`}
+              maxlength="500"
+              value={draft ? (draft.alt[l] ?? '') : (m.alt[l] ?? '')}
+              lang={l}
+            />
           </label>
         ))}
       </fieldset>
@@ -174,8 +231,8 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
         <FocalPicker
           client:idle
           src={adminMediaUrl(site.slug, previewKey(m))}
-          x={m.focalX}
-          y={m.focalY}
+          x={draft ? Number(draft.focalX) || m.focalX : m.focalX}
+          y={draft ? Number(draft.focalY) || m.focalY : m.focalY}
         />
       ) : (
         <>
@@ -184,7 +241,17 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
         </>
       )}
 
-      <button type="submit">Simpan</button>
+      <div class="buttons">
+        <button type="submit">Simpan</button>
+        {aiOn && aiImageSource(m) && (
+          <button type="submit" name="action" value="ai_alt" formnovalidate>
+            Isi alt dengan AI
+          </button>
+        )}
+      </div>
+      {aiOn && aiImageSource(m) && (
+        <small class="muted">AI melihat gambar lalu menyarankan alt untuk semua bahasa.</small>
+      )}
     </form>
 
     <aside class="side">
@@ -298,6 +365,11 @@ const done = Astro.url.searchParams.get('done') === 'saved' ? 'Perubahan disimpa
   }
   .edit button {
     justify-self: start;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
   .side {
     display: grid;

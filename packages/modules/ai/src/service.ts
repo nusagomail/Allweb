@@ -6,7 +6,9 @@
 import { z } from 'zod';
 
 import {
+  AI_IMAGE_TYPES,
   fakeAiProvider,
+  MAX_IMAGE_BYTES,
   MAX_PROMPT_CHARS,
   workersAiProvider,
   type AiBinding,
@@ -78,7 +80,7 @@ export type AiRunResult =
 export const AI_FAILURE_MESSAGES: Record<AiFailure, string> = {
   not_configured: 'Layanan AI belum aktif di lingkungan ini.',
   module_off: 'Fitur AI dimatikan untuk situs ini. Nyalakan di Pengaturan → Modul.',
-  invalid: `Teks kosong atau terlalu panjang (maksimal ${String(MAX_PROMPT_CHARS)} karakter).`,
+  invalid: 'Isian kosong atau terlalu panjang untuk AI.',
   quota_exceeded: 'Batas pemakaian AI hari ini sudah habis. Coba lagi besok.',
   failed: 'AI sedang tidak bisa menjawab. Coba lagi sebentar lagi.',
 };
@@ -99,6 +101,15 @@ export async function runAi(options: {
   const total = request.messages.reduce((n, m) => n + m.content.length, 0);
   const hasUser = request.messages.some((m) => m.role === 'user' && m.content.trim() !== '');
   if (!hasUser || total > MAX_PROMPT_CHARS) return { ok: false, reason: 'invalid' };
+  const { image } = request;
+  if (
+    image &&
+    (!(AI_IMAGE_TYPES as readonly string[]).includes(image.mimeType) ||
+      image.data.byteLength === 0 ||
+      image.data.byteLength > MAX_IMAGE_BYTES)
+  ) {
+    return { ok: false, reason: 'invalid' };
+  }
 
   const before = await readQuota(store, site.id, setup.dailyLimit, now);
   if (before.remaining <= 0) return { ok: false, reason: 'quota_exceeded', quota: before };

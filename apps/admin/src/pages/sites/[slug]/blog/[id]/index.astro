@@ -28,6 +28,7 @@ import { asc } from 'drizzle-orm';
 
 import PostEditor from '../../../../../components/editor/PostEditor.svelte';
 import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { assistUrl } from '../../../../../lib/ai';
 import { audit } from '../../../../../lib/audit';
 import { formatDateTime, WIB_OFFSET_MINUTES } from '../../../../../lib/format';
 import { sitePath } from '../../../../../lib/paths';
@@ -262,6 +263,7 @@ const selectedTags = new Set(data.tagIds);
 
   <PostEditor
     client:load
+    assistUrl={assistUrl(site)}
     saveUrl={`/api/sites/${site.slug}/posts/${postId}/draft`}
     previewUrl={`${base}/preview?lang=${locale}`}
     actionUrl={here}

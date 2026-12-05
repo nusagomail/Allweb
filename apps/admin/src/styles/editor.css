@@ -251,3 +251,19 @@
   border-left: 4px solid var(--muted);
   border-radius: 6px;
 }
+
+/* Tombol asisten AI (ADR 0029): sekunder, rata kiri, jelas terlihat sebagai saran. */
+.editor button.ai {
+  justify-self: start;
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+.editor .ai-draft {
+  margin-top: 0.5rem;
+}
+.editor .ai-draft summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}

@@ -20,6 +20,7 @@ import BlockEditor from '../../../../../components/editor/BlockEditor.svelte';
 import type { EditorBlock } from '../../../../../components/editor/types';
 import AdminLayout from '../../../../../layouts/AdminLayout.astro';
 import '../../../../../styles/editor.css';
+import { assistUrl } from '../../../../../lib/ai';
 import { audit } from '../../../../../lib/audit';
 import { formatDateTime } from '../../../../../lib/format';
 import { sitePath } from '../../../../../lib/paths';
@@ -205,6 +206,7 @@ const title = source?.title ?? '';
 
   <BlockEditor
     client:load
+    assistUrl={assistUrl(site)}
     saveUrl={`/api/sites/${site.slug}/pages/${pageId}/draft`}
     previewUrl={`${sitePath(site.slug, `pages/${pageId}/preview`)}?lang=${locale}`}
     publishAction={here}
