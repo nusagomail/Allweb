@@ -6,7 +6,7 @@
    */
   import { untrack } from 'svelte';
 
-  import { calculateLoan, tenorOptions, type Currency, type LoanMethod } from './loan';
+  import { calculateLoan, tenorOptions, type Currency, type LoanMethod } from './loan-math';
 
   export interface LoanLabels {
     amount: string;
