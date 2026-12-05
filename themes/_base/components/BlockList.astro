@@ -1,7 +1,13 @@
 ---
 // Merender daftar blok yang sudah divalidasi (parseBlocks) dengan komponen tema,
-// plus satu JSON-LD FAQPage bila ada blok faq.
-import { faqJsonLd, serializeJsonLd, type Block, type BlockContext } from '@allweb/blocks';
+// plus satu JSON-LD FAQPage bila ada blok faq dan VideoObject per blok video.
+import {
+  faqJsonLd,
+  serializeJsonLd,
+  videoJsonLd,
+  type Block,
+  type BlockContext,
+} from '@allweb/blocks';
 
 import type { BlockComponents } from '../blocks';
 
@@ -12,6 +18,7 @@ interface Props {
 }
 const { blocks, ctx, components } = Astro.props;
 const faq = faqJsonLd(blocks);
+const videos = videoJsonLd(blocks, ctx, Astro.url.origin);
 ---
 
 {blocks.map((block, index) => {
@@ -19,3 +26,6 @@ const faq = faqJsonLd(blocks);
   return <Component block={block} ctx={ctx} first={index === 0} />;
 })}
 {faq && <script is:inline type="application/ld+json" set:html={serializeJsonLd(faq)} />}
+{videos.map((v) => (
+  <script is:inline type="application/ld+json" set:html={serializeJsonLd(v)} />
+))}

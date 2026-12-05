@@ -7,3 +7,4 @@ export * from './page-editor';
 export * from './navigation';
 export * from './media-library';
 export * from './image-info';
+export * from './media-serve';

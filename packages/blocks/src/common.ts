@@ -40,6 +40,15 @@ export const imageRefSchema = z.strictObject({
 });
 export type ImageRef = z.infer<typeof imageRefSchema>;
 
+/** Gambar galeri: referensi gambar + keterangan opsional (tampil di bawah & di tampilan besar). */
+export const galleryImageSchema = z.strictObject({
+  ...imageRefSchema.shape,
+  caption: shortText(300).optional(),
+});
+
+/** Referensi video dari media library (MP4/WebM di R2, ADR 0024). */
+export const videoRefSchema = z.strictObject({ mediaId: z.uuid() });
+
 export const actionSchema = z.strictObject({
   label: shortText(80),
   href: hrefSchema,

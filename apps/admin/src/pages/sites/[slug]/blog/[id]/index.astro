@@ -319,11 +319,13 @@ const selectedTags = new Set(data.tagIds);
       <label for="cover">Gambar sampul</label>
       <select id="cover" name="coverMediaId">
         <option value="">Tanpa gambar</option>
-        {mediaRows.map((m) => (
-          <option value={m.id} selected={m.id === post.coverMediaId}>
-            {mediaLabel(m)}
-          </option>
-        ))}
+        {mediaRows
+          .filter((m) => !m.mime.startsWith('video/'))
+          .map((m) => (
+            <option value={m.id} selected={m.id === post.coverMediaId}>
+              {mediaLabel(m)}
+            </option>
+          ))}
       </select>
 
       <fieldset>

@@ -17,6 +17,8 @@ export interface ResolvedMedia {
   /** Titik fokus (persen, 0–100) untuk gambar yang dipotong `object-fit: cover`. */
   focalX?: number | undefined;
   focalY?: number | undefined;
+  /** Waktu unggah (untuk `uploadDate` VideoObject). */
+  createdAt?: Date | undefined;
 }
 
 export interface PostSummary {

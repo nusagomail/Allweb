@@ -91,6 +91,7 @@ describe('media', () => {
       mime: 'image/svg+xml',
       focalX: 50,
       focalY: 50,
+      createdAt: expect.any(Date) as Date,
     });
     expect(m.size).toBe(1);
     expect((await loadMedia(b, [id], 'en')).size).toBe(0);

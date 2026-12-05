@@ -280,6 +280,9 @@ export async function updatePostSettings(
   ]);
   if (value.authorId && !author) return failure('Penulis tidak ditemukan', 'authorId');
   if (value.coverMediaId && !cover) return failure('Gambar tidak ditemukan', 'coverMediaId');
+  if (cover?.mime.startsWith('video/')) {
+    return failure('Sampul harus gambar, bukan video', 'coverMediaId');
+  }
   if (cats.length !== categoryIds.length) return failure('Kategori tidak ditemukan', 'categoryIds');
   if (tagRows.length !== tagIds.length) return failure('Tag tidak ditemukan', 'tagIds');
 

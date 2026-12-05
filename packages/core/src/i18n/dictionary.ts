@@ -61,6 +61,11 @@ const id = {
   'nav.main': 'Menu utama',
   'nav.menu': 'Buka menu',
   'nav.close': 'Tutup menu',
+  'gallery.zoom': 'Perbesar gambar {n} dari {total}',
+  'gallery.close': 'Tutup tampilan besar',
+  'gallery.count': 'Gambar {n} dari {total}',
+  'gallery.label': 'Galeri gambar (geser ke samping)',
+  'video.fallback': 'Browser Anda tidak bisa memutar video ini. Unduh videonya:',
   'nav.footer': 'Menu bawah',
   'demo.clicks': 'Islands aktif: diklik {count} kali',
 } as const;
@@ -127,6 +132,11 @@ const en = {
   'nav.main': 'Main menu',
   'nav.menu': 'Open menu',
   'nav.close': 'Close menu',
+  'gallery.zoom': 'Enlarge image {n} of {total}',
+  'gallery.close': 'Close enlarged view',
+  'gallery.count': 'Image {n} of {total}',
+  'gallery.label': 'Image gallery (scroll sideways)',
+  'video.fallback': 'Your browser cannot play this video. Download it:',
   'nav.footer': 'Footer menu',
   'demo.clicks': 'Islands active: clicked {count} times',
 } as const satisfies Record<MessageKey, string>;

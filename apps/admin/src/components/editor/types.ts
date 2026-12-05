@@ -8,6 +8,8 @@ export type Data = Record<string, unknown>;
 export interface MediaOption {
   id: string;
   label: string;
+  /** Gambar untuk isian gambar, video untuk isian video (ADR 0024). */
+  kind: 'image' | 'video';
 }
 
 export interface EditorBlock {

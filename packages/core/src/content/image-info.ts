@@ -94,3 +94,38 @@ export const IMAGE_EXTENSIONS: Readonly<Record<ImageMime, string>> = {
   'image/avif': 'avif',
   'image/svg+xml': 'svg',
 };
+
+export type VideoMime = 'video/mp4' | 'video/webm';
+
+/** Merek `ftyp` MP4 yang diputar browser (bukan QuickTime `qt  `, HEIC, atau AVIF). */
+const MP4_BRANDS = new Set([
+  'isom',
+  'iso2',
+  'iso4',
+  'iso5',
+  'iso6',
+  'mp41',
+  'mp42',
+  'avc1',
+  'M4V ',
+  'M4VH',
+  'dash',
+  'MSNV',
+]);
+
+/** Jenis video dari byte awal (MP4 H.264/HEVC dalam kontainer ISO, atau WebM), atau null. */
+export function sniffVideo(bytes: Uint8Array): VideoMime | null {
+  const b = bytes;
+  if (b.length < 12) return null;
+  if (ascii(b, 4, 4) === 'ftyp' && MP4_BRANDS.has(ascii(b, 8, 4))) return 'video/mp4';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    // EBML: DocType "webm" ada di header awal (Matroska biasa ditolak).
+    return ascii(b, 0, Math.min(b.length, 64)).includes('webm') ? 'video/webm' : null;
+  }
+  return null;
+}
+
+export const VIDEO_EXTENSIONS: Readonly<Record<VideoMime, string>> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+};
