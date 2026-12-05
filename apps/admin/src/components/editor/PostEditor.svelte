@@ -8,13 +8,24 @@
   import type { JSONContent } from '@tiptap/core';
   import { untrack } from 'svelte';
 
-  import { AI_FILLED, callAssist, docToText } from './assist';
+  import { mapDocText } from '@allweb/blocks';
+
+  import { AI_FILLED, callAssist, docToText, mapText, TRANSLATED, translateWith } from './assist';
   import RichTextEditor from './RichTextEditor.svelte';
-  import type { Issue } from './types';
+  import type { Issue, TranslateSource } from './types';
 
   interface FaqItem {
     question: string;
     answer: string;
+  }
+
+  interface PostFields {
+    title: string;
+    excerpt: string;
+    seoTitle: string;
+    seoDescription: string;
+    content: unknown;
+    faq: FaqItem[];
   }
 
   interface Props {
@@ -24,14 +35,7 @@
     actionUrl: string;
     locale: string;
     localeLabel: string;
-    initial: {
-      title: string;
-      excerpt: string;
-      seoTitle: string;
-      seoDescription: string;
-      content: unknown;
-      faq: FaqItem[];
-    };
+    initial: PostFields;
     /** Ada draf tersimpan yang belum terbit (di bahasa mana pun). */
     canPublish: boolean;
     /** `live` = sudah tayang; `scheduled` = terjadwal; `draft` = belum terbit. */
@@ -41,6 +45,8 @@
     scheduleMin: string;
     /** Endpoint asisten AI; `null` = AI mati untuk situs ini (tombol disembunyikan). */
     assistUrl?: string | null;
+    /** Isi bahasa lain untuk terjemahan AI (kosong = tidak ditawarkan). */
+    translateSources?: TranslateSource<PostFields>[];
   }
 
   const {
@@ -55,6 +61,7 @@
     scheduleValue,
     scheduleMin,
     assistUrl = null,
+    translateSources = [],
   }: Props = $props();
 
   // Salinan lokal diambil SEKALI dari props; halaman dimuat ulang setelah aksi server.
@@ -71,7 +78,8 @@
   let issues = $state<Issue[]>([]);
   let publishable = $state(start.canPublish);
   /** Tugas AI yang sedang berjalan (satu per satu). */
-  let aiBusy = $state<'summarize' | 'seo' | 'draft' | null>(null);
+  let aiBusy = $state<'summarize' | 'seo' | 'draft' | 'translate' | null>(null);
+  let translateFrom = $state(untrack(() => translateSources[0]?.locale ?? ''));
   let notes = $state('');
   let rte = $state<ReturnType<typeof RichTextEditor>>();
 
@@ -153,6 +161,43 @@
     }
   }
 
+  async function translate() {
+    const src = translateSources.find((t) => t.locale === translateFrom);
+    if (!assistUrl || aiBusy || !src) return;
+    const hasContent = title.trim() !== '' || excerpt.trim() !== '' || docToText(content) !== '';
+    if (
+      hasContent &&
+      !confirm(`Isi bahasa ${localeLabel} akan diganti dengan terjemahan AI. Lanjutkan?`)
+    ) {
+      return;
+    }
+    aiBusy = 'translate';
+    status = null;
+    const v = src.value;
+    const r = await translateWith(assistUrl, src.locale, locale, (fn) => ({
+      title: mapText(fn, v.title),
+      excerpt: mapText(fn, v.excerpt),
+      seoTitle: mapText(fn, v.seoTitle),
+      seoDescription: mapText(fn, v.seoDescription),
+      content: mapDocText(v.content, fn),
+      faq: v.faq.map((q) => ({ question: mapText(fn, q.question), answer: mapText(fn, q.answer) })),
+    }));
+    aiBusy = null;
+    if (!r.ok) {
+      status = { kind: 'error', text: r.error };
+      return;
+    }
+    title = r.result.title;
+    excerpt = r.result.excerpt;
+    seoTitle = r.result.seoTitle;
+    seoDescription = r.result.seoDescription;
+    content = r.result.content;
+    rte?.setContent(r.result.content);
+    faq.splice(0, faq.length, ...r.result.faq);
+    touch();
+    status = { kind: 'ok', text: TRANSLATED(src.label) };
+  }
+
   async function save() {
     saving = true;
     status = null;
@@ -198,6 +243,26 @@
 </script>
 
 <div class="editor">
+  {#if assistUrl && translateSources.length > 0}
+    <section class="card translate" aria-labelledby="translate-title">
+      <h2 id="translate-title">Terjemahan AI</h2>
+      <p class="muted">
+        Buat draf {localeLabel} dari bahasa lain. Isi {localeLabel} yang sekarang akan diganti; periksa
+        setiap bagian sebelum menyimpan dan menerbitkan.
+      </p>
+      <div class="field">
+        <label for="translate-from">Terjemahkan dari</label>
+        <select id="translate-from" bind:value={translateFrom}>
+          {#each translateSources as src (src.locale)}
+            <option value={src.locale}>{src.label}</option>
+          {/each}
+        </select>
+      </div>
+      <button type="button" class="ai" onclick={translate} disabled={!!aiBusy}>
+        {aiBusy === 'translate' ? 'AI sedang menerjemahkan…' : 'Buat draf terjemahan'}
+      </button>
+    </section>
+  {/if}
   <section class="card" aria-labelledby="post-fields">
     <h2 id="post-fields">Isi artikel ({localeLabel})</h2>
     <div class="field">

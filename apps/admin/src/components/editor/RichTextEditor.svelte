@@ -72,6 +72,12 @@
     };
   });
 
+  /** Ganti seluruh isi (draf terjemahan AI, ADR 0030); `onchange` ikut terpanggil. */
+  export function setContent(doc: unknown): void {
+    if (!editor) return;
+    editor.commands.setContent(isDoc(doc) ? doc : EMPTY, { emitUpdate: true });
+  }
+
   /** Tambah paragraf teks polos di akhir dokumen (draf dari asisten AI, ADR 0029). */
   export function appendParagraphs(paragraphs: readonly string[]): void {
     if (!editor || paragraphs.length === 0) return;

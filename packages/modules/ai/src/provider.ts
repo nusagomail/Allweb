@@ -11,7 +11,7 @@ export const DEFAULT_VISION_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
 /** Batas keras per permintaan supaya biaya per panggilan kecil dan bisa diperkirakan. */
 export const MAX_PROMPT_CHARS = 12_000;
-export const MAX_OUTPUT_TOKENS = 1024;
+export const MAX_OUTPUT_TOKENS = 2048;
 /** Gambar yang dikirim ke AI (pakai versi WebP kecil dari media library). */
 export const MAX_IMAGE_BYTES = 1_500_000;
 export const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

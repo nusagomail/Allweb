@@ -194,6 +194,29 @@ const scheduleValue =
 const scheduleMin = formatLocalDateTime(new Date(now.getTime() + 5 * 60_000), WIB_OFFSET_MINUTES);
 const selectedCategories = new Set(data.categoryIds);
 const selectedTags = new Set(data.tagIds);
+const aiUrl = assistUrl(site);
+/** Bahasa lain yang punya isi → sumber terjemahan AI (ADR 0030). */
+const translateSources = aiUrl
+  ? (site.enabledLocales as Locale[]).flatMap((l) => {
+      const src = l === locale ? undefined : (data.drafts[l] ?? data.live[l]);
+      return src
+        ? [
+            {
+              locale: l,
+              label: LOCALE_LABELS[l] ?? l,
+              value: {
+                title: src.title,
+                excerpt: src.excerpt ?? '',
+                seoTitle: src.seoTitle ?? '',
+                seoDescription: src.seoDescription ?? '',
+                content: src.content ?? { type: 'doc', content: [] },
+                faq: src.faq ?? [],
+              },
+            },
+          ]
+        : [];
+    })
+  : [];
 ---
 
 <AdminLayout title={`${title || 'Artikel'} · ${site.name}`} site={site} active="blog">
@@ -263,7 +286,8 @@ const selectedTags = new Set(data.tagIds);
 
   <PostEditor
     client:load
-    assistUrl={assistUrl(site)}
+    assistUrl={aiUrl}
+    translateSources={translateSources}
     saveUrl={`/api/sites/${site.slug}/posts/${postId}/draft`}
     previewUrl={`${base}/preview?lang=${locale}`}
     actionUrl={here}

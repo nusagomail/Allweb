@@ -9,6 +9,8 @@ memanggil `runAi()`, supaya saklar per situs, kuota harian, dan log AI Gateway s
 - `src/service.ts`: `resolveAiSetup(env)`, `runAi()`, `aiStatus()`, pesan galat sederhana.
 - `src/assistant.ts`: asisten admin (ADR 0029): ringkasan, saran SEO, draf paragraf, alt gambar;
   menyusun permintaan + merapikan jawaban (murni, teruji). Hasil selalu berupa saran.
+- `src/translate.ts`: terjemahan (ADR 0030): daftar teks berurutan → kelompok kecil → JSON
+  `t0…tn` → dipasang kembali; kuota dicek cukup untuk seluruh dokumen sebelum mulai.
 
 ## Konfigurasi (wrangler.jsonc)
 

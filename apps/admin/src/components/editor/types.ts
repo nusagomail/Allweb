@@ -23,3 +23,10 @@ export interface Issue {
   path: string;
   message: string;
 }
+
+/** Isi bahasa lain yang bisa dijadikan sumber terjemahan AI (ADR 0030). */
+export interface TranslateSource<T> {
+  locale: string;
+  label: string;
+  value: T;
+}
