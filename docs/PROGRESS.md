@@ -59,7 +59,7 @@
 - [x] 3. Terjemahan AI: kartu **Terjemahan AI** di editor halaman & artikel → **Buat draf terjemahan** dari bahasa lain (ID↔EN). Hanya teks yang diterjemahkan (judul, isi, daftar, FAQ, SEO, keterangan galeri); susunan blok, gambar, tautan, dan pilihan disalin. Dikirim per kelompok kecil (±1 kuota per 3.000 karakter, kuota dicek cukup sebelum mulai). Hasil selalu draf yang ditinjau, disimpan, lalu diterbitkan manual. ADR 0030; tes unit blocks (pemetaan teks) & module-ai (kelompok, urutan, kuota) + E2E admin × 3 viewport
 - [x] 4. Index konten untuk chatbot: Worker baru **`apps/jobs`** (`allweb-jobs-staging`) mengonsumsi Queue `allweb-index-staging`; admin mengirim pesan setiap terbit/jadwal/ganti slug (artikel terjadwal ditunda sampai jam terbit). Konten yang tampil dipotong per ±1.000 karakter, di-embed `bge-m3` lewat AI Gateway, disimpan di Vectorize `allweb-content-staging` dengan namespace = situs (tanpa kebocoran antar situs). Tombol **Index ulang semua konten** di halaman AI. Hanya situs dengan modul AI menyala; production belum. ADR 0031; tes unit module-ai & jobs + E2E admin × 3 viewport
 - [x] 5. Chatbot situs: tombol **Tanya kami** di pojok setiap halaman situs yang modul AI-nya menyala (semua tema). Menjawab hanya dari potongan konten situs itu sendiri (Vectorize, namespace situs, bahasa yang sama) dan menampilkan maks 3 tautan sumber; bila tidak ada konten relevan menjawab "belum menemukan" tanpa memanggil model. Batas: kuota harian situs, 10 pertanyaan/menit per pengunjung, batas gateway. Widget Svelte ±2 KB, budget JS tetap lolos. Production mati. ADR 0032; tes unit module-ai + E2E situs × 3 viewport
-- [x] 6. Review fase: kriteria BLUEPRINT §14 Fase 3 + review keamanan manual area AI (`docs/reviews/fase-3.md`). Menunggu pemilik mengecek staging (menyalakan AI di situs demo) dan menerima Fase 3
+- [x] 6. Review fase: kriteria BLUEPRINT §14 Fase 3 + review keamanan manual area AI (`docs/reviews/fase-3.md`). Fase 3 **diterima** pemilik (2026-12-05)
 
 ## Keputusan pemilik (2026-12-03)
 
@@ -75,3 +75,4 @@
 - Bot AI default: **pilih-pilih** (pencari AI boleh, pelatih model dilarang; BLUEPRINT §16 no.5). → ADR 0010.
 - Fase 1 diterima (2026-12-04). Media: versi ukuran gambar dibuat di browser admin, bukan Cloudflare Images (tanpa biaya). → ADR 0023.
 - Fase 2 diterima (2026-12-05). Resource AI (Workers AI, AI Gateway, Vectorize, Queue) boleh dibuat **untuk staging** dengan batas ketat; production menunggu persetujuan. → ADR 0028.
+- Fase 3 diterima (2026-12-05). AI tetap hanya di staging; production menunggu persetujuan terpisah (gateway, batas biaya, Vectorize/Queue production, kebijakan log). → ADR 0028–0032.
