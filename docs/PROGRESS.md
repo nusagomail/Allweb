@@ -63,7 +63,7 @@
 
 ## Fase 4 — Interaksi & Jualan
 
-- [x] 1. Live chat: widget di situs (modul `livechat`) → Durable Object per percakapan (WebSocket, hibernasi), D1 sumber kebenaran (migrasi `0005_live_chat`), token pengunjung hanya disimpan hash. Admin: inbox per situs & gabungan, balas realtime, tutup/buka/hapus (audit), lencana belum dibaca, notifikasi tab & browser. Handoff dari chatbot (riwayat ikut) dan tautan WhatsApp opsional. Batas laju & ukuran pesan. Production mati (`LIVE_CHAT=0`). ADR 0033; tes unit module-chat + db, E2E situs & admin (realtime antar dua browser)
+- [x] 1. Live chat: widget di situs (modul `livechat`) → Durable Object per percakapan (WebSocket, hibernasi), D1 sumber kebenaran (migrasi `0005_live_chat`), token pengunjung hanya disimpan hash. Admin: inbox per situs & gabungan, balas realtime, tutup/buka/hapus (audit), lencana belum dibaca, notifikasi tab & browser. Handoff dari chatbot (riwayat ikut) dan tautan WhatsApp opsional. Batas laju & ukuran pesan. Production mati (`LIVE_CHAT=0`). ADR 0033; tes unit module-chat + db, E2E situs & admin (realtime antar dua browser). Staging aktif 2026-12-05 (modul `livechat` menyala di kedua situs demo); preview ikut memakai DO staging
 
 ## Keputusan pemilik (2026-12-03)
 
