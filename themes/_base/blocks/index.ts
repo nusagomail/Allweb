@@ -3,6 +3,7 @@
 import type { BlockType } from '@allweb/blocks';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 
+import AnimatedSection from './AnimatedSection.astro';
 import ContactForm from './ContactForm.astro';
 import Cta from './Cta.astro';
 import Embed from './Embed.astro';
@@ -37,4 +38,5 @@ export const blocks: BlockComponents = {
   logo_cloud: LogoCloud,
   embed: Embed,
   video: Video,
+  animated_section: AnimatedSection,
 };

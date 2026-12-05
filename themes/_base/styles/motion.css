@@ -1,0 +1,86 @@
+/*
+ * Gerak & transisi (Fase 2 tugas 3, ADR 0025). CSS saja, tanpa JavaScript & tanpa library.
+ * Semua efek hanya aktif bila pengunjung TIDAK memilih "kurangi gerakan"
+ * (`prefers-reduced-motion`). Browser yang belum mendukung fitur ini menampilkan konten biasa.
+ * Nama kelas unik (`vt-`, `reveal`), jadi aman walau CSS ini ikut terbundel di semua tema.
+ */
+
+/* 1. Transisi antar halaman (cross-document View Transitions): fade halus, header diam. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: ease-out;
+}
+.vt-header {
+  view-transition-name: site-header;
+}
+
+/*
+ * 2. Muncul saat digulir (scroll-driven animations). Pakai kelas `reveal` (+ varian) pada
+ *    elemen apa pun. Elemen yang sudah terlihat saat halaman dibuka langsung tampil penuh.
+ *    `reveal-stagger` pada induk: anak-anaknya muncul bergantian.
+ */
+@keyframes reveal-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reveal-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes reveal-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal,
+    .reveal-stagger > * {
+      animation: reveal-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .reveal--fade,
+    .reveal--fade.reveal-stagger > * {
+      animation-name: reveal-fade;
+    }
+    .reveal--zoom,
+    .reveal--zoom.reveal-stagger > * {
+      animation-name: reveal-zoom;
+    }
+    .reveal--slide,
+    .reveal--slide.reveal-stagger > * {
+      animation-name: reveal-slide;
+    }
+    /* Induk stagger sendiri tidak dianimasikan; anak-anaknya bergeser jedanya. */
+    .reveal-stagger {
+      animation: none;
+    }
+    .reveal-stagger > :nth-child(2) {
+      animation-range: entry 10% entry 80%;
+    }
+    .reveal-stagger > :nth-child(3) {
+      animation-range: entry 20% entry 90%;
+    }
+    .reveal-stagger > :nth-child(n + 4) {
+      animation-range: entry 30% entry 100%;
+    }
+  }
+}

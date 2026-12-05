@@ -17,6 +17,7 @@ import HeaderMenu from '../components/HeaderMenu.astro';
 import LangSwitch from '../components/LangSwitch.astro';
 import SeoHead from '../components/SeoHead.astro';
 import SiteNav from '../components/SiteNav.astro';
+import '../styles/motion.css';
 
 interface Props {
   /** Meta SEO lengkap (judul, deskripsi, canonical, hreflang, Open Graph). */
@@ -61,7 +62,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     <a class="skip-link" href="#konten">
       {t('a11y.skipToContent')}
     </a>
-    <header class="site-header">
+    <header class="site-header vt-header">
       <div class="container header-inner">
         <a class="site-name" href={homeHref} data-testid="site-name">
           {site.name}

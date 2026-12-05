@@ -127,10 +127,10 @@ test.describe('Editor halaman', () => {
   });
 });
 
-test('editor halaman berisi 14 blok tidak melebar di layar kecil', async ({ page, context }) => {
+test('editor halaman berisi 15 blok tidak melebar di layar kecil', async ({ page, context }) => {
   await context.setExtraHTTPHeaders({ 'cf-access-jwt-assertion': await accessToken() });
   await page.goto('/sites/demo-a/pages/demo-a-page-home');
-  await expect(page.locator('.blocks > li')).toHaveCount(14);
+  await expect(page.locator('.blocks > li')).toHaveCount(15);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

@@ -19,6 +19,7 @@ import SiteNav from '@allweb/theme-base/components/SiteNav.astro';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
 
 import Wave from '../components/Wave.astro';
+import '@allweb/theme-base/styles/motion.css';
 import '../styles/theme.css';
 
 interface Props {
@@ -57,7 +58,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
     <a class="skip-link" href="#konten">
       {t('a11y.skipToContent')}
     </a>
-    <header class="sm-tide sm-header">
+    <header class="sm-tide sm-header vt-header">
       <div class="sm-band">
         <div class="container sm-header-inner">
           <a class="sm-site-name" href={homeHref} data-testid="site-name">

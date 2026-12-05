@@ -10,7 +10,8 @@
     "./blocks": "./blocks/index.ts",
     "./blocks/*.astro": "./blocks/*.astro",
     "./components/*.astro": "./components/*.astro",
-    "./templates": "./templates/index.ts"
+    "./templates": "./templates/index.ts",
+    "./styles/*.css": "./styles/*.css"
   },
   "scripts": {
     "typecheck": "astro check --root ."
