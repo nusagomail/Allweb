@@ -41,5 +41,9 @@ Lighthouse. Nilai yang dipakai adalah median. Budget ada di `apps/web/lighthouse
 - LCP < 2,5 dtk, CLS < 0,1, TBT < 200 ms. TBT dipakai sebagai pengganti INP, yang tidak bisa
   diukur di lab.
 
+Sebelum Lighthouse, `scripts/check-bundle.mjs` memeriksa ukuran gzip semua JS/CSS hasil build
+(JS per file ≤ 20 KB, total ≤ 40 KB; CSS per file ≤ 12 KB, total ≤ 16 KB; ADR 0027), karena
+island `client:visible` tidak terukur Lighthouse.
+
 Laporan HTML/JSON tersimpan di `apps/web/.lighthouseci/` (artifact CI `lighthouse-reports`) dan
 tidak diunggah ke server publik. Di sandbox Claude, pakai `CHROME_PATH=/opt/pw-browsers/chromium`.

@@ -13,7 +13,7 @@
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "lighthouse": "([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:local && pnpm build && lhci autorun --config=lighthouserc.cjs",
+    "lighthouse": "([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:local && pnpm build && node scripts/check-bundle.mjs && lhci autorun --config=lighthouserc.cjs",
     "db:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/content-local.sql && sh scripts/seed-local-media.sh"
   },
   "dependencies": {
