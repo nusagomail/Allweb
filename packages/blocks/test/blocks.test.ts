@@ -21,7 +21,7 @@ import { DEMO_BLOCKS } from '../src/demo';
 const MEDIA = '0b7e4a52-8f3c-4d1e-9a6b-2c5d7e8f9a01';
 
 describe('kontrak blok', () => {
-  it('13 blok inti Fase 1 + video & animated_section (Fase 2), semua punya schema & versi', () => {
+  it('13 blok inti Fase 1 + video, animated_section, tool (Fase 2), semua punya schema & versi', () => {
     expect([...BLOCK_TYPES].sort()).toEqual(
       [
         'hero',
@@ -39,6 +39,7 @@ describe('kontrak blok', () => {
         'embed',
         'video',
         'animated_section',
+        'tool',
       ].sort(),
     );
     for (const type of BLOCK_TYPES) {
@@ -227,6 +228,25 @@ describe('media & JSON-LD', () => {
       { heading: 'H', style: 'animation: x' },
     ]) {
       expect(() => parseBlock({ id: 'a', type: 'animated_section', v: 1, data: bad })).toThrow();
+    }
+  });
+
+  it('tool: kalkulator cicilan berisi bawaan; alat asing & aturan antar-isian ditolak', () => {
+    const block = parseBlock({ id: 't', type: 'tool', v: 1, data: { tool: 'loan_calculator' } });
+    expect(block.data).toMatchObject({
+      tool: 'loan_calculator',
+      currency: 'IDR',
+      method: 'annuity',
+      defaultTenorMonths: 12,
+    });
+    for (const bad of [
+      { tool: 'exec', code: 'x' },
+      { tool: 'loan_calculator', annualRate: -1 },
+      { tool: 'loan_calculator', minAmount: 0.5 },
+      { tool: 'loan_calculator', maxTenorMonths: 12, defaultTenorMonths: 24 },
+      { tool: 'loan_calculator', onclick: 'x' },
+    ]) {
+      expect(() => parseBlock({ id: 't', type: 'tool', v: 1, data: bad })).toThrow();
     }
   });
 

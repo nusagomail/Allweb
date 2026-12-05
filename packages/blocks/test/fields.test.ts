@@ -26,20 +26,33 @@ describe('formulir editor blok', () => {
     for (const type of BLOCK_TYPES) {
       const form = BLOCK_FORMS[type];
       expect(form.label, type).toBeTruthy();
-      if (type === 'embed') {
-        const variants = form.variants?.options ?? [];
-        const json = z.toJSONSchema(blockDataSchemas.embed, { io: 'input' }) as {
+      if (form.variants) {
+        const { key, options } = form.variants;
+        const json = z.toJSONSchema(blockDataSchemas[type], { io: 'input' }) as {
           oneOf: { properties: Record<string, { const?: string }> }[];
         };
-        expect(variants.map((v) => v.value)).toEqual(
-          json.oneOf.map((o) => o.properties['provider']?.const),
-        );
+        expect(
+          options.map((v) => v.value),
+          type,
+        ).toEqual(json.oneOf.map((o) => o.properties[key]?.const));
         json.oneOf.forEach((o, i) => {
           const expected = Object.keys(o.properties)
-            .filter((k) => k !== 'provider')
+            .filter((k) => k !== key)
             .sort();
-          expect(keysOf(variants[i]?.fields ?? []), `embed/${String(i)}`).toEqual(expected);
+          const option = options[i];
+          expect(
+            [...keysOf(form.fields), ...keysOf(option?.fields ?? [])].sort(),
+            `${type}/${String(i)}`,
+          ).toEqual(expected);
+          // Nilai awal varian hanya memakai isian varian itu.
+          for (const k of Object.keys(option?.starter ?? {}))
+            expect(keysOf(option?.fields ?? []), `${type}/${String(i)}.${k}`).toContain(k);
         });
+        for (const k of form.variants.keep)
+          expect(
+            options.every((o) => o.fields.some((f) => f.key === k)),
+            k,
+          ).toBe(true);
         continue;
       }
       expect(keysOf(form.fields), type).toEqual(objectKeys(blockDataSchemas[type]));
@@ -53,7 +66,7 @@ describe('formulir editor blok', () => {
         ...BLOCK_FORMS[type].fields.map((f) => f.key),
         ...(BLOCK_FORMS[type].variants
           ? [
-              'provider',
+              BLOCK_FORMS[type].variants.key,
               ...BLOCK_FORMS[type].variants.options.flatMap((o) => o.fields.map((f) => f.key)),
             ]
           : []),

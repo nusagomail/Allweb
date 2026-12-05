@@ -43,8 +43,9 @@
 
   function setNumber(value: string) {
     const n = Number(value);
+    const step = field.kind === 'number' ? (field.step ?? 1) : 1;
     if (value === '' || !Number.isFinite(n)) Reflect.deleteProperty(data, field.key);
-    else data[field.key] = Math.trunc(n);
+    else data[field.key] = step < 1 ? n : Math.trunc(n);
     onchange();
   }
 
@@ -146,9 +147,12 @@
       type="number"
       min={field.min}
       max={field.max}
+      step={field.step ?? 1}
       value={asString(data[field.key])}
+      aria-describedby={field.hint ? `${id}-hint` : undefined}
       oninput={(e) => setNumber(e.currentTarget.value)}
     />
+    {#if field.hint}<small id={`${id}-hint`} class="muted">{field.hint}</small>{/if}
   </div>
 {:else if field.kind === 'select'}
   <div class="field">

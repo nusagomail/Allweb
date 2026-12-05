@@ -16,6 +16,7 @@ const BLOCK_TYPES = [
   'embed',
   'video',
   'animated_section',
+  'tool',
 ];
 
 test.describe('Blok inti di tema _base (beranda contoh)', () => {

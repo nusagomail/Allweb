@@ -218,6 +218,13 @@ const title = source?.title ?? '';
     }}
     media={media}
     canPublish={Object.keys(data.drafts).length > 0}
+    notices={
+      site.modules['tools'] === true
+        ? {}
+        : {
+            tool: 'Modul "Alat interaktif" belum dinyalakan, jadi blok ini belum tampil di situs. Nyalakan di Pengaturan → Modul.',
+          }
+    }
   />
 
   {neverPublished && (

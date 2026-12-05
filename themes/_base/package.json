@@ -19,6 +19,7 @@
   "dependencies": {
     "@allweb/blocks": "workspace:*",
     "@allweb/core": "workspace:*",
+    "@allweb/module-tools": "workspace:*",
     "@allweb/ui": "workspace:*"
   },
   "peerDependencies": {

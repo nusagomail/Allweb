@@ -17,6 +17,7 @@ import PostList from './PostList.astro';
 import RichText from './RichText.astro';
 import Stats from './Stats.astro';
 import Testimonials from './Testimonials.astro';
+import Tool from './Tool.astro';
 import Video from './Video.astro';
 
 /** Komponen blok menerima props `{ block, ctx, first }`. */
@@ -38,5 +39,6 @@ export const blocks: BlockComponents = {
   logo_cloud: LogoCloud,
   embed: Embed,
   video: Video,
+  tool: Tool,
   animated_section: AnimatedSection,
 };

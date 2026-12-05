@@ -1,0 +1,31 @@
+{
+  "name": "@allweb/module-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Modul alat interaktif: daftar alat, schema konfigurasi (Zod), hitungan, dan island Svelte.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*.svelte": {
+      "types": "./src/*.svelte",
+      "svelte": "./src/*.svelte",
+      "default": "./src/*.svelte"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "svelte": "^5.60.0"
+  },
+  "devDependencies": {
+    "svelte": "^5.60.0",
+    "svelte-check": "^4.7.9",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

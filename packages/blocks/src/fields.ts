@@ -8,7 +8,16 @@ import type { BlockType } from './definitions';
 export type FieldSpec =
   | { kind: 'text'; key: string; label: string; required?: boolean; max: number; hint?: string }
   | { kind: 'textarea'; key: string; label: string; required?: boolean; max: number }
-  | { kind: 'number'; key: string; label: string; min: number; max: number }
+  | {
+      kind: 'number';
+      key: string;
+      label: string;
+      min: number;
+      max: number;
+      /** Kelipatan; < 1 berarti boleh desimal (bawaan 1 = bilangan bulat). */
+      step?: number;
+      hint?: string;
+    }
   | {
       kind: 'select';
       key: string;
@@ -41,19 +50,42 @@ export type FieldSpec =
     }
   | { kind: 'richtext'; key: string; label: string };
 
-export interface EmbedVariantSpec {
+export interface VariantSpec {
   value: string;
   label: string;
   fields: readonly FieldSpec[];
+  /** Nilai awal isian khusus varian ini saat varian dipilih. */
+  starter: Record<string, unknown>;
 }
 
 export interface BlockFormSpec {
   label: string;
   description: string;
   fields: readonly FieldSpec[];
-  /** Hanya `embed`: field tambahan bergantung pada `provider`. */
-  variants?: { key: string; label: string; options: readonly EmbedVariantSpec[] };
+  /**
+   * Field tambahan bergantung pada satu isian pilihan (`embed`: `provider`, `tool`: `tool`).
+   * Saat varian diganti, hanya isian di `keep` (dan `fields` bersama) yang dipertahankan.
+   */
+  variants?: {
+    key: string;
+    label: string;
+    keep: readonly string[];
+    options: readonly VariantSpec[];
+  };
 }
+
+/** Nilai awal kalkulator cicilan (sama dengan bawaan schema). */
+const LOAN_STARTER = {
+  currency: 'IDR',
+  method: 'annuity',
+  annualRate: 10,
+  rateEditable: false,
+  minAmount: 1_000_000,
+  maxAmount: 500_000_000,
+  defaultAmount: 50_000_000,
+  maxTenorMonths: 60,
+  defaultTenorMonths: 12,
+};
 
 const title: FieldSpec = { kind: 'text', key: 'title', label: 'Judul bagian', max: 200 };
 const actionFields: readonly FieldSpec[] = [
@@ -302,10 +334,12 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
     variants: {
       key: 'provider',
       label: 'Sumber',
+      keep: ['title', 'aspect'],
       options: [
         {
           value: 'youtube',
           label: 'YouTube',
+          starter: { videoId: '' },
           fields: [
             {
               kind: 'text',
@@ -321,6 +355,7 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
         {
           value: 'vimeo',
           label: 'Vimeo',
+          starter: { videoId: '' },
           fields: [
             {
               kind: 'text',
@@ -335,6 +370,7 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
         {
           value: 'google_maps',
           label: 'Google Maps',
+          starter: { query: '' },
           fields: [
             { kind: 'text', key: 'query', label: 'Alamat / nama tempat', required: true, max: 300 },
             ...embedCommon,
@@ -404,6 +440,87 @@ export const BLOCK_FORMS: Record<BlockType, BlockFormSpec> = {
       },
     ],
   },
+  tool: {
+    label: 'Alat interaktif',
+    description:
+      'Kalkulator dan alat lain untuk pengunjung. Tampil di situs bila modul "Alat interaktif" dinyalakan di Pengaturan → Modul.',
+    fields: [title, { kind: 'textarea', key: 'intro', label: 'Pengantar (opsional)', max: 500 }],
+    variants: {
+      key: 'tool',
+      label: 'Jenis alat',
+      keep: [],
+      options: [
+        {
+          value: 'loan_calculator',
+          label: 'Kalkulator cicilan',
+          starter: { ...LOAN_STARTER },
+          fields: [
+            {
+              kind: 'select',
+              key: 'currency',
+              label: 'Mata uang',
+              options: [
+                { value: 'IDR', label: 'Rupiah (IDR)' },
+                { value: 'USD', label: 'Dolar AS (USD)' },
+              ],
+            },
+            {
+              kind: 'select',
+              key: 'method',
+              label: 'Cara hitung bunga',
+              options: [
+                { value: 'annuity', label: 'Anuitas (cicilan tetap, bunga dari sisa pinjaman)' },
+                { value: 'flat', label: 'Flat (bunga dari pinjaman awal)' },
+              ],
+            },
+            {
+              kind: 'number',
+              key: 'annualRate',
+              label: 'Bunga per tahun (%)',
+              min: 0,
+              max: 100,
+              step: 0.01,
+              hint: 'Boleh desimal, mis. 9,5.',
+            },
+            {
+              kind: 'checkbox',
+              key: 'rateEditable',
+              label: 'Pengunjung boleh mengubah bunga',
+            },
+            { kind: 'number', key: 'minAmount', label: 'Pinjaman minimum', min: 1, max: 1e12 },
+            { kind: 'number', key: 'maxAmount', label: 'Pinjaman maksimum', min: 1, max: 1e12 },
+            {
+              kind: 'number',
+              key: 'defaultAmount',
+              label: 'Pinjaman awal yang ditampilkan',
+              min: 1,
+              max: 1e12,
+            },
+            {
+              kind: 'number',
+              key: 'maxTenorMonths',
+              label: 'Jangka waktu maksimum (bulan)',
+              min: 1,
+              max: 360,
+            },
+            {
+              kind: 'number',
+              key: 'defaultTenorMonths',
+              label: 'Jangka waktu awal (bulan)',
+              min: 1,
+              max: 360,
+            },
+            {
+              kind: 'textarea',
+              key: 'note',
+              label: 'Catatan di bawah hasil (opsional)',
+              max: 500,
+            },
+          ],
+        },
+      ],
+    },
+  },
 };
 
 /** Data awal blok baru (belum tentu valid: isian wajib masih kosong). */
@@ -423,4 +540,5 @@ export const BLOCK_STARTERS: Record<BlockType, Record<string, unknown>> = {
   embed: { provider: 'youtube', videoId: '', title: '', aspect: '16:9' },
   video: { width: 'content' },
   animated_section: { heading: '', items: [], imagePosition: 'end', effect: 'fade-up' },
+  tool: { tool: 'loan_calculator', ...LOAN_STARTER },
 };

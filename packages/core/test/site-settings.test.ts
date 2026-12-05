@@ -89,11 +89,11 @@ describe('pengaturan situs', () => {
   it('modul: centang = aktif; modul lain dipertahankan', () => {
     expect(parseSettingsSection('modules', form([]), SITE)).toEqual({
       ok: true,
-      value: { modules: { blog: false, eksperimen: true } },
+      value: { modules: { blog: false, tools: false, eksperimen: true } },
     });
     expect(parseSettingsSection('modules', form([['module_blog', 'on']]), SITE)).toEqual({
       ok: true,
-      value: { modules: { blog: true, eksperimen: true } },
+      value: { modules: { blog: true, tools: false, eksperimen: true } },
     });
   });
 
