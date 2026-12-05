@@ -14,6 +14,8 @@ declare global {
       locale: Locale;
       /** Path tanpa prefix bahasa, selalu diawali '/'. */
       path: string;
+      /** Widget chatbot tampil (modul AI situs menyala & layanan tersedia, ADR 0032). */
+      chat: boolean;
     }
   }
 }

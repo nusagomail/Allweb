@@ -168,6 +168,9 @@ importers:
       '@allweb/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@allweb/module-ai':
+        specifier: workspace:*
+        version: link:../../packages/modules/ai
       '@allweb/module-blog':
         specifier: workspace:*
         version: link:../../packages/modules/blog

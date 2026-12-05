@@ -12,6 +12,7 @@ import {
   type ThemeConfig,
 } from '@allweb/core';
 import ThemeToggle from '@allweb/ui/ThemeToggle.svelte';
+import ChatWidget from '../components/ChatWidget.astro';
 
 import HeaderMenu from '../components/HeaderMenu.astro';
 import LangSwitch from '../components/LangSwitch.astro';
@@ -105,6 +106,7 @@ const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale
         <p>{t('footer.copyright', { year: new Date().getUTCFullYear(), site: site.name })}</p>
       </div>
     </footer>
+    <ChatWidget />
   </body>
 </html>
 

@@ -1,3 +1,8 @@
 # Variabel untuk pengembangan lokal. Salin menjadi .dev.vars (diabaikan git).
 # Kunci uji resmi Cloudflare Turnstile: widget selalu lolos, tanpa jaringan di server.
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# Chatbot (ADR 0032): AI palsu untuk lokal/E2E (tanpa jaringan & biaya).
+AI_TEST_MODE=1
+AI_PROVIDER=fake
+AI_GATEWAY_ID=tes
+AI_DAILY_LIMIT=1000
