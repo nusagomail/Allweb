@@ -309,6 +309,7 @@ async function blockContext(
     media,
     posts: new Map(postEntries),
     contact: blocks.some((b) => b.type === 'contact_form') ? contactContext(req) : undefined,
+    toolsEnabled: req.site.modules['tools'] === true,
   };
 }
 

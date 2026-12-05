@@ -140,6 +140,9 @@ importers:
       '@allweb/module-contact':
         specifier: workspace:*
         version: link:../../packages/modules/contact
+      '@allweb/module-tools':
+        specifier: workspace:*
+        version: link:../../packages/modules/tools
       '@allweb/theme-base':
         specifier: workspace:*
         version: link:../../themes/_base
@@ -214,6 +217,9 @@ importers:
 
   packages/blocks:
     dependencies:
+      '@allweb/module-tools':
+        specifier: workspace:*
+        version: link:../modules/tools
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -355,6 +361,25 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/modules/tools:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      svelte:
+        specifier: ^5.60.0
+        version: 5.60.0(@typescript-eslint/types@8.74.0)
+      svelte-check:
+        specifier: ^4.7.9
+        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/ui:
     devDependencies:
       svelte:
@@ -375,6 +400,9 @@ importers:
       '@allweb/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@allweb/module-tools':
+        specifier: workspace:*
+        version: link:../../packages/modules/tools
       '@allweb/ui':
         specifier: workspace:*
         version: link:../../packages/ui

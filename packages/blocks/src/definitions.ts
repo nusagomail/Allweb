@@ -3,6 +3,7 @@
  * `data` divalidasi schema Zod per tipe. Mengubah bentuk `data` secara tidak kompatibel
  * berarti menaikkan `v` dan menambah migrasi (ADR 0007).
  */
+import { toolDataSchema } from '@allweb/module-tools';
 import { z } from 'zod';
 
 import {
@@ -121,6 +122,8 @@ export const blockDataSchemas = {
       .default([]),
     effect: z.enum(['fade-up', 'fade', 'zoom', 'slide']).default('fade-up'),
   }),
+  /** Alat interaktif terdaftar di `@allweb/module-tools` (ADR 0026), union per `tool`. */
+  tool: toolDataSchema,
 } as const;
 
 export type BlockType = keyof typeof blockDataSchemas;
@@ -143,6 +146,7 @@ export const BLOCK_VERSIONS: Record<BlockType, number> = {
   embed: 1,
   video: 1,
   animated_section: 1,
+  tool: 1,
 };
 
 export type BlockDataOf<T extends BlockType> = z.output<(typeof blockDataSchemas)[T]>;

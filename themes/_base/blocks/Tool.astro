@@ -1,0 +1,63 @@
+---
+// Blok `tool` (ADR 0026): alat interaktif terdaftar di @allweb/module-tools, dirender sebagai
+// island Svelte `client:visible` (JS baru dimuat saat terlihat). Tidak tampil bila modul
+// `tools` dimatikan untuk situs ini.
+import { createTranslator } from '@allweb/core';
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+import LoanCalculator from '@allweb/module-tools/LoanCalculator.svelte';
+
+import Section from './Section.astro';
+
+interface Props {
+  block: BlockOf<'tool'>;
+  ctx: BlockContext;
+}
+const { block, ctx } = Astro.props;
+const data = block.data;
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
+---
+
+{ctx.toolsEnabled === true && (
+  <Section id={block.id} type="tool" title={data.title} width="content">
+    {data.intro && <p class="intro">{data.intro}</p>}
+    {data.tool === 'loan_calculator' && (
+      <LoanCalculator
+        client:visible
+        id={`tool-${block.id}`}
+        locale={locale}
+        currency={data.currency}
+        method={data.method}
+        annualRate={data.annualRate}
+        rateEditable={data.rateEditable}
+        minAmount={data.minAmount}
+        maxAmount={data.maxAmount}
+        defaultAmount={data.defaultAmount}
+        maxTenorMonths={data.maxTenorMonths}
+        defaultTenorMonths={data.defaultTenorMonths}
+        note={data.note}
+        labels={{
+          amount: t('tool.loan.amount'),
+          tenor: t('tool.loan.tenor'),
+          months: t('tool.loan.months'),
+          rate: t('tool.loan.rate'),
+          rateFixed: t('tool.loan.rateFixed'),
+          monthly: t('tool.loan.monthly'),
+          totalInterest: t('tool.loan.totalInterest'),
+          totalPayment: t('tool.loan.totalPayment'),
+          methodAnnuity: t('tool.loan.methodAnnuity'),
+          methodFlat: t('tool.loan.methodFlat'),
+          invalid: t('tool.loan.invalid'),
+          disclaimer: t('tool.loan.disclaimer'),
+        }}
+      />
+    )}
+  </Section>
+)}
+
+<style>
+  .intro {
+    color: var(--color-muted);
+    margin: 0 0 1.25rem;
+  }
+</style>

@@ -244,3 +244,10 @@
   width: auto;
   max-width: 100%;
 }
+.editor .notice {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+}

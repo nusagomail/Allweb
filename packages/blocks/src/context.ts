@@ -34,6 +34,8 @@ export interface BlockContext {
   posts: ReadonlyMap<string, readonly PostSummary[]>;
   /** Untuk blok `contact_form`; tidak ada = halaman tanpa form kontak. */
   contact?: ContactFormContext | undefined;
+  /** Modul `tools` menyala untuk situs ini; bila tidak, blok `tool` tidak ditampilkan. */
+  toolsEnabled?: boolean | undefined;
 }
 
 export interface ContactFormContext {

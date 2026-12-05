@@ -82,6 +82,15 @@ test.describe('CSP di browser', () => {
       // Bukan 'networkidle': embed & Turnstile (internet) membuat jaringan tidak pernah diam.
       // Tunggu island selesai hidrasi (Astro menghapus atribut `ssr` setelahnya).
       await page.waitForLoadState('load');
+      // Island `client:visible` baru hidrasi saat terlihat: gulir ke setiap island.
+      const visible = page.locator('astro-island[ssr][client="visible"]');
+      for (let i = 0; i < 10 && (await visible.count()) > 0; i++) {
+        // <astro-island> ber-display: contents, jadi gulir ke isinya.
+        await visible.first().evaluate((el) => {
+          (el.firstElementChild ?? el).scrollIntoView({ block: 'center' });
+        });
+        await page.waitForTimeout(200);
+      }
       await page.waitForFunction(() => document.querySelector('astro-island[ssr]') === null);
       expect(violations).toEqual([]);
     });

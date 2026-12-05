@@ -23,6 +23,8 @@
     media: MediaOption[];
     /** Ada perubahan tersimpan yang belum terbit (di bahasa mana pun). */
     canPublish: boolean;
+    /** Pesan per tipe blok, mis. modul yang belum dinyalakan. */
+    notices?: Partial<Record<BlockType, string>>;
   }
 
   const {
@@ -34,6 +36,7 @@
     initial,
     media,
     canPublish,
+    notices = {},
   }: Props = $props();
 
   // Salinan lokal yang bisa diedit, diambil SEKALI dari props (sengaja tidak reaktif:
@@ -100,14 +103,16 @@
     touch();
   }
 
-  function setVariant(block: EditorBlock, provider: string) {
-    // Ganti sumber embed: field khusus sumber lama dibuang.
-    const keep: Data = {
-      provider,
-      title: block.data['title'] ?? '',
-      aspect: block.data['aspect'] ?? '16:9',
-    };
-    block.data = provider === 'google_maps' ? { ...keep, query: '' } : { ...keep, videoId: '' };
+  function setVariant(block: EditorBlock, value: string) {
+    // Ganti varian (sumber embed / jenis alat): isian khusus varian lama dibuang.
+    const spec = BLOCK_FORMS[block.type].variants;
+    const option = spec?.options.find((o) => o.value === value);
+    if (!spec || !option) return;
+    const next: Data = { ...structuredClone(option.starter), [spec.key]: value };
+    for (const key of [...spec.keep, ...BLOCK_FORMS[block.type].fields.map((f) => f.key)]) {
+      if (key in block.data) next[key] = block.data[key];
+    }
+    block.data = next;
     touch();
   }
 
@@ -273,15 +278,6 @@
                   {/each}
                 </select>
               </div>
-              {#each variant?.fields ?? [] as field (field.key)}
-                <FieldInput
-                  {field}
-                  bind:data={block.data}
-                  {media}
-                  idPrefix={`b${block.id}`}
-                  onchange={touch}
-                />
-              {/each}
             {/if}
             {#each form.fields as field (field.key)}
               {#if field.kind === 'richtext'}
@@ -307,6 +303,24 @@
                 />
               {/if}
             {/each}
+            {#if form.variants}
+              {@const variant =
+                form.variants.options.find(
+                  (o) => o.value === block.data[form.variants?.key ?? ''],
+                ) ?? form.variants.options[0]}
+              {#each variant?.fields ?? [] as field (field.key)}
+                <FieldInput
+                  {field}
+                  bind:data={block.data}
+                  {media}
+                  idPrefix={`b${block.id}`}
+                  onchange={touch}
+                />
+              {/each}
+            {/if}
+            {#if notices[block.type]}
+              <p class="notice" role="note">{notices[block.type]}</p>
+            {/if}
           </div>
         {/if}
       </li>

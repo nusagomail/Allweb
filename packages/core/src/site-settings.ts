@@ -30,6 +30,11 @@ export const THEME_CATALOG = [
 /** Modul yang bisa dinyalakan per situs (`sites.modules`). */
 export const SITE_MODULES = [
   { key: 'blog', name: 'Blog', description: 'Artikel, kategori, tag, dan RSS.' },
+  {
+    key: 'tools',
+    name: 'Alat interaktif',
+    description: 'Kalkulator dan alat lain yang dipasang lewat blok "Alat interaktif".',
+  },
 ] as const;
 
 export const SETTINGS_SECTIONS = ['general', 'appearance', 'languages', 'modules', 'seo'] as const;

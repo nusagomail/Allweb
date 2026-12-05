@@ -40,6 +40,8 @@ const copy = {
     gallery: 'Galeri',
     galleryCaptions: ['Biru laut', 'Hijau daun', 'Jingga senja'],
     clip: 'Cuplikan',
+    loan: 'Hitung cicilan',
+    loanIntro: 'Geser jumlah pinjaman dan pilih jangka waktu untuk melihat perkiraan cicilan.',
     storyHeading: 'Bergerak secukupnya',
     storyText:
       'Bagian ini muncul halus saat digulir, tanpa JavaScript. Bila perangkat diatur untuk mengurangi gerakan, semuanya langsung tampil diam.',
@@ -99,6 +101,8 @@ const copy = {
     gallery: 'Gallery',
     galleryCaptions: ['Ocean blue', 'Leaf green', 'Sunset orange'],
     clip: 'Clip',
+    loan: 'Estimate your installment',
+    loanIntro: 'Slide the loan amount and pick a term to see an estimated monthly payment.',
     storyHeading: 'Just enough motion',
     storyText:
       'This section fades in as you scroll, without JavaScript. If the device asks for reduced motion, everything simply appears still.',
@@ -287,6 +291,20 @@ function build(locale: Locale): BlockInput[] {
         heading: c.ctaHeading,
         text: c.ctaText,
         action: { label: c.contact, href: '#kontak' },
+      },
+    },
+    {
+      id: 'kalkulator',
+      type: 'tool',
+      v: 1,
+      data: {
+        tool: 'loan_calculator',
+        title: c.loan,
+        intro: c.loanIntro,
+        annualRate: 9.5,
+        rateEditable: true,
+        defaultAmount: 100_000_000,
+        defaultTenorMonths: 24,
       },
     },
     { id: 'kontak', type: 'contact_form', v: 1, data: { title: c.contact, intro: c.contactIntro } },
