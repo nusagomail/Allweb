@@ -1,0 +1,170 @@
+---
+/**
+ * AI per situs (WORKPLAN Fase 3 tugas 1, ADR 0028): status layanan, saklar modul, pemakaian
+ * hari ini, dan uji coba singkat. Tanpa JavaScript; semua lewat form POST.
+ */
+import {
+  AI_FAILURE_MESSAGES,
+  aiStatus,
+  MAX_PROMPT_CHARS,
+  runAi,
+  type AiRunResult,
+} from '@allweb/module-ai';
+import { readFormLimited } from '@allweb/core/security';
+import { env } from 'cloudflare:workers';
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { aiSetup } from '../../../lib/ai';
+import { sitePath } from '../../../lib/paths';
+import { loadSite } from '../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site } = loaded;
+const setup = aiSetup();
+
+let prompt = '';
+let result: AiRunResult | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 16 * 1024);
+  const v = form?.get('prompt');
+  prompt = typeof v === 'string' ? v.trim() : '';
+  result = await runAi({
+    setup,
+    store: env.CACHE,
+    site,
+    feature: 'test',
+    request: {
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Kamu asisten singkat untuk pemilik website. Jawab dalam bahasa yang sama dengan pertanyaan, maksimal 3 kalimat.',
+        },
+        { role: 'user', content: prompt },
+      ],
+      maxTokens: 256,
+    },
+  });
+  if (!result.ok) Astro.response.status = result.reason === 'quota_exceeded' ? 429 : 422;
+}
+
+const status = await aiStatus(setup, env.CACHE, site);
+const settingsHref = `${sitePath(site.slug, 'settings')}#modules`;
+const ready = status.configured && status.moduleEnabled;
+---
+
+<AdminLayout title={`AI · ${site.name}`} site={site} active="ai">
+  <h1>AI</h1>
+  <p class="muted">
+    Fitur AI memakai Cloudflare Workers AI. Setiap situs punya batas pemakaian harian supaya biaya
+    tetap kecil; batas dihitung ulang setiap hari pukul 07.00 WIB.
+  </p>
+
+  <dl class="card status" data-testid="ai-status">
+    <div>
+      <dt>Layanan AI</dt>
+      <dd data-testid="ai-service">
+        {status.configured ? 'Aktif' : 'Belum aktif di lingkungan ini'}
+      </dd>
+    </div>
+    <div>
+      <dt>AI untuk situs ini</dt>
+      <dd data-testid="ai-module">
+        {status.moduleEnabled ? 'Menyala' : 'Mati'} · <a href={settingsHref}>ubah di Pengaturan</a>
+      </dd>
+    </div>
+    <div>
+      <dt>Pemakaian hari ini</dt>
+      <dd data-testid="ai-usage">
+        {status.quota.used} dari {status.quota.limit} permintaan
+      </dd>
+    </div>
+  </dl>
+
+  <form method="post" class="card try" aria-labelledby="try-title">
+    <h2 id="try-title">Coba AI</h2>
+    {!ready && (
+      <p class="notice" role="note">
+        {status.configured ? AI_FAILURE_MESSAGES.module_off : AI_FAILURE_MESSAGES.not_configured}
+      </p>
+    )}
+    <label>
+      <span>Pertanyaan</span>
+      <textarea
+        name="prompt"
+        rows="3"
+        required
+        maxlength={MAX_PROMPT_CHARS}
+        placeholder="Mis. Buatkan satu kalimat sambutan untuk halaman beranda toko roti."
+        disabled={!ready}
+      >{prompt}</textarea>
+    </label>
+    <button type="submit" disabled={!ready}>
+      Kirim ke AI
+    </button>
+    {result &&
+      (result.ok ? (
+        <div class="answer" role="status" data-testid="ai-answer">
+          <p>{result.text}</p>
+          <small class="muted">
+            Sisa kuota hari ini: {result.quota.remaining} dari {result.quota.limit}
+          </small>
+        </div>
+      ) : (
+        <p class="error" role="alert" data-testid="ai-error">
+          {AI_FAILURE_MESSAGES[result.reason]}
+        </p>
+      ))}
+  </form>
+</AdminLayout>
+
+<style>
+  .status {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    margin: 1rem 0 1.5rem;
+  }
+  .status dt {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .status dd {
+    margin: 0.15rem 0 0;
+    font-weight: 600;
+  }
+  .try {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 40rem;
+  }
+  .try h2 {
+    margin: 0;
+  }
+  .try label {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .try button {
+    justify-self: start;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 0;
+  }
+  .answer {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .answer p {
+    margin: 0 0 0.25rem;
+    white-space: pre-wrap;
+  }
+  .error {
+    color: var(--danger);
+  }
+</style>

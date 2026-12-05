@@ -48,7 +48,13 @@
 - [x] 3. Animasi & transisi: perpindahan halaman halus dengan View Transitions lintas dokumen (CSS saja, header tetap diam), util muncul-saat-digulir `.reveal` / `.reveal-stagger` (scroll-driven animation, tanpa JS), semua gerak mati bila perangkat diatur "kurangi gerakan" dan konten tetap tampil di browser lama. Blok baru **Bagian beranimasi** (`animated_section`: judul, teks, gambar, hingga 6 poin, 4 pilihan efek). Tanpa library animasi. ADR 0025; tes unit blocks + E2E web (motion) × 3 viewport
 - [x] 4. Modul tools: paket `@allweb/module-tools` (daftar alat, schema konfigurasi Zod, logika teruji, island Svelte), blok baru **Alat interaktif** (`tool`) yang diatur dari editor admin, alat pertama **Kalkulator cicilan** (anuitas/flat, IDR/USD, batas jumlah & jangka waktu, bunga tetap atau boleh diubah pengunjung; hasil sudah tampil tanpa JS, hitungan di browser tanpa mengirim data). Modul `tools` dinyalakan per situs (Pengaturan → Modul / wizard). ADR 0026; tes unit module-tools/blocks/core + E2E web (kalkulator) & admin (atur blok) × 3 viewport
 - [x] 5. Cek performa ulang: semua halaman demo tetap skor 100 (performa, aksesibilitas, SEO, agentic), LCP ≤ 1,6 dtk, CLS 0, TBT 0 ms. Perbaikan: JS kalkulator 78 KB → 5 KB (Zod tidak lagi terkirim ke browser). Budget baru ukuran aset build (gzip: JS per file ≤ 20 KB & total ≤ 40 KB, CSS ≤ 16 KB) dicek di CI. Prefetch tautan menunggu persetujuan pemilik (menambah permintaan). ADR 0027
-- [x] 6. Review fase: `docs/reviews/fase-2.md` (kriteria BLUEPRINT §14, review keamanan area baru, langkah cek staging). **Menunggu:** pemilik cek staging (nyalakan modul Alat interaktif + pasang kalkulator di situs demo staging) lalu menerima Fase 2
+- [x] 6. Review fase: `docs/reviews/fase-2.md` (kriteria BLUEPRINT §14, review keamanan area baru, langkah cek staging). Pemilik memasang kalkulator di staging sendiri
+
+**Fase 2 selesai** (diterima pemilik 2026-12-05, `docs/reviews/fase-2.md`).
+
+## Fase 3 — AI
+
+- [x] 1. AI Gateway + Workers AI: gateway `allweb-staging` (log, rate limit 30/menit, batas biaya $0,50/hari), paket `@allweb/module-ai` (`runAi()` = satu pintu: layanan aktif → modul situs → isian → kuota → panggil; penyedia palsu untuk tes), modul situs baru **AI** (default mati), kuota 50 permintaan/situs/hari di staging, halaman admin **AI** (status, pemakaian, Coba AI). Production tetap mati sampai pemilik setuju. ADR 0028; 10 tes unit + E2E admin × 3 viewport
 
 ## Keputusan pemilik (2026-12-03)
 
@@ -63,3 +69,4 @@
 - Email notifikasi: **Cloudflare Email Service** (BLUEPRINT §16 no.2). → ADR 0009.
 - Bot AI default: **pilih-pilih** (pencari AI boleh, pelatih model dilarang; BLUEPRINT §16 no.5). → ADR 0010.
 - Fase 1 diterima (2026-12-04). Media: versi ukuran gambar dibuat di browser admin, bukan Cloudflare Images (tanpa biaya). → ADR 0023.
+- Fase 2 diterima (2026-12-05). Resource AI (Workers AI, AI Gateway, Vectorize, Queue) boleh dibuat **untuk staging** dengan batas ketat; production menunggu persetujuan. → ADR 0028.

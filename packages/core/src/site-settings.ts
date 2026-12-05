@@ -35,6 +35,11 @@ export const SITE_MODULES = [
     name: 'Alat interaktif',
     description: 'Kalkulator dan alat lain yang dipasang lewat blok "Alat interaktif".',
   },
+  {
+    key: 'ai',
+    name: 'AI',
+    description: 'Fitur AI (asisten, terjemahan, chatbot) dengan batas pemakaian harian.',
+  },
 ] as const;
 
 export const SETTINGS_SECTIONS = ['general', 'appearance', 'languages', 'modules', 'seo'] as const;

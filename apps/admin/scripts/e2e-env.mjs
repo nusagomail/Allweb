@@ -22,6 +22,9 @@ writeFileSync(
     `ACCESS_TEST_JWKS=${JSON.stringify(jwks)}`,
     // Situs publik lokal (apps/web) untuk tautan pratinjau.
     'PREVIEW_ORIGIN_TEMPLATE=http://{host}:4329',
+    // AI palsu (tanpa jaringan/biaya). Batas kuota dites di unit test @allweb/module-ai.
+    'AI_PROVIDER=fake',
+    'AI_DAILY_LIMIT=1000',
     '',
   ].join('\n'),
 );

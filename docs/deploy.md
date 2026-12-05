@@ -53,6 +53,10 @@ Catatan:
 
 ID resource bukan rahasia (aman ada di repo); akses tetap memerlukan kredensial akun.
 
+**AI (ADR 0028):** Workers AI (binding `AI`) lewat AI Gateway `allweb-staging` (dibuat
+2026-12-05: rate limit 30/menit, batas biaya $0,50/hari, log aktif) hanya untuk staging &
+preview. Production belum punya gateway; AI mati sampai pemilik setuju.
+
 ## Data situs per environment
 
 Website publik hanya melayani hostname yang terdaftar di tabel `domains` (tenant resolver). Hostname lain → 404.
