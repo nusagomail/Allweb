@@ -18,6 +18,7 @@ import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
 
+import { chatAvailable } from './lib/chat';
 import { withEdgeCache } from './lib/edge-cache';
 
 const NOT_FOUND_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404</title></head><body><h1>404</h1><p>Situs tidak ditemukan.</p></body></html>`;
@@ -57,6 +58,7 @@ async function handle(context: APIContext, next: MiddlewareNext): Promise<Respon
   context.locals.site = site;
   context.locals.locale = lang.locale;
   context.locals.path = lang.path;
+  context.locals.chat = chatAvailable(site);
   context.locals.contentVersion = await getContentVersion(env.CACHE, site.id);
   // Langkah 4–5: edge cache HTML (ADR 0013).
   return withEdgeCache(

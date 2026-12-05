@@ -65,7 +65,10 @@ export interface VectorStore {
 
 export interface Embedder {
   readonly name: 'workers-ai' | 'fake';
-  embed(texts: string[], meta: { siteId: string }): Promise<number[][]>;
+  embed(
+    texts: string[],
+    meta: { siteId: string; feature?: 'index' | 'chatbot' },
+  ): Promise<number[][]>;
 }
 
 /** Bentuk minimal binding Workers AI untuk embedding. */
@@ -86,7 +89,12 @@ export function workersAiEmbedder(binding: EmbeddingBinding, gatewayId: string):
       const output = await binding.run(
         EMBEDDING_MODEL,
         { text: texts },
-        { gateway: { id: gatewayId, metadata: { siteId: meta.siteId, feature: 'index' } } },
+        {
+          gateway: {
+            id: gatewayId,
+            metadata: { siteId: meta.siteId, feature: meta.feature ?? 'index' },
+          },
+        },
       );
       const { data } = embeddingOutputSchema.parse(output);
       if (data.length !== texts.length) throw new Error('Jumlah vektor tidak sesuai');

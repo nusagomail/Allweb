@@ -1,0 +1,25 @@
+---
+// Widget chatbot (ADR 0032). Tampil hanya bila `Astro.locals.chat` (modul AI situs menyala &
+// layanan tersedia). Island Svelte `client:idle`: tidak menghambat render halaman.
+import { createTranslator } from '@allweb/core';
+import ChatWidget from '@allweb/ui/ChatWidget.svelte';
+
+const { site, locale, chat } = Astro.locals;
+const t = createTranslator(locale);
+const labels = {
+  open: t('chat.open'),
+  title: t('chat.title', { site: site.name }),
+  close: t('chat.close'),
+  intro: t('chat.intro'),
+  label: t('chat.label'),
+  placeholder: t('chat.placeholder'),
+  send: t('chat.send'),
+  thinking: t('chat.thinking'),
+  sources: t('chat.sources'),
+  you: t('chat.you'),
+  bot: t('chat.bot'),
+  error: t('chat.error'),
+};
+---
+
+{chat === true && <ChatWidget client:idle endpoint="/api/chat" locale={locale} labels={labels} />}

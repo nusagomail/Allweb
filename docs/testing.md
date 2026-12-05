@@ -16,6 +16,7 @@
 - Server tes: `astro build` lalu `astro preview` (runtime workerd, sama dengan Cloudflare) di port 4329. `--ignore-lock` dipakai supaya server tetap di foreground; Astro 7 otomatis pindah ke background bila mendeteksi agen AI.
 - Setiap halaman wajib dicek: status 200, tidak ada error/404 di console, dan tidak ada scroll horizontal.
 - Pertama kali di mesin baru: `pnpm --filter @allweb/web exec playwright install chromium`. Kalau Chromium sudah terpasang di tempat lain, arahkan lewat `PW_CHROMIUM_PATH=/path/ke/chromium`.
+- `apps/web/.dev.vars` disalin dari `.dev.vars.example` bila belum ada. Isinya kunci uji Turnstile dan AI palsu untuk chatbot (`AI_TEST_MODE=1`, `AI_PROVIDER=fake`, ADR 0032). Kalau `.dev.vars` lama belum punya baris AI, hapus file itu supaya disalin ulang.
 - Hasil gagal tersimpan di `apps/web/test-results/` (diabaikan git). Trace dimatikan secara default; untuk debug jalankan `pnpm test:e2e -- --trace on`.
 
 ## Admin (E2E)
