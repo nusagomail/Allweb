@@ -15,6 +15,9 @@ import kodeConfig from '@allweb/theme-kode/theme.config';
 import { blocks as samudraBlocks } from '@allweb/theme-samudra/blocks';
 import SamudraLayout from '@allweb/theme-samudra/layouts/SamudraLayout.astro';
 import samudraConfig from '@allweb/theme-samudra/theme.config';
+import { blocks as bajaBlocks } from '@allweb/theme-baja/blocks';
+import BajaLayout from '@allweb/theme-baja/layouts/BajaLayout.astro';
+import bajaConfig from '@allweb/theme-baja/theme.config';
 import { blocks as torsiBlocks } from '@allweb/theme-torsi/blocks';
 import TorsiLayout from '@allweb/theme-torsi/layouts/TorsiLayout.astro';
 import torsiConfig from '@allweb/theme-torsi/theme.config';
@@ -49,6 +52,7 @@ export const THEMES: Readonly<Record<string, ThemeModule>> = {
   samudra: define({ config: samudraConfig, Layout: SamudraLayout, blocks: samudraBlocks }),
   kode: define({ config: kodeConfig, Layout: KodeLayout, blocks: kodeBlocks }),
   torsi: define({ config: torsiConfig, Layout: TorsiLayout, blocks: torsiBlocks }),
+  baja: define({ config: bajaConfig, Layout: BajaLayout, blocks: bajaBlocks }),
 };
 
 export function getTheme(slug: string): ThemeModule {

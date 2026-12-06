@@ -1,0 +1,13 @@
+---
+// Kerangka tema Baja: memakai ulang BaseLayout (perilaku SEO, mode warna, bahasa, menu sama
+// persis) dengan kelas `t-baja` di <html> untuk CSS tema.
+import BaseLayout from '@allweb/theme-base/layouts/BaseLayout.astro';
+
+import '../styles/theme.css';
+
+type Props = Omit<Parameters<typeof BaseLayout>[0], 'htmlClass'>;
+---
+
+<BaseLayout {...Astro.props} htmlClass="t-baja">
+  <slot />
+</BaseLayout>

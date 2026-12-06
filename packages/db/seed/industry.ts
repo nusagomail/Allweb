@@ -569,7 +569,210 @@ const MULTICOVER: IndustrySite = {
   },
 };
 
-export const INDUSTRY_SITES: readonly IndustrySite[] = [MULTIWEB, MULTICOVER];
+const MULTITANGKI: IndustrySite = {
+  id: '1d000000-0000-4000-8000-000000000003',
+  slug: 'multitangki',
+  alias: 'multitangki',
+  name: 'Multitangki',
+  theme: 'baja',
+  description: {
+    id: 'Fabrikasi tangki lapis baja dan stainless steel sesuai kapasitas, ukuran, dan kebutuhan industri Anda.',
+    en: 'Fabrication of carbon steel and stainless steel tanks built to your capacity, size, and industry needs.',
+  },
+  home: {
+    id: {
+      title: 'Beranda',
+      hero: {
+        heading: 'Tangki lapis baja & stainless steel, dibuat sesuai kebutuhan Anda',
+        sub: 'Multitangki merancang dan membuat tangki untuk air, BBM, minyak, dan bahan kimia, dari gambar teknik sampai tangki siap pakai di lokasi Anda.',
+        primary: 'Minta penawaran',
+        secondary: 'Lihat layanan',
+      },
+      services: {
+        title: 'Layanan kami',
+        intro: 'Setiap tangki dirancang mengikuti isi, kapasitas, dan tempat pemasangannya.',
+        items: [
+          [
+            'Tangki stainless steel',
+            'Untuk air bersih, makanan & minuman, dan bahan yang butuh kebersihan tinggi serta tahan karat.',
+          ],
+          [
+            'Tangki lapis baja',
+            'Tangki baja karbon untuk solar, BBM, oli, dan kebutuhan industri yang menuntut kekuatan.',
+          ],
+          [
+            'Ukuran & kapasitas custom',
+            'Tangki tegak atau rebah, di atas maupun di bawah tanah, dengan dimensi sesuai lahan Anda.',
+          ],
+          [
+            'Kelengkapan tangki',
+            'Manhole, tangga, katup, indikator level, dan saluran masuk-keluar sesuai kebutuhan pemakaian.',
+          ],
+          [
+            'Gambar teknik',
+            'Desain dan gambar kerja kami siapkan lebih dulu, untuk Anda periksa sebelum produksi dimulai.',
+          ],
+          [
+            'Pengiriman & pemasangan',
+            'Tangki dikirim ke lokasi proyek dan dapat dipasang oleh tim kami.',
+          ],
+        ],
+      },
+      process: {
+        title: 'Alur pengerjaan',
+        items: [
+          ['Konsultasi', 'Ceritakan isi tangki, kapasitas, dan lokasi pemasangan.'],
+          ['Gambar & penawaran', 'Kami kirim gambar teknik, spesifikasi bahan, dan harga.'],
+          ['Fabrikasi', 'Tangki dibuat di bengkel kami setelah gambar dan harga Anda setujui.'],
+          ['Kirim & pasang', 'Tangki dikirim dan dipasang di lokasi, lalu diserahterimakan.'],
+        ],
+      },
+      stats: {
+        title: 'Yang Anda dapat',
+        items: [
+          ['Custom', 'kapasitas & ukuran sesuai kebutuhan'],
+          ['2 bahan', 'stainless steel atau baja karbon'],
+          ['Gambar teknik', 'Anda setujui sebelum produksi'],
+          ['Sampai lokasi', 'pengiriman & pemasangan'],
+        ],
+      },
+      faq: {
+        title: 'Pertanyaan yang sering diajukan',
+        items: [
+          [
+            'Kapan memilih stainless steel, kapan baja karbon?',
+            'Stainless steel cocok untuk air minum, makanan, dan bahan yang mudah membuat karat. Baja karbon cocok untuk BBM, oli, dan kebutuhan industri dengan biaya lebih hemat. Kami bantu memilih sesuai isi tangki.',
+          ],
+          [
+            'Apakah bisa membuat tangki dengan ukuran khusus?',
+            'Bisa. Kapasitas, bentuk (tegak atau rebah), dan kelengkapan dibuat mengikuti kebutuhan dan luas lahan Anda.',
+          ],
+          [
+            'Berapa lama tangki selesai dibuat?',
+            'Tergantung ukuran, bahan, dan jumlah tangki. Jadwal pengerjaan kami cantumkan di penawaran.',
+          ],
+          [
+            'Data apa saja yang perlu saya siapkan?',
+            'Isi tangki, kapasitas yang diinginkan, lokasi pemasangan, dan foto atau ukuran lahan bila ada.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Butuh tangki untuk proyek Anda?',
+        text: 'Kirim kebutuhan Anda. Kami balas dengan gambar awal, pilihan bahan, dan penawaran harga.',
+        action: 'Minta penawaran',
+      },
+      contact: {
+        title: 'Konsultasi & penawaran',
+        intro: 'Tulis isi tangki, kapasitas, jumlah, dan lokasi pemasangan.',
+      },
+      nav: [
+        ['Layanan', '/#layanan'],
+        ['Alur kerja', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Kontak', '/#kontak'],
+      ],
+    },
+    en: {
+      title: 'Home',
+      hero: {
+        heading: 'Carbon steel & stainless steel tanks, built to your needs',
+        sub: 'Multitangki designs and fabricates tanks for water, fuel, oil, and chemicals, from engineering drawings to a tank ready to use on your site.',
+        primary: 'Request a quote',
+        secondary: 'See services',
+      },
+      services: {
+        title: 'Our services',
+        intro: 'Every tank is designed around its contents, capacity, and installation site.',
+        items: [
+          [
+            'Stainless steel tanks',
+            'For clean water, food & beverage, and materials that need high hygiene and corrosion resistance.',
+          ],
+          [
+            'Carbon steel tanks',
+            'Strong steel tanks for diesel, fuel, oil, and demanding industrial use.',
+          ],
+          [
+            'Custom size & capacity',
+            'Vertical or horizontal, above or below ground, sized to fit your site.',
+          ],
+          [
+            'Tank fittings',
+            'Manholes, ladders, valves, level indicators, and inlets/outlets to suit how you use the tank.',
+          ],
+          [
+            'Engineering drawings',
+            'We prepare the design and shop drawings first, for you to review before fabrication starts.',
+          ],
+          [
+            'Delivery & installation',
+            'Tanks are delivered to your project site and can be installed by our team.',
+          ],
+        ],
+      },
+      process: {
+        title: 'How we work',
+        items: [
+          ['Consultation', 'Tell us the contents, capacity, and installation site.'],
+          ['Drawing & quote', 'We send engineering drawings, material specs, and pricing.'],
+          [
+            'Fabrication',
+            'The tank is built in our workshop once you approve the drawing and price.',
+          ],
+          ['Delivery & install', 'The tank is delivered, installed on site, and handed over.'],
+        ],
+      },
+      stats: {
+        title: 'What you get',
+        items: [
+          ['Custom', 'capacity & size to your needs'],
+          ['2 materials', 'stainless steel or carbon steel'],
+          ['Drawings', 'approved by you before fabrication'],
+          ['On site', 'delivery & installation'],
+        ],
+      },
+      faq: {
+        title: 'Frequently asked questions',
+        items: [
+          [
+            'When should I choose stainless steel over carbon steel?',
+            'Stainless steel suits drinking water, food, and corrosive materials. Carbon steel suits fuel, oil, and industrial use at a lower cost. We help you choose based on what the tank will hold.',
+          ],
+          [
+            'Can you build a tank to a custom size?',
+            'Yes. Capacity, shape (vertical or horizontal), and fittings follow your needs and available space.',
+          ],
+          [
+            'How long does fabrication take?',
+            'It depends on size, material, and quantity. The schedule is stated in our quote.',
+          ],
+          [
+            'What information should I prepare?',
+            'What the tank will hold, the capacity you need, the installation site, and photos or dimensions of the area if available.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Need a tank for your project?',
+        text: 'Send us your requirements. We reply with an initial drawing, material options, and a quote.',
+        action: 'Request a quote',
+      },
+      contact: {
+        title: 'Consultation & quotes',
+        intro: 'Tell us the contents, capacity, quantity, and installation site.',
+      },
+      nav: [
+        ['Services', '/#layanan'],
+        ['How we work', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Contact', '/#kontak'],
+      ],
+    },
+  },
+};
+
+export const INDUSTRY_SITES: readonly IndustrySite[] = [MULTIWEB, MULTICOVER, MULTITANGKI];
 
 // ---- Generator ---------------------------------------------------------------------------
 

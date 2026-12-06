@@ -17,6 +17,7 @@ module.exports = {
         `${B}/`, // Demo B (tema Samudra)
         `http://multiweb.localhost:${BASE}/`, // Multiweb (tema Kode, ADR 0042)
         `http://multicover.localhost:${BASE}/`, // Multicover (tema Torsi)
+        `http://multitangki.localhost:${BASE}/`, // Multitangki (tema Baja)
       ],
       startServerCommand: `pnpm exec astro preview --ignore-lock --port ${BASE}`,
       startServerReadyPattern: 'ready in',
