@@ -21,7 +21,7 @@ test.describe('Situs baru & domain', () => {
     const host = `uji-${info.project.name}-${n}.localhost`;
 
     await page.goto('/');
-    await page.getByRole('link', { name: '+ Situs baru' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Situs baru' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Buat situs baru');
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

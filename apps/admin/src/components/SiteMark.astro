@@ -1,0 +1,15 @@
+---
+/** Kotak inisial berwarna untuk satu situs (ADR 0041). Dekoratif: nama situs ditulis di sebelahnya. */
+import { siteHue, siteInitials } from '../lib/site-mark';
+
+interface Props {
+  slug: string;
+  name: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+const { slug, name, size = 'md' } = Astro.props;
+---
+
+<span class:list={['site-mark', `hue-${String(siteHue(slug))}`, size]} aria-hidden="true">
+  {siteInitials(name)}
+</span>

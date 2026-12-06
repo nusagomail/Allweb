@@ -1,9 +1,22 @@
 ---
 import { listPagesForAdmin } from '@allweb/core';
-import { createDb, findPrimaryHostname, forSite, getSiteBySlug, listAuditLog } from '@allweb/db';
+import {
+  countNewMessagesBySite,
+  countUnreadChatsBySite,
+  createDb,
+  findPrimaryHostname,
+  forSite,
+  getSiteBySlug,
+  listAuditLog,
+  orders,
+} from '@allweb/db';
+import { shopModuleEnabled } from '@allweb/module-shop';
+import { eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 
 import ActivityList from '../../../components/ActivityList.astro';
+import Icon from '../../../components/Icon.astro';
+import SiteMark from '../../../components/SiteMark.astro';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { SITE_STATUS_LABELS } from '../../../lib/format';
 import { sitePath } from '../../../lib/paths';
@@ -12,11 +25,51 @@ const db = createDb(env.DB);
 const site = await getSiteBySlug(db, Astro.params['slug'] ?? '');
 if (!site) return Astro.rewrite('/404');
 
-const [host, recent, pages] = await Promise.all([
+const scope = forSite(db, site.id);
+const shopOn = shopModuleEnabled(site);
+const [host, recent, pages, newCounts, chatCounts, pendingOrders] = await Promise.all([
   findPrimaryHostname(db, site.id),
   listAuditLog(db, { siteId: site.id, limit: 5 }),
-  listPagesForAdmin(forSite(db, site.id), new Date()),
+  listPagesForAdmin(scope, new Date()),
+  countNewMessagesBySite(db),
+  countUnreadChatsBySite(db),
+  shopOn ? scope.count(orders, eq(orders.status, 'pending_payment')) : Promise.resolve(0),
 ]);
+const livePages = pages.filter((p) => p.liveLocales.length > 0).length;
+const stats: { label: string; value: number; href: string; note: string; hot: boolean }[] = [
+  {
+    label: 'Pesan baru',
+    value: newCounts.get(site.id) ?? 0,
+    href: sitePath(site.slug, 'inbox'),
+    note: 'dari form kontak',
+    hot: (newCounts.get(site.id) ?? 0) > 0,
+  },
+  {
+    label: 'Chat belum dibaca',
+    value: chatCounts.get(site.id) ?? 0,
+    href: sitePath(site.slug, 'chat'),
+    note: 'live chat pengunjung',
+    hot: (chatCounts.get(site.id) ?? 0) > 0,
+  },
+  ...(shopOn
+    ? [
+        {
+          label: 'Pesanan menunggu bayar',
+          value: pendingOrders,
+          href: `${sitePath(site.slug, 'shop/orders')}?status=pending`,
+          note: 'cek transfer & COD',
+          hot: pendingOrders > 0,
+        },
+      ]
+    : []),
+  {
+    label: 'Halaman tayang',
+    value: livePages,
+    href: sitePath(site.slug, 'pages'),
+    note: `dari ${String(pages.length)} halaman`,
+    hot: false,
+  },
+];
 const homeLive = pages.some((p) => p.slug === 'home' && p.liveLocales.length > 0);
 // Checklist persiapan situs baru (ADR 0018); hilang setelah semua selesai.
 const steps = [
@@ -35,31 +88,14 @@ const modules = Object.entries(site.modules)
 ---
 
 <AdminLayout title={site.name} site={site} active="overview">
-  <h1>{site.name}</h1>
-  {pending && (
-    <section class="card setup" aria-labelledby="setup-title" data-testid="setup-checklist">
-      <h2 id="setup-title">Menyiapkan situs</h2>
-      <ol>
-        {steps.map((step) => (
-          <li data-done={step.done ? 'ya' : 'belum'}>
-            <span aria-hidden="true">{step.done ? '✓' : '○'}</span>{' '}
-            {step.done ? <s>{step.text}</s> : <a href={step.href}>{step.text}</a>}
-            <span class="sr-only">{step.done ? '(selesai)' : '(belum)'}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )}
-  <div class="card">
-    <dl>
-      <dt>Status</dt>
-      <dd>
+  <div class="page-head">
+    <SiteMark slug={site.slug} name={site.name} size="lg" />
+    <div class="title">
+      <h1>{site.name}</h1>
+      <p class="muted">
         <span class="badge" data-status={site.status}>
           {SITE_STATUS_LABELS[site.status]}
         </span>
-      </dd>
-      <dt>Domain utama</dt>
-      <dd>
         {host ? (
           <a href={`https://${host}/`} rel="noopener" target="_blank">
             {host}
@@ -67,32 +103,108 @@ const modules = Object.entries(site.modules)
         ) : (
           <a href={sitePath(site.slug, 'domains')}>Tambah domain</a>
         )}
-      </dd>
-      <dt>Bahasa</dt>
-      <dd>
-        {site.defaultLocale.toUpperCase()} (utama)
-        {site.enabledLocales
-          .filter((l) => l !== site.defaultLocale)
-          .map((l) => `, ${l.toUpperCase()}`)
-          .join('')}
-      </dd>
-      <dt>Tema</dt>
-      <dd>{site.themeSlug}</dd>
-      <dt>Modul</dt>
-      <dd>{modules.length > 0 ? modules.join(', ') : <span class="muted">tidak ada</span>}</dd>
-    </dl>
+      </p>
+    </div>
   </div>
 
-  <h2>Aktivitas terbaru</h2>
-  <ActivityList entries={recent} />
-  <p>
-    <a href={sitePath(site.slug, 'activity')}>Lihat semua aktivitas situs ini</a>
-  </p>
+  {pending && (
+    <section class="card setup" aria-labelledby="setup-title" data-testid="setup-checklist">
+      <h2 id="setup-title">Menyiapkan situs</h2>
+      <ol>
+        {steps.map((step) => (
+          <li data-done={step.done ? 'ya' : 'belum'}>
+            <span class="check" aria-hidden="true">
+              {step.done ? '✓' : ''}
+            </span>
+            {step.done ? <s>{step.text}</s> : <a href={step.href}>{step.text}</a>}
+            <span class="sr-only">{step.done ? '(selesai)' : '(belum)'}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <ul class="stats" data-testid="site-stats">
+    {stats.map((st) => (
+      <li class:list={['card', 'stat', { hot: st.hot }]}>
+        <a href={st.href}>
+          <span class="stat-label">{st.label}</span>
+          <span class="stat-value">{st.value}</span>
+          <span class="stat-note muted">{st.note}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="columns">
+    <section aria-labelledby="recent-title">
+      <div class="section-head">
+        <h2 id="recent-title">Aktivitas terbaru</h2>
+        <a href={sitePath(site.slug, 'activity')}>Lihat semua aktivitas situs ini</a>
+      </div>
+      <ActivityList entries={recent} />
+    </section>
+
+    <section aria-labelledby="about-title">
+      <div class="section-head">
+        <h2 id="about-title">Tentang situs</h2>
+        <a href={sitePath(site.slug, 'settings')}>
+          <Icon name="gear" size={16} />
+          Pengaturan
+        </a>
+      </div>
+      <dl class="card about">
+        <dt>Bahasa</dt>
+        <dd>
+          {site.defaultLocale.toUpperCase()} (utama)
+          {site.enabledLocales
+            .filter((l) => l !== site.defaultLocale)
+            .map((l) => `, ${l.toUpperCase()}`)
+            .join('')}
+        </dd>
+        <dt>Tema</dt>
+        <dd>{site.themeSlug}</dd>
+        <dt>Modul</dt>
+        <dd>
+          {modules.length > 0 ? (
+            <span class="chips">
+              {modules.map((m) => (
+                <span class="chip">{m}</span>
+              ))}
+            </span>
+          ) : (
+            <span class="muted">tidak ada</span>
+          )}
+        </dd>
+      </dl>
+    </section>
+  </div>
 </AdminLayout>
 
 <style>
+  .page-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .title {
+    min-width: 0;
+  }
+  .page-head h1 {
+    margin: 0 0 0.2rem;
+  }
+  .page-head p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
   .setup {
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
   }
   .setup h2 {
     margin: 0 0 0.5rem;
@@ -108,12 +220,97 @@ const modules = Object.entries(site.modules)
     min-height: 44px;
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.6rem;
   }
-  dl {
+  .check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  [data-done='ya'] .check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .stats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  }
+  .stat {
+    padding: 0;
+  }
+  .stat a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 1rem 1.1rem;
+    border-radius: inherit;
+    color: var(--text);
+    text-decoration: none;
+    height: 100%;
+  }
+  .stat a:hover {
+    background: var(--hover);
+  }
+  .stat-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat.hot {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  }
+  .stat.hot .stat-value {
+    color: var(--accent-strong);
+  }
+  .stat-note {
+    font-size: 0.8rem;
+  }
+  .columns {
+    display: grid;
+    gap: 0 1.5rem;
+  }
+  @media (min-width: 70rem) {
+    .columns {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin: 2rem 0 0.75rem;
+  }
+  .section-head h2 {
+    margin: 0;
+  }
+  .section-head a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+  }
+  .about {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.5rem 1rem;
+    gap: 0.75rem 1.25rem;
     margin: 0;
   }
   dt {
@@ -122,5 +319,16 @@ const modules = Object.entries(site.modules)
   dd {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .chip {
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85rem;
   }
 </style>
