@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Keranjang → checkout → gateway SIMULASI → status pesanan (ADR 0036).
+// Keranjang → checkout → transfer bank / COD / gateway SIMULASI → status pesanan (ADR 0036,
+// 0039). Demo A (seed lokal) menyalakan transfer bank + COD dengan rekening contoh.
 // Hanya membeli "Kopi Pesisir" (stok tidak dilacak) supaya tes toko lain yang memeriksa
 // angka stok tidak terpengaruh, dan ketiga viewport bisa berjalan paralel.
 const B = 'http://situs-b.localhost:4329';
@@ -20,7 +21,7 @@ async function addKopi(page: Page, quantity: number, prefix = '') {
   await expect(page).toHaveURL(new RegExp(`${prefix}/shop/cart$`));
 }
 
-async function checkout(page: Page) {
+async function fillBuyer(page: Page, method: string) {
   await page.getByTestId('to-checkout').click();
   await expect(page).toHaveURL(/\/shop\/checkout$/);
   const form = page.getByTestId('checkout-form');
@@ -28,7 +29,12 @@ async function checkout(page: Page) {
   await form.getByLabel('Email').fill(BUYER.email);
   await form.getByLabel('Nomor telepon/WhatsApp').fill(BUYER.phone);
   await form.getByLabel('Alamat pengiriman').fill(BUYER.address);
+  await form.getByRole('radio', { name: method }).check();
   await page.getByTestId('place-order').click();
+}
+
+async function checkout(page: Page) {
+  await fillBuyer(page, 'Simulasi (uji coba)');
   await expect(page.getByTestId('fake-gateway')).toBeVisible();
 }
 
@@ -98,6 +104,47 @@ test.describe('Toko: keranjang & checkout (gateway simulasi)', () => {
     await expect(page.getByTestId('cart-empty')).toBeVisible();
   });
 
+  test('transfer bank: rekening & konfirmasi WhatsApp tampil, tanpa halaman gateway', async ({
+    page,
+  }) => {
+    await addKopi(page, 2);
+    await page.getByTestId('to-checkout').click();
+    const methods = page.getByTestId('payment-methods');
+    await expect(methods.getByRole('radio')).toHaveCount(3);
+    await expect(methods.getByRole('radio', { name: 'Transfer bank' })).toBeChecked();
+    await page.goto('/shop/cart');
+    await fillBuyer(page, 'Transfer bank');
+
+    await expect(page).toHaveURL(/\/shop\/order\/[0-9a-f-]{36}\?t=/);
+    await expect(page.getByTestId('order-status')).toHaveText('Menunggu pembayaran');
+    await expect(page.getByTestId('order-method')).toHaveText('Transfer bank');
+    const info = page.getByTestId('payment-instructions');
+    await expect(info).toContainText('Transfer Rp 170.000');
+    await expect(info.getByTestId('bank-account')).toContainText('123 456 7890');
+    await expect(info.getByTestId('bank-account')).toContainText('PT Contoh Demo');
+    const number = /Pesanan (\S+)/.exec((await page.locator('h1').textContent()) ?? '')?.[1] ?? '';
+    const wa = await page.getByTestId('confirm-whatsapp').getAttribute('href');
+    expect(wa).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
+    expect(decodeURIComponent(wa ?? '')).toContain(`pesanan ${number} sebesar Rp 170.000`);
+    await expect(page.getByTestId('pay-now')).toHaveCount(0);
+    await noHorizontalScroll(page);
+
+    await page.goto('/shop/cart');
+    await expect(page.getByTestId('cart-empty')).toBeVisible();
+  });
+
+  test('COD: catatan bayar tunai & konfirmasi WhatsApp, tanpa rekening', async ({ page }) => {
+    await addKopi(page, 1);
+    await fillBuyer(page, 'Bayar di tempat (COD)');
+    await expect(page.getByTestId('order-method')).toHaveText('Bayar di tempat (COD)');
+    const info = page.getByTestId('payment-instructions');
+    await expect(info).toContainText('Siapkan Rp 85.000');
+    await expect(info.getByTestId('bank-account')).toHaveCount(0);
+    expect(
+      decodeURIComponent((await page.getByTestId('confirm-whatsapp').getAttribute('href')) ?? ''),
+    ).toContain('(bayar di tempat)');
+  });
+
   test('batal di gateway: status dibatalkan, tombol bayar hilang', async ({ page }) => {
     await addKopi(page, 1);
     await checkout(page);
@@ -121,6 +168,15 @@ test.describe('Toko: keranjang & checkout (gateway simulasi)', () => {
     // Lewati validasi browser untuk menguji validasi server.
     await page.getByTestId('checkout-form').evaluate((f) => {
       (f as HTMLFormElement).noValidate = true;
+    });
+    await page.getByTestId('place-order').click();
+    await expect(page).toHaveURL(/\/shop\/checkout\?notice=invalid$/);
+    // Metode yang tidak tersedia ditolak.
+    await page.getByTestId('checkout-form').evaluate((f) => {
+      const form = f as HTMLFormElement;
+      form.noValidate = true;
+      for (const r of form.querySelectorAll<HTMLInputElement>('input[name=method]'))
+        r.value = 'paypal';
     });
     await page.getByTestId('place-order').click();
     await expect(page).toHaveURL(/\/shop\/checkout\?notice=invalid$/);

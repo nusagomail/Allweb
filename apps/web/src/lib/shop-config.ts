@@ -1,14 +1,16 @@
 /**
- * Konfigurasi checkout toko dari env Worker (ADR 0036).
+ * Konfigurasi checkout toko (ADR 0036, 0039).
  *
- * - `PAYMENT_GATEWAY`: `fake` = gateway SIMULASI (lokal, preview, staging). Kosong/tidak ada =
- *   checkout mati, toko tampil sebagai katalog saja. Gateway sungguhan menyusul
- *   (BLUEPRINT §16 no.3).
+ * - Metode manual (transfer bank, COD) dinyalakan per situs di admin (`settings.shop.payment`).
+ * - `PAYMENT_GATEWAY`: `fake` = gateway SIMULASI tambahan (lokal, preview, staging). Gateway
+ *   sungguhan belum dipakai (keputusan pemilik 2026-12-06).
+ * - Tanpa metode apa pun = checkout mati, toko tampil sebagai katalog saja.
  * - `APP_ENV=production` tidak pernah memakai gateway simulasi, apa pun isi `PAYMENT_GATEWAY`.
  * - `CHECKOUT_RATE_LIMIT`: maks. 20 pesanan baru / menit per situs + IP.
  */
 import { localizePath, type Locale, type ResolvedSite, type ShopNotice } from '@allweb/core';
 import {
+  availablePaymentMethods,
   CART_COOKIE,
   CART_MAX_AGE,
   parseCart,
@@ -17,6 +19,7 @@ import {
   shopPath,
   type CartLine,
   type PaymentGateway,
+  type PaymentMethod,
   type ShopRoute,
 } from '@allweb/module-shop';
 import type { AstroCookies } from 'astro';
@@ -45,7 +48,9 @@ export function checkoutRateLimiter(): ((key: string) => Promise<boolean>) | und
   return limiter ? async (key) => (await limiter.limit({ key })).success : undefined;
 }
 
-export const checkoutEnabled = (origin: string): boolean => paymentGateway(origin) !== null;
+/** Metode bayar yang bisa dipilih pembeli di situs ini; kosong = checkout mati. */
+export const checkoutMethods = (site: ResolvedSite, origin: string): PaymentMethod[] =>
+  availablePaymentMethods(site.settings, paymentGateway(origin) !== null);
 
 export const readCart = (cookies: AstroCookies): CartLine[] =>
   parseCart(cookies.get(CART_COOKIE)?.value);

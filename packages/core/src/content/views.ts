@@ -140,8 +140,13 @@ export interface CartView {
   shopHref: string;
 }
 
+/** Metode bayar yang bisa dipilih pembeli (ADR 0039). */
+export type PaymentMethodId = 'bank_transfer' | 'cod' | 'fake';
+
 export interface CheckoutView {
   lines: CartLineView[];
+  /** Urut tampil; yang pertama terpilih bawaan. */
+  methods: PaymentMethodId[];
   subtotal: string;
   /** Total (angka) yang dilihat pembeli; dikirim balik untuk dicek server. */
   expectedTotal: number;
@@ -164,5 +169,15 @@ export interface OrderStatusView {
   customer: { name: string; email: string; phone: string; address: string; note: string | null };
   /** Link halaman bayar gateway (hanya saat menunggu pembayaran). */
   payHref?: string | undefined;
+  /** Metode bayar pesanan ini. */
+  method: PaymentMethodId | 'other';
+  /** Instruksi transfer bank/COD (hanya saat menunggu pembayaran, ADR 0039). */
+  manual?:
+    | {
+        accounts: { bank: string; number: string; holder: string }[];
+        /** Tautan WhatsApp berisi pesan konfirmasi; tidak ada bila nomor belum diatur. */
+        whatsappHref?: string | undefined;
+      }
+    | undefined;
   shopHref: string;
 }

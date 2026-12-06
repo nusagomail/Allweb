@@ -1,0 +1,300 @@
+---
+/**
+ * Pengaturan pembayaran toko (ADR 0039): transfer bank (maks. 3 rekening + batas waktu),
+ * bayar di tempat (COD), dan nomor WhatsApp untuk konfirmasi pembeli. Tanpa JavaScript.
+ * Setelah disimpan: cache tenant & content_version disegarkan supaya tombol beli di situs
+ * publik ikut menyala/mati.
+ */
+import { invalidateTenant } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import { listSiteHostnames, updateSite } from '@allweb/db';
+import {
+  MAX_BANK_ACCOUNTS,
+  parsePaymentSettingsForm,
+  readPaymentSettings,
+} from '@allweb/module-shop';
+import { env } from 'cloudflare:workers';
+
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { sitePath } from '../../../../lib/paths';
+import { afterPublish } from '../../../../lib/publish';
+import { loadSite, shopEnabled } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !shopEnabled(loaded.site)) return Astro.rewrite('/404');
+const { db, site } = loaded;
+const here = sitePath(site.slug, 'shop/payments');
+
+const FIELD_LABELS: Record<string, string> = {
+  whatsapp: 'Nomor WhatsApp',
+  'bankTransfer.accounts': 'Rekening',
+  'bankTransfer.hours': 'Batas waktu transfer',
+};
+const label = (path: string) => {
+  const key = path.replace(/\.\d+(\.\w+)?$/, '');
+  return FIELD_LABELS[key] ? `${FIELD_LABELS[key]}: ` : '';
+};
+
+let issues: { path: string; message: string }[] = [];
+let submitted: FormData | null = null;
+if (Astro.request.method === 'POST') {
+  const form = (await readFormLimited(Astro.request, 8 * 1024)) ?? new FormData();
+  const parsed = parsePaymentSettingsForm(form);
+  if (parsed.ok) {
+    const shop = (site.settings['shop'] ?? {}) as Record<string, unknown>;
+    const updated = await updateSite(db, site.id, {
+      settings: { ...site.settings, shop: { ...shop, payment: parsed.value } },
+    });
+    if (!updated) return Astro.rewrite('/404');
+    const hosts = await listSiteHostnames(db, site.id);
+    await Promise.all(hosts.map((h) => invalidateTenant(env.CACHE, h)));
+    await afterPublish(site, [], (task) => {
+      Astro.locals.cfContext.waitUntil(task);
+    });
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'shop.payment_settings',
+      entity: 'site',
+      entityId: site.id,
+      diff: {
+        bankTransfer: parsed.value.bankTransfer.enabled,
+        accounts: parsed.value.bankTransfer.accounts.length,
+        cod: parsed.value.cod.enabled,
+      },
+    });
+    return Astro.redirect(`${here}?done=1`, 303);
+  }
+  issues = parsed.issues;
+  submitted = form;
+  Astro.response.status = 422;
+}
+
+const saved = readPaymentSettings(site.settings);
+const value = (name: string, fallback: string | undefined): string => {
+  if (submitted) {
+    const v = submitted.get(name);
+    return typeof v === 'string' ? v : '';
+  }
+  return fallback ?? '';
+};
+const isOn = (name: string, fallback: boolean): boolean =>
+  submitted ? submitted.get(name) === 'on' : fallback;
+const slots = Array.from({ length: MAX_BANK_ACCOUNTS }, (_, i) => i);
+const active = [
+  saved.bankTransfer.enabled ? 'transfer bank' : null,
+  saved.cod.enabled ? 'bayar di tempat (COD)' : null,
+].filter(Boolean);
+---
+
+<AdminLayout title={`Pembayaran · ${site.name}`} site={site} active="shop">
+  <p class="crumbs">
+    <a href={sitePath(site.slug, 'shop')}>← Toko</a>
+  </p>
+  <h1>Pembayaran</h1>
+  <p class="muted lead">
+    Pembeli memilih cara bayar saat checkout. Setelah pesanan dibuat, mereka melihat rekening Anda
+    (untuk transfer) dan tombol konfirmasi lewat WhatsApp. Tandai pesanan “lunas” di halaman pesanan
+    setelah uang diterima.
+  </p>
+  {Astro.url.searchParams.get('done') && (
+    <p class="notice" role="status">
+      Pengaturan pembayaran disimpan. Situs publik memakainya dalam ±1 menit.
+    </p>
+  )}
+  {!submitted && (
+    <p class="state" data-testid="payment-state">
+      {active.length > 0
+        ? `Aktif: ${active.join(' dan ')}.`
+        : 'Belum ada cara bayar yang aktif: pembeli belum bisa memesan (toko tampil sebagai katalog).'}
+    </p>
+  )}
+  {issues.length > 0 && (
+    <div class="error card" role="alert">
+      <p>Pengaturan belum disimpan:</p>
+      <ul>
+        {issues.map((i) => (
+          <li>
+            {label(i.path)}
+            {i.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <form method="post" class="card section" data-testid="payment-form">
+    <label>
+      <span>Nomor WhatsApp untuk konfirmasi</span>
+      <input
+        name="whatsapp"
+        type="tel"
+        inputmode="tel"
+        maxlength="20"
+        placeholder="mis. 0812 3456 7890"
+        value={value('whatsapp', saved.whatsapp)}
+      />
+    </label>
+    <p class="muted">Wajib bila transfer bank atau COD dinyalakan.</p>
+
+    <fieldset>
+      <legend>Transfer bank</legend>
+      <label class="choice">
+        <input
+          type="checkbox"
+          name="bankTransfer"
+          checked={isOn('bankTransfer', saved.bankTransfer.enabled)}
+        />
+        <span>Terima pembayaran lewat transfer bank</span>
+      </label>
+      {slots.map((i) => {
+        const acc = saved.bankTransfer.accounts[i];
+        const n = String(i);
+        return (
+          <div class="account" data-testid="account-row">
+            <p class="account-title">
+              Rekening {i + 1}
+              {i > 0 ? ' (opsional)' : ''}
+            </p>
+            <label>
+              <span>Bank</span>
+              <input
+                name={`bank.${n}`}
+                maxlength="60"
+                placeholder="mis. BCA"
+                value={value(`bank.${n}`, acc?.bank)}
+              />
+            </label>
+            <label>
+              <span>Nomor rekening</span>
+              <input
+                name={`number.${n}`}
+                inputmode="numeric"
+                maxlength="30"
+                value={value(`number.${n}`, acc?.number)}
+              />
+            </label>
+            <label>
+              <span>Atas nama</span>
+              <input
+                name={`holder.${n}`}
+                maxlength="100"
+                value={value(`holder.${n}`, acc?.holder)}
+              />
+            </label>
+          </div>
+        );
+      })}
+      <label class="hours">
+        <span>Batas waktu transfer (jam)</span>
+        <input
+          name="hours"
+          type="number"
+          min="1"
+          max="168"
+          required
+          value={value('hours', String(saved.bankTransfer.hours))}
+        />
+      </label>
+      <p class="muted">
+        Lewat batas ini pesanan yang belum dibayar ditutup otomatis dan stoknya kembali.
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Bayar di tempat (COD)</legend>
+      <label class="choice">
+        <input type="checkbox" name="cod" checked={isOn('cod', saved.cod.enabled)} />
+        <span>Terima pembayaran tunai saat barang diterima</span>
+      </label>
+      <p class="muted">
+        Pesanan COD baru ditutup otomatis setelah 30 hari. Tandai lunas setelah uang diterima, atau
+        batalkan bila tidak jadi.
+      </p>
+    </fieldset>
+
+    <button type="submit">Simpan</button>
+  </form>
+</AdminLayout>
+
+<style>
+  .crumbs {
+    margin: 0 0 0.5rem;
+  }
+  .lead {
+    max-width: 42rem;
+  }
+  .notice,
+  .state {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    max-width: 42rem;
+  }
+  .error {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .section {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 42rem;
+  }
+  .section > label,
+  .account label,
+  .hours {
+    display: grid;
+    gap: 0.2rem;
+  }
+  fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin: 0;
+    min-width: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  legend {
+    font-weight: 600;
+  }
+  .choice {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 44px;
+  }
+  .account {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  @media (min-width: 40rem) {
+    .account {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: end;
+    }
+    .account-title {
+      grid-column: 1 / -1;
+    }
+  }
+  .account input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .account-title {
+    margin: 0;
+    font-weight: 600;
+  }
+  .hours input {
+    max-width: 8rem;
+  }
+  .section button {
+    justify-self: start;
+  }
+  p {
+    margin: 0;
+  }
+</style>

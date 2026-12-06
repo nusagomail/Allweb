@@ -82,6 +82,18 @@ const t = createTranslator(Astro.locals.locale);
           <label for="co-note">{t('shop.field.note')}</label>
           <textarea id="co-note" name="note" rows="2" maxlength="500" />
         </div>
+        <fieldset class="methods" data-testid="payment-methods">
+          <legend>{t('shop.method.title')}</legend>
+          {view.methods.map((m, i) => (
+            <label class="method">
+              <input type="radio" name="method" value={m} checked={i === 0} required />
+              <span>
+                <strong>{t(`shop.method.${m}`)}</strong>
+                <span class="help">{t(`shop.method.${m}.help`)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <p class="shop-actions">
           <button type="submit" class="shop-btn" data-testid="place-order">
             {t('shop.placeOrder')}
@@ -119,6 +131,40 @@ const t = createTranslator(Astro.locals.locale);
   .fields {
     display: grid;
     gap: 1rem;
+  }
+  .methods {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .methods legend {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    padding: 0;
+  }
+  .method {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border, var(--color-muted));
+    border-radius: var(--radius, 0.5rem);
+    cursor: pointer;
+  }
+  .method:has(input:checked) {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+  .method input {
+    margin-top: 0.25rem;
+    accent-color: var(--color-primary);
+  }
+  .method .help {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.925rem;
   }
   h2 {
     font-size: 1.125rem;

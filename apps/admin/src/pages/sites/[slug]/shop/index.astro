@@ -88,6 +88,9 @@ const done = Astro.url.searchParams.get('done') === 'deleted' ? 'Produk dihapus.
       <p>
         <a class="button" href={sitePath(site.slug, 'shop/orders')} data-testid="orders-link">
           Pesanan{pendingOrders > 0 ? ` (${String(pendingOrders)} menunggu bayar)` : ''}
+        </a>{' '}
+        <a class="button" href={sitePath(site.slug, 'shop/payments')} data-testid="payments-link">
+          Pembayaran
         </a>
       </p>
       <p class="muted">

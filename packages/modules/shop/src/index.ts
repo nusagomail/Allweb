@@ -7,3 +7,4 @@ export * from './cart';
 export * from './orders';
 export * from './gateways';
 export * from './admin-orders';
+export * from './payment-methods';

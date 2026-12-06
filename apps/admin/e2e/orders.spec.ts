@@ -7,7 +7,12 @@ import { accessToken } from './auth';
 const WEB = 'http://localhost:4329';
 
 /** Beli Kopi Pesisir (stok tidak dilacak) atas nama `buyer`; kembalikan nomor pesanan. */
-async function placeOrder(page: Page, buyer: string, pay: boolean): Promise<string> {
+async function placeOrder(
+  page: Page,
+  buyer: string,
+  pay: boolean,
+  method = 'Simulasi (uji coba)',
+): Promise<string> {
   await page.goto(`${WEB}/shop/kopi-pesisir`);
   await page.getByTestId('add-to-cart').getByLabel('Jumlah').fill('2');
   await page.getByTestId('add-to-cart').getByRole('button').click();
@@ -17,8 +22,12 @@ async function placeOrder(page: Page, buyer: string, pay: boolean): Promise<stri
   await form.getByLabel('Email').fill('pembeli@example.com');
   await form.getByLabel('Nomor telepon/WhatsApp').fill('0812-3456-7890');
   await form.getByLabel('Alamat pengiriman').fill('Jl. Pantai No. 1, Pangandaran');
+  await form.getByRole('radio', { name: method }).check();
   await page.getByTestId('place-order').click();
-  const heading = await page.getByTestId('fake-gateway').locator('h1').textContent();
+  const heading =
+    method === 'Simulasi (uji coba)'
+      ? await page.getByTestId('fake-gateway').locator('h1').textContent()
+      : await page.getByTestId('order').locator('h1').textContent();
   const number = /([2-9A-Z]{4}-[2-9A-Z]{4})/.exec(heading ?? '')?.[1];
   if (!number) throw new Error(`nomor pesanan tidak ditemukan: ${String(heading)}`);
   if (pay) await page.getByRole('button', { name: 'Bayar (simulasi)' }).click();
@@ -93,8 +102,45 @@ test.describe('Admin: pesanan toko', () => {
     await expect(page.getByTestId('orders-empty')).toBeVisible();
   });
 
+  test('transfer bank: admin menandai lunas (tercatat di aktivitas)', async ({ page }, info) => {
+    const buyer = `Transfer ${info.project.name} ${String(info.retry)} ${String(Date.now() % 1_000_000)}`;
+    const number = await placeOrder(page, buyer, false, 'Transfer bank');
+
+    await page.goto(`/sites/demo-a/shop/orders?q=${encodeURIComponent(buyer)}`);
+    await page.getByTestId('order-list').getByRole('link', { name: number }).click();
+    await expect(page.locator('main')).toContainText('Transfer bank');
+    await page.getByText('Tandai pesanan ini lunas…').click();
+    await page.getByRole('button', { name: `Ya, pesanan ${number} sudah dibayar` }).click();
+    await expect(page.getByRole('status')).toContainText('Pesanan ditandai lunas');
+    await expect(page.getByTestId('order-status')).toHaveText('Lunas');
+    await expect(page.getByText('Tandai pesanan ini lunas…')).toHaveCount(0);
+    await expect(page.getByText('Batalkan pesanan ini…')).toHaveCount(0);
+
+    await page.goto('/sites/demo-a/activity');
+    await expect(page.locator('main')).toContainText('Menandai pesanan lunas');
+  });
+
+  test('pengaturan pembayaran: validasi & tampil di halaman', async ({ page }) => {
+    await page.goto('/sites/demo-a/shop');
+    await page.getByTestId('payments-link').click();
+    await expect(page.locator('h1')).toHaveText('Pembayaran');
+    await expect(page.getByTestId('payment-state')).toContainText('transfer bank');
+    const form = page.getByTestId('payment-form');
+    await expect(form.getByLabel('Bank', { exact: true }).first()).toHaveValue('Bank Contoh');
+    // Nomor WhatsApp dikosongkan padahal transfer menyala → ditolak, isian tetap.
+    await form.getByLabel('Nomor WhatsApp untuk konfirmasi').fill('');
+    await form.getByRole('button', { name: 'Simpan' }).click();
+    await expect(page.getByRole('alert')).toContainText('Nomor WhatsApp wajib diisi');
+    await expect(form.getByLabel('Bank', { exact: true }).first()).toHaveValue('Bank Contoh');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test('situs tanpa modul toko & pesanan tak dikenal → 404', async ({ page }) => {
     expect((await page.goto('/sites/demo-b/shop/orders'))?.status()).toBe(404);
+    expect((await page.goto('/sites/demo-b/shop/payments'))?.status()).toBe(404);
     expect(
       (await page.goto('/sites/demo-a/shop/orders/00000000-0000-4000-8000-000000000999'))?.status(),
     ).toBe(404);

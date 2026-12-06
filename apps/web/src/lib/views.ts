@@ -73,12 +73,17 @@ import {
   getOrderForCustomer,
   getProduct,
   listProducts,
+  isManualMethod,
+  isPaymentMethod,
   matchShopRoute,
+  readPaymentSettings,
   readShopSettings,
   resolveCart,
   shopModuleEnabled,
   shopPath,
+  whatsappHref,
   type CartLine,
+  type PaymentMethod,
   type PriceRange,
   type ResolvedCartLine,
 } from '@allweb/module-shop';
@@ -131,8 +136,8 @@ interface Request {
   contentVersion: number;
   /** Isi keranjang dari cookie (ADR 0036). */
   cart: CartLine[];
-  /** Gateway pembayaran aktif di environment ini (checkout boleh dipakai). */
-  checkout: boolean;
+  /** Metode bayar yang bisa dipilih di situs ini (ADR 0039); kosong = checkout mati. */
+  paymentMethods: PaymentMethod[];
 }
 
 function notFound(req: Request): View {
@@ -210,7 +215,7 @@ export async function resolveView(req: Request): Promise<View> {
         return orderView(scope, req, shop.id);
       case 'cart':
       case 'checkout':
-        if (!req.checkout) return notFound(req);
+        if (req.paymentMethods.length === 0) return notFound(req);
         return shop.kind === 'cart' ? cartView(scope, req) : checkoutView(scope, req);
     }
   }
@@ -684,18 +689,19 @@ async function productView(scope: SiteScope, req: Request, slug: string): Promis
         lowStock: v.available && v.stock !== null && v.stock <= LOW_STOCK ? v.stock : undefined,
       })),
       shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
-      buy: req.checkout
-        ? {
-            action: CART_ENDPOINT,
-            locale: req.locale,
-            cartHref: href(req, shopPath({ kind: 'cart' })),
-            options: product.variants.map((v) => ({
-              id: v.id,
-              label: `${v.name ?? product.name} · ${priceView(req, { min: v.price, max: v.price, compareAt: null }).label}`,
-              available: v.available,
-            })),
-          }
-        : undefined,
+      buy:
+        req.paymentMethods.length > 0
+          ? {
+              action: CART_ENDPOINT,
+              locale: req.locale,
+              cartHref: href(req, shopPath({ kind: 'cart' })),
+              options: product.variants.map((v) => ({
+                id: v.id,
+                label: `${v.name ?? product.name} · ${priceView(req, { min: v.price, max: v.price, compareAt: null }).label}`,
+                available: v.available,
+              })),
+            }
+          : undefined,
     },
   };
 }
@@ -785,6 +791,7 @@ async function checkoutView(scope: SiteScope, req: Request): Promise<View> {
       lines: await cartLineViews(scope, req, cart.adjusted ? [] : cart.lines),
       subtotal: formatPrice(cart.subtotal, currency, req.locale),
       expectedTotal: cart.subtotal,
+      methods: req.paymentMethods,
       notice: noticeFrom(req.url),
       action: CHECKOUT_ENDPOINT,
       locale: req.locale,
@@ -807,6 +814,21 @@ async function orderView(scope: SiteScope, req: Request, id: string): Promise<Vi
   const currency = CURRENCIES.find((c) => c === order.currency) ?? 'IDR';
   const fmt = (n: number) => formatPrice(n, currency, req.locale);
   const pending = order.status === 'pending_payment';
+  const manualInstructions = () => {
+    const settings = readPaymentSettings(req.site.settings);
+    const vars = {
+      site: req.site.name,
+      number: order.number,
+      total: fmt(order.total),
+      name: order.customerName,
+    };
+    const message =
+      order.paymentProvider === 'cod' ? t('shop.wa.cod', vars) : t('shop.wa.bank_transfer', vars);
+    return {
+      accounts: order.paymentProvider === 'bank_transfer' ? settings.bankTransfer.accounts : [],
+      whatsappHref: whatsappHref(settings.whatsapp, message) ?? undefined,
+    };
+  };
   return {
     kind: 'order',
     ...privateHead(req, t('shop.order.title', { number: order.number })),
@@ -833,6 +855,8 @@ async function orderView(scope: SiteScope, req: Request, id: string): Promise<Vi
         pending && payment?.status === 'pending' && payment.checkoutUrl
           ? payment.checkoutUrl
           : undefined,
+      method: isPaymentMethod(order.paymentProvider) ? order.paymentProvider : 'other',
+      manual: pending && isManualMethod(order.paymentProvider) ? manualInstructions() : undefined,
       shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
     },
   };
