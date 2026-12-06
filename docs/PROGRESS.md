@@ -78,7 +78,7 @@
 
 - [x] Fondasi: `BaseLayout` + `htmlClass`, generator `seed/industry.ts` (lokal & staging), tes kontras umum untuk warna khusus tema, E2E `industry.spec.ts` 3 viewport, alamat sementara lewat Preview bernama (`apps/web/scripts/preview-aliases.mjs`)
 - [x] 1. Tema **Kode** (web development) + situs **Multiweb** — `multiweb-allweb.nusagomail.workers.dev`
-- [ ] 2. Tema otomotif + situs **Multicover**
+- [x] 2. Tema **Torsi** (otomotif) + situs **Multicover** — `multicover-allweb.nusagomail.workers.dev`
 - [ ] 3. Tema teknik + situs **Multitangki**
 - [ ] 4. Tema agensi digital + situs **Multidigital**
 - [ ] 5. Tema pertanian + situs **Multifarm**

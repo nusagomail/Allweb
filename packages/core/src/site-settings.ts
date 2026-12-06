@@ -31,6 +31,12 @@ export const THEME_CATALOG = [
     description:
       'Jendela editor kode dan tipografi teknis berwarna kobalt; cocok untuk jasa pembuatan website.',
   },
+  {
+    slug: 'torsi',
+    name: 'Torsi',
+    description:
+      'Pita aspal dengan garis kecepatan oranye dan judul miring tebal; cocok untuk usaha otomotif.',
+  },
 ] as const satisfies readonly { slug: string; name: string; description: string }[];
 
 /** Modul yang bisa dinyalakan per situs (`sites.modules`). */
