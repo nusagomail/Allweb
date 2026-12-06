@@ -6,6 +6,7 @@ export type SiteNavKey =
   | 'overview'
   | 'pages'
   | 'blog'
+  | 'shop'
   | 'media'
   | 'navigation'
   | 'redirects'
@@ -27,6 +28,7 @@ export const SITE_NAV: readonly SiteNavItem[] = [
   { key: 'overview', label: 'Ringkasan', sub: '' },
   { key: 'pages', label: 'Halaman', sub: 'pages' },
   { key: 'blog', label: 'Blog', sub: 'blog' },
+  { key: 'shop', label: 'Toko', sub: 'shop' },
   { key: 'media', label: 'Media', sub: 'media' },
   { key: 'navigation', label: 'Navigasi', sub: 'navigation' },
   { key: 'redirects', label: 'Redirect', sub: 'redirects' },

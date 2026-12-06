@@ -1,0 +1,807 @@
+---
+/**
+ * Editor satu produk (WORKPLAN Fase 4 tugas 5, ADR 0035): status (terbit/jadwal/sembunyikan),
+ * isi per bahasa (nama, ringkasan, deskripsi, SEO), pilihan (harga, harga coret, stok, SKU),
+ * foto dari pustaka media, alamat & urutan, hapus. Semua form biasa (tanpa JS) kecuali editor
+ * deskripsi. Perubahan langsung berlaku; produk terbit memicu penyegaran cache situs.
+ */
+import { formatLocalDateTime, parseLocalDateTime } from '@allweb/core';
+import { readFormLimited } from '@allweb/core/security';
+import {
+  localeSchema,
+  localizedTextSchema,
+  media as mediaTable,
+  type Locale,
+  type Media,
+  type Product,
+} from '@allweb/db';
+import {
+  addVariant,
+  deleteProduct,
+  deleteProductTranslation,
+  deleteVariant,
+  formatPrice,
+  getProductForEditor,
+  isAvailable,
+  isProductLive,
+  moveItem,
+  moveVariant,
+  publishProduct,
+  readShopSettings,
+  saveProductTranslation,
+  setProductImages,
+  shopPath,
+  unpublishProduct,
+  updateProductSettings,
+  updateVariant,
+  variantName,
+  type AdminProductState,
+  type ProductPublishMode,
+} from '@allweb/module-shop';
+import { asc } from 'drizzle-orm';
+
+import DescriptionField from '../../../../components/shop/DescriptionField.svelte';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatDateTime, WIB_OFFSET_MINUTES } from '../../../../lib/format';
+import { adminMediaUrl, thumbKey } from '../../../../lib/media';
+import { sitePath } from '../../../../lib/paths';
+import { afterPublish } from '../../../../lib/publish';
+import { loadSite, shopEnabled } from '../../../../lib/site';
+import '../../../../styles/editor.css';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !shopEnabled(loaded.site)) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const productId = Astro.params['id'] ?? '';
+const LOCALE_LABELS: Record<string, string> = { id: 'Indonesia', en: 'Inggris' };
+const { currency } = readShopSettings(site.settings);
+
+const lang = localeSchema.safeParse(Astro.url.searchParams.get('lang') ?? site.defaultLocale);
+const locale: Locale =
+  lang.success && site.enabledLocales.includes(lang.data)
+    ? lang.data
+    : (site.defaultLocale as Locale);
+const base = sitePath(site.slug, `shop/${productId}`);
+const here = `${base}?lang=${locale}`;
+const waitUntil = (task: Promise<unknown>) => {
+  Astro.locals.cfContext.waitUntil(task);
+};
+
+let errors: string[] = [];
+const before = await getProductForEditor(scope, productId, new Date());
+if (!before) return Astro.rewrite('/404');
+
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 64 * 1024);
+  const field = (k: string) => {
+    const v = form?.get(k);
+    return typeof v === 'string' ? v : '';
+  };
+  const action = field('action');
+  const now = new Date();
+  const entry = (name: string, diff?: Record<string, unknown>) =>
+    audit(Astro, {
+      siteId: site.id,
+      action: `product.${name}`,
+      entity: 'product',
+      entityId: productId,
+      ...(diff ? { diff } : {}),
+    });
+  /** Toko publik ikut berubah bila produk terbit/terjadwal sebelum atau sesudah perubahan. */
+  const refresh = async (after: Pick<Product, 'status' | 'publishedAt' | 'slug'> | null) => {
+    if (before.product.status !== 'published' && after?.status !== 'published') return;
+    const paths =
+      after && isProductLive(after, now) && !isProductLive(before.product, now)
+        ? Object.keys(before.translations).map((l) => ({
+            path: shopPath({ kind: 'product', slug: after.slug }),
+            locale: l as Locale,
+          }))
+        : [];
+    await afterPublish(site, paths, waitUntil);
+  };
+  const variantInput = () => ({
+    name: field('name'),
+    sku: field('sku'),
+    price: field('price'),
+    compareAtPrice: field('compareAtPrice'),
+    stock: field('stock'),
+    active: field('active'),
+  });
+  let doneKey: string | null = null;
+  let anchor = '';
+
+  if (action === 'publish') {
+    let when: ProductPublishMode | null = { mode: 'now' };
+    if (field('mode') === 'schedule') {
+      const at = parseLocalDateTime(field('at'), WIB_OFFSET_MINUTES);
+      when = at ? { mode: 'schedule', at } : null;
+    }
+    const result = when
+      ? await publishProduct(scope, productId, when, now)
+      : ({
+          ok: false,
+          issues: [{ path: 'at', message: 'Tanggal & jam jadwal belum benar' }],
+        } as const);
+    if (result.ok) {
+      const live = isProductLive(result.value, now);
+      await entry('publish', live ? {} : { scheduledFor: result.value.publishedAt?.toISOString() });
+      await refresh(result.value);
+      doneKey = live ? 'published' : 'scheduled';
+    } else errors = result.issues.map((i) => i.message);
+  } else if (action === 'unpublish') {
+    const result = await unpublishProduct(scope, productId);
+    if (result.ok) {
+      await entry('unpublish');
+      await refresh(result.value);
+      doneKey = 'unpublished';
+    } else errors = result.issues.map((i) => i.message);
+  } else if (action === 'translation') {
+    const description = form?.get('description');
+    const result = await saveProductTranslation(scope, productId, locale, {
+      name: field('name'),
+      summary: field('summary'),
+      seoTitle: field('seoTitle'),
+      seoDescription: field('seoDescription'),
+      ...(typeof description === 'string' && description
+        ? { description: safeJson(description) }
+        : {}),
+    });
+    if (result.ok) {
+      await entry('update', { locale });
+      await refresh(before.product);
+      doneKey = 'saved';
+    } else errors = result.issues.map((i) => i.message);
+  } else if (action === 'translation_delete') {
+    const result = await deleteProductTranslation(scope, productId, locale);
+    if (result.ok) {
+      await entry('translation_delete', { locale });
+      await refresh(before.product);
+      return Astro.redirect(`${base}?done=translation_deleted`, 303);
+    }
+    errors = result.issues.map((i) => i.message);
+  } else if (action === 'variant_add') {
+    const result = await addVariant(scope, productId, locale, variantInput());
+    if (result.ok) {
+      await entry('variant_add', { variantId: result.value.id });
+      await refresh(before.product);
+      doneKey = 'variant';
+      anchor = '#variants';
+    } else errors = result.issues.map((i) => i.message);
+  } else if (action.startsWith('variant_')) {
+    const variantId = field('variantId');
+    let ok = true;
+    if (action === 'variant_update') {
+      const result = await updateVariant(scope, productId, variantId, locale, variantInput());
+      ok = result.ok;
+      if (!result.ok) errors = result.issues.map((i) => i.message);
+      else {
+        await entry('variant_update', {
+          variantId,
+          price: result.value.price,
+          stock: result.value.stock,
+        });
+      }
+    } else if (action === 'variant_delete') {
+      const result = await deleteVariant(scope, productId, variantId);
+      ok = result.ok;
+      if (!result.ok) errors = result.issues.map((i) => i.message);
+      else await entry('variant_delete', { variantId });
+    } else if (action === 'variant_up' || action === 'variant_down') {
+      ok = await moveVariant(scope, productId, variantId, action === 'variant_up' ? 'up' : 'down');
+    }
+    if (ok && errors.length === 0) {
+      await refresh(before.product);
+      doneKey = 'variant';
+      anchor = '#variants';
+    }
+  } else if (action.startsWith('image_')) {
+    const mediaId = field('mediaId');
+    const current = before.mediaIds;
+    const next =
+      action === 'image_add'
+        ? [...current, mediaId]
+        : action === 'image_remove'
+          ? current.filter((id) => id !== mediaId)
+          : moveItem(current, mediaId, action === 'image_up' ? 'up' : 'down');
+    if (next) {
+      const result = await setProductImages(scope, productId, next);
+      if (result.ok) {
+        await entry('images', { count: result.value.length });
+        await refresh(before.product);
+        doneKey = 'images';
+        anchor = '#images';
+      } else errors = result.issues.map((i) => i.message);
+    }
+  } else if (action === 'settings') {
+    const result = await updateProductSettings(scope, productId, {
+      slug: field('slug').trim(),
+      position: field('position'),
+    });
+    if (result.ok) {
+      await entry('settings', { slug: result.value.slug, position: result.value.position });
+      await refresh(result.value);
+      doneKey = 'settings';
+      anchor = '#settings';
+    } else errors = result.issues.map((i) => i.message);
+  } else if (action === 'delete') {
+    if (field('confirm') !== before.product.slug) {
+      errors = ['Ketik alamat produk persis untuk mengonfirmasi penghapusan.'];
+    } else {
+      const removed = await deleteProduct(scope, productId);
+      if (removed) {
+        await entry('delete', { slug: removed.slug });
+        await refresh(null);
+      }
+      return Astro.redirect(`${sitePath(site.slug, 'shop')}?done=deleted`, 303);
+    }
+  }
+  if (doneKey) return Astro.redirect(`${here}&done=${doneKey}${anchor}`, 303);
+  if (errors.length > 0) Astro.response.status = 422;
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+const now = new Date();
+const data = (await getProductForEditor(scope, productId, now)) ?? before;
+const { product, translations, variants } = data;
+const translation = translations[locale];
+const imageRows = await scope.findMany(mediaTable, undefined, { orderBy: asc(mediaTable.r2Key) });
+const images = imageRows.filter((m) => m.mime.startsWith('image/'));
+const byId = new Map<string, Media>(images.map((m) => [m.id, m]));
+const productImages = data.mediaIds.flatMap((id) => {
+  const m = byId.get(id);
+  return m ? [m] : [];
+});
+const available = images.filter((m) => !data.mediaIds.includes(m.id));
+const mediaLabel = (m: Media) =>
+  [m.alt[locale] ?? m.alt[site.defaultLocale as Locale], m.name ?? m.r2Key.split('/').pop()]
+    .filter(Boolean)
+    .join(' · ');
+const name =
+  translation?.name ??
+  translations[site.defaultLocale as Locale]?.name ??
+  Object.values(translations)[0]?.name ??
+  '(tanpa nama)';
+
+const STATE_LABELS: Record<AdminProductState, string> = {
+  draft: 'Draf (tidak tampil di toko)',
+  published: 'Terbit (tampil di toko)',
+  scheduled: 'Terjadwal',
+};
+const DONE: Record<string, string> = {
+  created: 'Produk dibuat sebagai draf. Lengkapi isinya, lalu terbitkan.',
+  published: 'Produk diterbitkan. Toko akan menampilkannya dalam beberapa saat.',
+  scheduled: 'Jadwal disimpan. Produk akan tampil otomatis pada waktunya.',
+  unpublished: 'Produk disembunyikan dari toko (kembali menjadi draf).',
+  saved: 'Isi produk disimpan.',
+  translation_deleted: 'Isi bahasa tersebut dihapus.',
+  variant: 'Pilihan produk disimpan.',
+  images: 'Foto produk disimpan.',
+  settings: 'Pengaturan produk disimpan.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''];
+const isLiveNow = isProductLive(product, now);
+const tomorrow = formatLocalDateTime(new Date(now.getTime() + 86_400_000), WIB_OFFSET_MINUTES);
+const scheduleValue =
+  data.state === 'scheduled' && product.publishedAt
+    ? formatLocalDateTime(product.publishedAt, WIB_OFFSET_MINUTES)
+    : `${tomorrow.slice(0, 10)}T08:00`;
+const scheduleMin = formatLocalDateTime(new Date(now.getTime() + 5 * 60_000), WIB_OFFSET_MINUTES);
+/** Nama pilihan di bahasa ini saja (bahasa lain tampil sebagai placeholder). */
+const ownName = (raw: unknown) => {
+  const parsed = localizedTextSchema.safeParse(raw);
+  return parsed.success ? (parsed.data[locale] ?? '') : '';
+};
+const rupiah = (n: number | null) => (n === null ? '' : String(n));
+const translationCount = Object.keys(translations).length;
+---
+
+<AdminLayout title={`${name} · Toko · ${site.name}`} site={site} active="shop">
+  <p>
+    <a href={sitePath(site.slug, 'shop')}>← Semua produk</a>
+  </p>
+  <h1>{name}</h1>
+  <p class="summary">
+    <span class="badge" data-testid="product-state" data-state={data.state}>
+      {STATE_LABELS[data.state]}
+    </span>
+    <span class="muted">
+      Alamat: <code>{shopPath({ kind: 'product', slug: product.slug })}</code>
+    </span>
+    {product.publishedAt && product.status === 'published' && (
+      <span class="muted">
+        {product.publishedAt > now ? 'Dijadwalkan' : 'Terbit'} {formatDateTime(product.publishedAt)}
+      </span>
+    )}
+  </p>
+
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  {errors.length > 0 && (
+    <div class="error card" role="alert">
+      <strong>Belum berhasil:</strong>
+      <ul>
+        {errors.map((e) => (
+          <li>{e}</li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <section class="card" aria-labelledby="status-title">
+    <h2 id="status-title">Status</h2>
+    {isLiveNow ? (
+      <form method="post" action={here} class="row">
+        <input type="hidden" name="action" value="unpublish" />
+        <span class="muted">Produk tampil di toko.</span>
+        <button type="submit">Sembunyikan dari toko</button>
+      </form>
+    ) : (
+      <form method="post" action={here} class="publish">
+        <input type="hidden" name="action" value="publish" />
+        <fieldset>
+          <legend>Kapan tampil?</legend>
+          <label class="check">
+            <input type="radio" name="mode" value="now" checked={data.state !== 'scheduled'} />
+            Sekarang
+          </label>
+          <label class="check">
+            <input type="radio" name="mode" value="schedule" checked={data.state === 'scheduled'} />
+            Jadwalkan (WIB)
+          </label>
+          <input
+            type="datetime-local"
+            name="at"
+            value={scheduleValue}
+            min={scheduleMin}
+            aria-label="Tanggal & jam terbit (WIB)"
+          />
+        </fieldset>
+        <button type="submit">
+          {data.state === 'scheduled' ? 'Ubah jadwal / terbitkan' : 'Terbitkan'}
+        </button>
+      </form>
+    )}
+    {data.state === 'scheduled' && (
+      <form method="post" action={here} class="row">
+        <input type="hidden" name="action" value="unpublish" />
+        <button type="submit">Batalkan jadwal</button>
+      </form>
+    )}
+  </section>
+
+  <nav class="tabs" aria-label="Bahasa">
+    {site.enabledLocales.map((l) => (
+      <a href={`${base}?lang=${l}`} aria-current={l === locale ? 'page' : undefined}>
+        {LOCALE_LABELS[l] ?? l.toUpperCase()}
+        <small>{translations[l as Locale] ? 'terisi' : 'kosong'}</small>
+      </a>
+    ))}
+  </nav>
+
+  <section class="card" aria-labelledby="content-title">
+    <h2 id="content-title">Isi ({LOCALE_LABELS[locale] ?? locale})</h2>
+    {!translation && (
+      <p class="muted">
+        Belum ada isi dalam bahasa ini. Produk tidak tampil di versi{' '}
+        {LOCALE_LABELS[locale] ?? locale} situs sampai isinya disimpan.
+      </p>
+    )}
+    <form method="post" action={here} class="fields">
+      <input type="hidden" name="action" value="translation" />
+      <label for="p-name">Nama produk</label>
+      <input id="p-name" name="name" required maxlength="200" value={translation?.name ?? ''} />
+      <label for="p-summary">Ringkasan singkat</label>
+      <textarea
+        id="p-summary"
+        name="summary"
+        maxlength="500"
+        rows="2"
+      >{translation?.summary ?? ''}</textarea>
+      <DescriptionField client:idle value={translation?.description} />
+      <details>
+        <summary>SEO (opsional)</summary>
+        <label for="p-seo-title">Judul di Google</label>
+        <input
+          id="p-seo-title"
+          name="seoTitle"
+          maxlength="120"
+          value={translation?.seoTitle ?? ''}
+        />
+        <label for="p-seo-desc">Deskripsi di Google</label>
+        <textarea
+          id="p-seo-desc"
+          name="seoDescription"
+          maxlength="300"
+          rows="2"
+        >{translation?.seoDescription ?? ''}</textarea>
+      </details>
+      <button type="submit">Simpan isi</button>
+    </form>
+    {translation && translationCount > 1 && (
+      <form method="post" action={here} class="row">
+        <input type="hidden" name="action" value="translation_delete" />
+        <button type="submit" class="danger">
+          Hapus isi bahasa {LOCALE_LABELS[locale] ?? locale}
+        </button>
+      </form>
+    )}
+  </section>
+
+  <section class="card" id="variants" aria-labelledby="variants-title">
+    <h2 id="variants-title">Pilihan, harga &amp; stok</h2>
+    <p class="muted">
+      Satu baris = satu pilihan yang bisa dibeli (mis. ukuran atau warna). Produk tanpa pilihan
+      cukup satu baris tanpa nama. Kosongkan stok bila tidak ingin dihitung. Nama pilihan diisi per
+      bahasa (tab di atas).
+    </p>
+    <ul class="variants" data-testid="variant-list">
+      {variants.map((v, i) => (
+        <li>
+          <form method="post" action={here} class="variant" aria-label={`Pilihan ${String(i + 1)}`}>
+            <input type="hidden" name="variantId" value={v.id} />
+            <label>
+              Nama pilihan
+              <input
+                name="name"
+                maxlength="80"
+                value={ownName(v.name)}
+                placeholder={variantName(v.name, locale) ?? 'tanpa nama'}
+              />
+            </label>
+            <label>
+              Harga (Rp)
+              <input name="price" required inputmode="numeric" value={rupiah(v.price)} />
+            </label>
+            <label>
+              Harga coret
+              <input
+                name="compareAtPrice"
+                inputmode="numeric"
+                value={rupiah(v.compareAtPrice)}
+                placeholder="tidak diskon"
+              />
+            </label>
+            <label>
+              Stok
+              <input
+                name="stock"
+                inputmode="numeric"
+                value={rupiah(v.stock)}
+                placeholder="tidak dihitung"
+              />
+            </label>
+            <label>
+              SKU
+              <input name="sku" maxlength="64" value={v.sku ?? ''} />
+            </label>
+            <label class="check">
+              <input type="checkbox" name="active" checked={v.active} />
+              Dijual
+            </label>
+            <p class="muted state">
+              {formatPrice(v.price, currency, 'id')} ·{' '}
+              {!v.active ? 'tidak dijual' : isAvailable(v) ? 'tersedia' : 'stok habis'}
+            </p>
+            <span class="actions">
+              <button type="submit" name="action" value="variant_update">
+                Simpan
+              </button>
+              {i > 0 && (
+                <button type="submit" name="action" value="variant_up" aria-label="Geser ke atas">
+                  ↑
+                </button>
+              )}
+              {i < variants.length - 1 && (
+                <button
+                  type="submit"
+                  name="action"
+                  value="variant_down"
+                  aria-label="Geser ke bawah"
+                >
+                  ↓
+                </button>
+              )}
+              {variants.length > 1 && (
+                <button type="submit" name="action" value="variant_delete" class="danger">
+                  Hapus
+                </button>
+              )}
+            </span>
+          </form>
+        </li>
+      ))}
+    </ul>
+    <details>
+      <summary>Tambah pilihan baru</summary>
+      <form method="post" action={here} class="variant">
+        <input type="hidden" name="action" value="variant_add" />
+        <input type="hidden" name="active" value="on" />
+        <label>
+          Nama pilihan
+          <input name="name" maxlength="80" required placeholder="mis. Ukuran M" />
+        </label>
+        <label>
+          Harga (Rp)
+          <input name="price" required inputmode="numeric" />
+        </label>
+        <label>
+          Harga coret
+          <input name="compareAtPrice" inputmode="numeric" placeholder="tidak diskon" />
+        </label>
+        <label>
+          Stok
+          <input name="stock" inputmode="numeric" placeholder="tidak dihitung" />
+        </label>
+        <label>
+          SKU
+          <input name="sku" maxlength="64" />
+        </label>
+        <span class="actions">
+          <button type="submit">Tambah pilihan</button>
+        </span>
+      </form>
+    </details>
+  </section>
+
+  <section class="card" id="images" aria-labelledby="images-title">
+    <h2 id="images-title">Foto</h2>
+    <p class="muted">Foto pertama menjadi sampul di katalog. Foto diambil dari pustaka Media.</p>
+    {productImages.length === 0 ? (
+      <p class="muted">Belum ada foto.</p>
+    ) : (
+      <ol class="images" data-testid="product-images">
+        {productImages.map((m, i) => (
+          <li>
+            <img
+              src={adminMediaUrl(site.slug, thumbKey(m))}
+              alt={mediaLabel(m)}
+              width="96"
+              height="96"
+              loading="lazy"
+            />
+            <form method="post" action={here} class="row">
+              <input type="hidden" name="mediaId" value={m.id} />
+              {i === 0 && <span class="badge">Sampul</span>}
+              {i > 0 && (
+                <button type="submit" name="action" value="image_up" aria-label="Geser ke depan">
+                  ↑
+                </button>
+              )}
+              {i < productImages.length - 1 && (
+                <button
+                  type="submit"
+                  name="action"
+                  value="image_down"
+                  aria-label="Geser ke belakang"
+                >
+                  ↓
+                </button>
+              )}
+              <button type="submit" name="action" value="image_remove" class="danger">
+                Lepas
+              </button>
+            </form>
+          </li>
+        ))}
+      </ol>
+    )}
+    {available.length === 0 ? (
+      <p class="muted">
+        Tidak ada gambar lain di pustaka. <a href={sitePath(site.slug, 'media')}>Unggah di Media</a>
+        .
+      </p>
+    ) : (
+      <form method="post" action={here} class="row">
+        <input type="hidden" name="action" value="image_add" />
+        <label for="add-image">Tambah foto</label>
+        <select id="add-image" name="mediaId">
+          {available.map((m) => (
+            <option value={m.id}>{mediaLabel(m)}</option>
+          ))}
+        </select>
+        <button type="submit">Tambah</button>
+      </form>
+    )}
+  </section>
+
+  <section class="card" id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Pengaturan</h2>
+    <form method="post" action={here} class="fields">
+      <input type="hidden" name="action" value="settings" />
+      <label for="slug">Alamat (slug)</label>
+      {product.publishedAt ? (
+        <>
+          <input id="slug" value={product.slug} readonly aria-describedby="slug-locked" />
+          <input type="hidden" name="slug" value={product.slug} />
+          <small id="slug-locked" class="muted">
+            Alamat produk yang sudah pernah terbit dikunci supaya tautan lama tidak rusak.
+          </small>
+        </>
+      ) : (
+        <input
+          id="slug"
+          name="slug"
+          required
+          maxlength="120"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          value={product.slug}
+        />
+      )}
+      <label for="position">Urutan di katalog</label>
+      <input
+        id="position"
+        name="position"
+        inputmode="numeric"
+        value={String(product.position)}
+        aria-describedby="position-hint"
+      />
+      <small id="position-hint" class="muted">
+        Angka kecil tampil lebih dulu.
+      </small>
+      <button type="submit">Simpan pengaturan</button>
+    </form>
+  </section>
+
+  <section class="card danger-zone" aria-labelledby="delete-title">
+    <h2 id="delete-title">Hapus produk</h2>
+    <p class="muted">
+      Produk, semua pilihannya, dan daftar fotonya dihapus permanen. File foto tetap ada di Media.
+    </p>
+    <form method="post" action={here} class="fields">
+      <input type="hidden" name="action" value="delete" />
+      <label for="confirm">
+        Ketik <code>{product.slug}</code> untuk mengonfirmasi
+      </label>
+      <input id="confirm" name="confirm" autocomplete="off" required />
+      <button type="submit" class="danger">
+        Hapus produk
+      </button>
+    </form>
+  </section>
+</AdminLayout>
+
+<style>
+  section.card {
+    margin-top: 1.25rem;
+  }
+  .summary,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .badge[data-state='published'] {
+    color: var(--ok);
+  }
+  .badge[data-state='draft'],
+  .badge[data-state='scheduled'] {
+    color: var(--warn);
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .publish fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: center;
+    margin: 0 0 0.75rem;
+    min-width: 0;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1.5rem 0 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .tabs small {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .fields {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 44rem;
+  }
+  .fields input,
+  .fields textarea {
+    width: 100%;
+  }
+  .fields button {
+    justify-self: start;
+  }
+  .variants {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .variant {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.5rem 0.75rem;
+    align-items: end;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+  }
+  .variant label:not(.check) {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.9rem;
+  }
+  .variant input:not([type='checkbox']) {
+    width: 100%;
+  }
+  .variant .state,
+  .variant .actions {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .images {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.75rem;
+  }
+  .images li {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .images img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--soft);
+  }
+  .danger-zone {
+    border-color: var(--danger, var(--border));
+  }
+</style>
