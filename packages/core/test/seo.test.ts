@@ -9,6 +9,7 @@ import {
   AI_SEARCH_BOTS,
   AI_TRAINING_BOTS,
   articleJsonLd,
+  productJsonLd,
   breadcrumbJsonLd,
   buildSeo,
   clampDescription,
@@ -283,5 +284,55 @@ describe('gambar OG', () => {
     expect([...png.slice(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG');
     const view = new DataView(png.buffer, png.byteOffset);
     expect([view.getUint32(16), view.getUint32(20)]).toEqual([OG_WIDTH, OG_HEIGHT]);
+  });
+});
+
+describe('productJsonLd (ADR 0034)', () => {
+  const base = {
+    name: 'Kaos Pantai',
+    description: 'Kaos katun.',
+    url: 'https://contoh.test/shop/kaos',
+    images: ['https://contoh.test/media/a.webp'],
+    currency: 'IDR',
+    siteUrl: 'https://contoh.test/',
+    siteName: 'Toko Contoh',
+    inLanguage: 'id',
+  };
+
+  it('satu varian → Offer dengan harga string, SKU, dan ketersediaan', () => {
+    const ld = productJsonLd({
+      ...base,
+      offers: [{ price: 150_000, sku: 'KAOS-L', availability: 'InStock' }],
+    });
+    expect(ld).toMatchObject({
+      '@type': 'Product',
+      sku: 'KAOS-L',
+      brand: { '@type': 'Brand', name: 'Toko Contoh' },
+      offers: {
+        '@type': 'Offer',
+        price: '150000',
+        priceCurrency: 'IDR',
+        availability: 'https://schema.org/InStock',
+      },
+    });
+  });
+
+  it('beberapa varian → AggregateOffer; semua habis → OutOfStock; tanpa varian → tanpa offers', () => {
+    const ld = productJsonLd({
+      ...base,
+      offers: [
+        { price: 120_000, availability: 'OutOfStock' },
+        { price: 150_000, availability: 'OutOfStock' },
+      ],
+    });
+    expect(ld['offers']).toMatchObject({
+      '@type': 'AggregateOffer',
+      lowPrice: '120000',
+      highPrice: '150000',
+      offerCount: 2,
+      availability: 'https://schema.org/OutOfStock',
+    });
+    expect(ld['sku']).toBeUndefined();
+    expect(productJsonLd({ ...base, offers: [] })['offers']).toBeUndefined();
   });
 });

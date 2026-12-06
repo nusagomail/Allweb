@@ -1,7 +1,6 @@
 // Helper kolom bersama untuk tabel konten (tidak diekspor dari paket).
-import { check } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
-import { text } from 'drizzle-orm/sqlite-core';
+import { check, text } from 'drizzle-orm/sqlite-core';
 
 import type { SiteId } from '../ids';
 import { sites } from './tenant';
@@ -14,3 +13,7 @@ export const siteId = () =>
     .references(() => sites.id, { onDelete: 'cascade' });
 
 export const localeCheck = (name: string, col: unknown) => check(name, sql`${col} IN ('id', 'en')`);
+
+/** Slug URL: huruf kecil, angka, tanda hubung. */
+export const slugCheck = (name: string, col: unknown) =>
+  check(name, sql`${col} <> '' AND ${col} NOT GLOB '*[^a-z0-9-]*'`);

@@ -15,6 +15,7 @@ import {
 } from '@allweb/core';
 import { createDb, forSite } from '@allweb/db';
 import { nextScheduledPost } from '@allweb/module-blog';
+import { nextScheduledProduct, shopModuleEnabled } from '@allweb/module-shop';
 
 /** ID build (lihat astro.config.ts): HTML dari build lama tidak tersaji setelah deploy. */
 export const BUILD_ID: string = __BUILD_ID__;
@@ -34,11 +35,12 @@ function withStatus(response: Response, status: CacheStatus): Response {
 
 async function nextScheduled(site: ResolvedSite, now: Date): Promise<Date | null> {
   const scope = forSite(createDb(env.DB), site.id);
-  const [page, post] = await Promise.all([
+  const [page, post, product] = await Promise.all([
     nextScheduledPage(scope, now),
     site.modules['blog'] === true ? nextScheduledPost(scope, now) : Promise.resolve(null),
+    shopModuleEnabled(site) ? nextScheduledProduct(scope, now) : Promise.resolve(null),
   ]);
-  const times = [page, post].flatMap((d) => (d ? [d.getTime()] : []));
+  const times = [page, post, product].flatMap((d) => (d ? [d.getTime()] : []));
   return times.length > 0 ? new Date(Math.min(...times)) : null;
 }
 

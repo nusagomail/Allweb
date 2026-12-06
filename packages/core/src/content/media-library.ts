@@ -17,6 +17,7 @@ import {
   pageDrafts,
   pageTranslations,
   posts,
+  productMedia,
   type LocalizedText,
   type Media,
   type MediaVariant,
@@ -391,12 +392,13 @@ export async function mediaUsage(
 ): Promise<string[]> {
   const quoted = `%"${id.replace(/[\\%_"]/g, '')}"%`;
   const inJson = (col: unknown) => sql`${col} LIKE ${quoted}`;
-  const [og, blocks, drafts, covers, avatars] = await Promise.all([
+  const [og, blocks, drafts, covers, avatars, productImages] = await Promise.all([
     scope.count(pageTranslations, eq(pageTranslations.ogImageId, id)),
     scope.count(pageTranslations, inJson(pageTranslations.blocks)),
     scope.count(pageDrafts, inJson(pageDrafts.blocks)),
     scope.count(posts, eq(posts.coverMediaId, id)),
     scope.count(authors, eq(authors.avatarMediaId, id)),
+    scope.count(productMedia, eq(productMedia.mediaId, id)),
   ]);
   const out: string[] = [];
   if (blocks > 0) out.push(`Blok halaman terbit (${String(blocks)})`);
@@ -404,6 +406,7 @@ export async function mediaUsage(
   if (og > 0) out.push(`Gambar berbagi (OG) halaman (${String(og)})`);
   if (covers > 0) out.push(`Sampul artikel (${String(covers)})`);
   if (avatars > 0) out.push(`Foto penulis (${String(avatars)})`);
+  if (productImages > 0) out.push(`Foto produk (${String(productImages)})`);
   if (JSON.stringify(settings).includes(`"${id}"`)) out.push('Pengaturan situs (logo)');
   return out;
 }

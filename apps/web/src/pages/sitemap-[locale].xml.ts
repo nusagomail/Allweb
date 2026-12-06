@@ -1,5 +1,5 @@
 /**
- * Sitemap satu bahasa: halaman, beranda blog, dan artikel yang tampil di bahasa itu,
+ * Sitemap satu bahasa: halaman, beranda blog, artikel, katalog & produk toko yang tampil di bahasa itu,
  * masing-masing dengan alternatif hreflang (BLUEPRINT §8–9).
  */
 import { env } from 'cloudflare:workers';
@@ -16,6 +16,7 @@ import {
 } from '@allweb/core';
 import { createDb, forSite, localeSchema } from '@allweb/db';
 import { blogPath, listPostsForSitemap } from '@allweb/module-blog';
+import { listProductsForSitemap, shopModuleEnabled, shopPath } from '@allweb/module-shop';
 import type { APIRoute } from 'astro';
 
 const notFound = () => new Response('Not found', { status: 404 });
@@ -30,9 +31,10 @@ export const GET: APIRoute = async ({ locals, params, url }) => {
   const scope = forSite(createDb(env.DB), site.id);
   const now = new Date();
   const blogEnabled = site.modules['blog'] === true;
-  const [pageList, postList] = await Promise.all([
+  const [pageList, postList, productList] = await Promise.all([
     listPagesForSitemap(scope, now),
     blogEnabled ? listPostsForSitemap(scope, now) : Promise.resolve([]),
+    shopModuleEnabled(site) ? listProductsForSitemap(scope, now) : Promise.resolve([]),
   ]);
 
   const entry = (path: string, locales: readonly Locale[], lastmod?: Date): SitemapEntry => {
@@ -65,6 +67,18 @@ export const GET: APIRoute = async ({ locals, params, url }) => {
     entries.push(entry(blogPath({ kind: 'index', page: 1 }), blogLocales, posts[0]?.updatedAt));
     for (const p of posts) {
       entries.push(entry(blogPath({ kind: 'post', slug: p.slug }), p.locales, p.updatedAt));
+    }
+  }
+
+  const products = productList.filter((p) => p.locales.includes(locale));
+  if (products.length > 0) {
+    const shopLocales = site.enabledLocales.filter((l) =>
+      productList.some((p) => p.locales.includes(l)),
+    );
+    const latest = Math.max(...products.map((p) => p.updatedAt.getTime()));
+    entries.push(entry(shopPath({ kind: 'index', page: 1 }), shopLocales, new Date(latest)));
+    for (const p of products) {
+      entries.push(entry(shopPath({ kind: 'product', slug: p.slug }), p.locales, p.updatedAt));
     }
   }
 

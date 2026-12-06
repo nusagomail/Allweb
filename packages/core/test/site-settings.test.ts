@@ -90,13 +90,27 @@ describe('pengaturan situs', () => {
     expect(parseSettingsSection('modules', form([]), SITE)).toEqual({
       ok: true,
       value: {
-        modules: { blog: false, tools: false, ai: false, livechat: false, eksperimen: true },
+        modules: {
+          blog: false,
+          tools: false,
+          ai: false,
+          livechat: false,
+          shop: false,
+          eksperimen: true,
+        },
       },
     });
     expect(parseSettingsSection('modules', form([['module_blog', 'on']]), SITE)).toEqual({
       ok: true,
       value: {
-        modules: { blog: true, tools: false, ai: false, livechat: false, eksperimen: true },
+        modules: {
+          blog: true,
+          tools: false,
+          ai: false,
+          livechat: false,
+          shop: false,
+          eksperimen: true,
+        },
       },
     });
   });

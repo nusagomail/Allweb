@@ -8,6 +8,7 @@ import {
   isContactFormStatus,
   parseBlocks,
   resolveImage,
+  richTextSchema,
   richTextToHtml,
   type Block,
   type BlockContext,
@@ -30,11 +31,15 @@ import {
   organizationJsonLd,
   pagePath,
   pageSlugFromPath,
+  productJsonLd,
   readSeoSettings,
   websiteJsonLd,
   type BlogListView,
   type Locale,
   type PostView,
+  type PriceView,
+  type ProductListView,
+  type ProductView,
   type PublishedPage,
   type ResolvedSite,
   type SeoImage,
@@ -54,6 +59,17 @@ import {
   type PostDetail,
   type PostListItem,
 } from '@allweb/module-blog';
+import {
+  PRODUCTS_PER_PAGE,
+  formatPrice,
+  getProduct,
+  listProducts,
+  matchShopRoute,
+  readShopSettings,
+  shopModuleEnabled,
+  shopPath,
+  type PriceRange,
+} from '@allweb/module-shop';
 
 type JsonLd = Record<string, unknown>;
 
@@ -74,6 +90,8 @@ export type View =
     })
   | (Head & { kind: 'blogList'; view: BlogListView })
   | (Head & { kind: 'post'; post: PostView; locales: Locale[] })
+  | (Head & { kind: 'shopList'; view: ProductListView })
+  | (Head & { kind: 'product'; product: ProductView; locales: Locale[] })
   | (Head & { kind: 'notFound' });
 
 interface Request {
@@ -158,6 +176,11 @@ export async function resolveView(req: Request): Promise<View> {
   const route = blogEnabled ? matchBlogRoute(req.path) : null;
   if (route)
     return route.kind === 'post' ? postView(scope, req, route.slug) : blogList(scope, req, route);
+  const shop = shopModuleEnabled(req.site) ? matchShopRoute(req.path) : null;
+  if (shop)
+    return shop.kind === 'product'
+      ? productView(scope, req, shop.slug)
+      : shopList(scope, req, shop.page);
 
   const slug = pageSlugFromPath(req.path);
   if (!slug) return notFound(req);
@@ -488,6 +511,146 @@ async function postDetailView(scope: SiteScope, req: Request, post: PostDetail):
       })),
       faq,
       blogHref: href(req, blogPath({ kind: 'index', page: 1 })),
+    },
+  };
+}
+
+// ---- Toko (ADR 0034) ---------------------------------------------------------
+
+/** Deskripsi produk dari database divalidasi ulang; isi rusak → kosong (bukan error). */
+function productHtml(raw: unknown): string {
+  const parsed = richTextSchema.safeParse(raw);
+  return parsed.success ? richTextToHtml(parsed.data) : '';
+}
+
+/** Batas "stok tinggal sedikit" yang ditampilkan ke pengunjung. */
+const LOW_STOCK = 5;
+
+function priceView(req: Request, range: PriceRange): PriceView {
+  const { currency } = readShopSettings(req.site.settings);
+  const fmt = (n: number) => formatPrice(n, currency, req.locale);
+  const t = createTranslator(req.locale);
+  return {
+    label: range.min === range.max ? fmt(range.min) : t('shop.from', { price: fmt(range.min) }),
+    compareAt:
+      range.compareAt !== null && range.min === range.max ? fmt(range.compareAt) : undefined,
+  };
+}
+
+async function shopList(scope: SiteScope, req: Request, page: number): Promise<View> {
+  const t = createTranslator(req.locale);
+  const { items, total } = await listProducts(scope, {
+    locale: req.locale,
+    now: req.now,
+    limit: PRODUCTS_PER_PAGE,
+    offset: (page - 1) * PRODUCTS_PER_PAGE,
+  });
+  const totalPages = Math.max(1, Math.ceil(total / PRODUCTS_PER_PAGE));
+  if (page > totalPages) return notFound(req);
+  const media = await loadMedia(
+    scope,
+    items.flatMap((p) => (p.imageId ? [p.imageId] : [])),
+    req.locale,
+  );
+  const at = (n: number) => href(req, shopPath({ kind: 'index', page: n }));
+  const heading = t('shop.title');
+  const title = `${heading}${page > 1 ? ` (${t('pagination.status', { page, total: totalPages })})` : ''} | ${req.site.name}`;
+  return {
+    kind: 'shopList',
+    jsonLd: [
+      breadcrumbJsonLd([crumbHome(req), { name: heading, url: absoluteUrl(req.origin, at(1)) }]),
+    ],
+    seo: buildSeo({ ...seoBase(req), title, image: autoOgImage(req, 'site', req.site.name) }),
+    view: {
+      heading,
+      products: items.map((p) => ({
+        name: p.name,
+        href: href(req, shopPath({ kind: 'product', slug: p.slug })),
+        summary: p.summary,
+        price: priceView(req, p.price),
+        available: p.available,
+        image: image(media, p.imageId),
+      })),
+      pagination: {
+        page,
+        totalPages,
+        prevHref: page > 1 ? at(page - 1) : undefined,
+        nextHref: page < totalPages ? at(page + 1) : undefined,
+      },
+    },
+  };
+}
+
+async function productView(scope: SiteScope, req: Request, slug: string): Promise<View> {
+  const product = await getProduct(scope, { slug, locale: req.locale, now: req.now });
+  if (!product) return notFound(req);
+  const t = createTranslator(req.locale);
+  const media = await loadMedia(scope, product.imageIds, req.locale);
+  const images = product.imageIds.flatMap((id) => {
+    const img = image(media, id);
+    return img ? [img] : [];
+  });
+  const url = absoluteUrl(req.origin, href(req, shopPath({ kind: 'product', slug })));
+  const shopUrl = absoluteUrl(req.origin, href(req, shopPath({ kind: 'index', page: 1 })));
+  const ogImage =
+    mediaOgImage(req, product.imageIds[0] ? media.get(product.imageIds[0]) : undefined) ??
+    autoOgImage(req, 'site', product.name);
+  const seo = buildSeo({
+    ...seoBase(req),
+    title: `${product.seoTitle ?? product.name} | ${req.site.name}`,
+    description: product.seoDescription ?? product.summary,
+    locales: product.locales,
+    image: ogImage,
+  });
+  const { currency } = readShopSettings(req.site.settings);
+  return {
+    kind: 'product',
+    seo,
+    locales: product.locales,
+    jsonLd: [
+      productJsonLd({
+        name: product.name,
+        description: seo.description,
+        url,
+        images: product.imageIds.flatMap((id) => {
+          const abs = absoluteMediaUrl(req, media.get(id));
+          return abs ? [abs] : [];
+        }),
+        currency,
+        offers: product.variants.map((v) => ({
+          price: v.price,
+          sku: v.sku,
+          availability: v.available ? 'InStock' : 'OutOfStock',
+        })),
+        siteUrl: crumbHome(req).url,
+        siteName: req.site.name,
+        inLanguage: req.locale,
+      }),
+      breadcrumbJsonLd([
+        crumbHome(req),
+        { name: t('shop.title'), url: shopUrl },
+        { name: product.name, url },
+      ]),
+    ],
+    product: {
+      name: product.name,
+      summary: product.summary,
+      price: priceView(req, product.price),
+      available: product.available,
+      images,
+      html: productHtml(product.description),
+      variants: product.variants.map((v) => ({
+        name: v.name,
+        sku: v.sku,
+        price: priceView(req, {
+          min: v.price,
+          max: v.price,
+          compareAt: v.compareAtPrice,
+        }),
+        available: v.available,
+        lowStock: v.available && v.stock !== null && v.stock <= LOW_STOCK ? v.stock : undefined,
+      })),
+      shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
     },
   };
 }

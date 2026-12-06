@@ -1,4 +1,12 @@
-import { createSite, forSite, pageTranslations, pages, type SiteScope } from '@allweb/db';
+import {
+  createSite,
+  forSite,
+  pageTranslations,
+  pages,
+  productMedia,
+  products,
+  type SiteScope,
+} from '@allweb/db';
 import { createTestDb } from '@allweb/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -241,6 +249,12 @@ describe('hapus aman', () => {
     expect(files.size).toBe(2);
 
     await a.delete(pageTranslations);
+    // Foto produk toko juga dihitung (ADR 0034).
+    const productId = crypto.randomUUID();
+    await a.insert(products, { id: productId, slug: 'kaos' });
+    await a.insert(productMedia, { productId, mediaId: id });
+    expect(await mediaUsage(a, id)).toEqual(['Foto produk (1)']);
+    await a.delete(products);
     expect(await mediaUsage(a, id, { seo: { organization: { logoMediaId: id } } })).toEqual([
       'Pengaturan situs (logo)',
     ]);

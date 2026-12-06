@@ -24,7 +24,9 @@ test.describe('llms.txt', () => {
     expect(txt).toContain('- Alamat: Jl. Contoh No. 1, Jakarta');
     // Bagian sesuai urutan llmstxt.org.
     const headings = lines.filter((l) => l.startsWith('## '));
-    expect(headings).toEqual(['## Halaman', '## Artikel terbaru', '## Optional']);
+    expect(headings).toEqual(['## Halaman', '## Artikel terbaru', '## Produk', '## Optional']);
+    expect(txt).toContain(`(${A}/shop/kaos-pantai)`);
+    expect(txt).not.toContain('produk-draf');
     expect(txt).toContain(`- [Beranda](${A}/)`);
     expect(txt).toContain(`- [Tentang kami](${A}/tentang): Profil singkat tim kami.`);
     expect(txt).toContain(`(${A}/blog/memulai-situs-pertama): `);

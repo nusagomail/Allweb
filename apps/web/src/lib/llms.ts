@@ -20,6 +20,7 @@ import {
 } from '@allweb/core';
 import { createDb, forSite } from '@allweb/db';
 import { blogPath, listPosts } from '@allweb/module-blog';
+import { listProducts, shopModuleEnabled, shopPath } from '@allweb/module-shop';
 
 /** Batas artikel di llms.txt: cukup untuk konteks, tidak membengkak. */
 export const LLMS_MAX_POSTS = 50;
@@ -36,10 +37,13 @@ export async function buildLlmsTxt(site: ResolvedSite, locale: Locale, url: URL)
   const now = new Date();
   const blogEnabled = site.modules['blog'] === true;
 
-  const [pages, posts] = await Promise.all([
+  const [pages, posts, products] = await Promise.all([
     listPagesForLlms(scope, locale, now),
     blogEnabled
       ? listPosts(scope, { locale, now, limit: LLMS_MAX_POSTS }).then((r) => r.items)
+      : Promise.resolve([]),
+    shopModuleEnabled(site)
+      ? listProducts(scope, { locale, now, limit: LLMS_MAX_POSTS }).then((r) => r.items)
       : Promise.resolve([]),
   ]);
 
@@ -83,6 +87,14 @@ export async function buildLlmsTxt(site: ResolvedSite, locale: Locale, url: URL)
           title: p.title,
           url: abs(blogPath({ kind: 'post', slug: p.slug })),
           note: p.excerpt,
+        })),
+      },
+      {
+        title: t('llms.shop'),
+        links: products.map((p) => ({
+          title: p.name,
+          url: abs(shopPath({ kind: 'product', slug: p.slug })),
+          note: p.summary,
         })),
       },
     ],

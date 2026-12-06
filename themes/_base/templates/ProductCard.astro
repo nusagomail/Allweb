@@ -1,0 +1,114 @@
+---
+import { createTranslator, type ProductCardView } from '@allweb/core';
+
+import Price from './Price.astro';
+
+import '../styles/focal.css';
+
+interface Props {
+  product: ProductCardView;
+}
+const { product } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+---
+
+<article class="card" data-testid="product-card">
+  <div class="media">
+    {product.image ? (
+      <img
+        class:list={['image', product.image.focalClass]}
+        src={product.image.src}
+        srcset={product.image.srcset}
+        sizes={product.image.srcset ? '(min-width: 48rem) 18rem, 50vw' : undefined}
+        alt=""
+        width={product.image.width}
+        height={product.image.height}
+        loading="lazy"
+        decoding="async"
+      />
+    ) : (
+      <span class="placeholder" aria-hidden="true" />
+    )}
+    {!product.available && <span class="badge">{t('shop.outOfStock')}</span>}
+  </div>
+  <div class="body">
+    <h2 class="title">
+      <a href={product.href}>{product.name}</a>
+    </h2>
+    {product.summary && <p class="summary">{product.summary}</p>}
+    <Price price={product.price} />
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  /* Seluruh kartu bisa diklik lewat tautan judul (satu tautan untuk pembaca layar). */
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .card:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .title a:focus-visible {
+    outline: none;
+  }
+  .media {
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--color-bg);
+  }
+  .image,
+  .placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .badge {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem 1rem;
+  }
+  .title {
+    font-size: 1.0625rem;
+    margin: 0;
+  }
+  .title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .title a:hover {
+    text-decoration: underline;
+  }
+  .summary {
+    flex: 1;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+</style>

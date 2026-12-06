@@ -22,7 +22,7 @@ import {
 
 import type { SiteId } from '../ids';
 import { createdAt, updatedAt } from './columns';
-import { localeCheck, siteId } from './helpers';
+import { localeCheck, siteId, slugCheck } from './helpers';
 import { sites } from './tenant';
 
 // ---- Tipe bersama ----------------------------------------------------------
@@ -72,11 +72,6 @@ export interface AuthorLink {
   label: string;
   url: string;
 }
-
-// ---- Helper kolom -----------------------------------------------------------
-
-const slugCheck = (name: string, col: unknown) =>
-  check(name, sql`${col} <> '' AND ${col} NOT GLOB '*[^a-z0-9-]*'`);
 
 // ---- Media & penulis --------------------------------------------------------
 
