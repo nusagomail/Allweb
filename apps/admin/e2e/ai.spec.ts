@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { accessToken } from './auth';
 import { png } from './images';
+import { openMenu } from './menu';
 
 // Halaman AI (ADR 0028). E2E memakai penyedia AI palsu (APP_ENV=test, scripts/e2e-env.mjs):
 // tanpa jaringan dan tanpa biaya. Situs Demo A: modul `ai` menyala; Demo B: mati.
@@ -13,6 +14,7 @@ test.describe('AI per situs', () => {
 
   test('status, uji coba, dan pemakaian bertambah', async ({ page }, info) => {
     await page.goto('/sites/demo-a');
+    await openMenu(page);
     const menu = page.getByRole('navigation', { name: 'Menu Situs Demo A' });
     await menu.getByRole('link', { name: 'AI', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'AI' })).toBeVisible();

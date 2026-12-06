@@ -1,51 +1,86 @@
 ---
-import { createDb, listAuditLog, listPrimaryHostnames, listSites } from '@allweb/db';
+import {
+  countNewMessagesBySite,
+  countUnreadChatsBySite,
+  createDb,
+  listAuditLog,
+  listPrimaryHostnames,
+  listSites,
+} from '@allweb/db';
 import { env } from 'cloudflare:workers';
 
 import ActivityList from '../components/ActivityList.astro';
+import Icon from '../components/Icon.astro';
+import SiteMark from '../components/SiteMark.astro';
 import AdminLayout from '../layouts/AdminLayout.astro';
 import { SITE_STATUS_LABELS } from '../lib/format';
 import { sitePath } from '../lib/paths';
 
 const db = createDb(env.DB);
-const [sites, hosts, recent] = await Promise.all([
+const [sites, hosts, recent, newCounts, chatCounts] = await Promise.all([
   listSites(db),
   listPrimaryHostnames(db),
   listAuditLog(db, { limit: 5 }),
+  countNewMessagesBySite(db),
+  countUnreadChatsBySite(db),
 ]);
 const sitesById = new Map(sites.map((s) => [s.id as string, s]));
 ---
 
 <AdminLayout title="Semua situs" active="all">
-  <div class="heading">
-    <h1>Semua situs</h1>
+  <div class="page-head">
+    <div>
+      <h1>Semua situs</h1>
+      <p class="muted lead">
+        {sites.length === 0
+          ? 'Mulai dengan membuat situs pertama Anda.'
+          : `${String(sites.length)} situs dalam satu dasbor. Pilih situs untuk mengelola isinya.`}
+      </p>
+    </div>
     <a class="button primary" href="/sites/new">
-      + Situs baru
+      <Icon name="plus" size={18} />
+      Situs baru
     </a>
   </div>
   {sites.length === 0 ? (
-    <p class="muted">Belum ada situs.</p>
+    <p class="card empty">Belum ada situs.</p>
   ) : (
     <ul class="grid" data-testid="site-list">
       {sites.map((s) => {
         const host = hosts.get(s.id);
+        const messages = newCounts.get(s.id) ?? 0;
+        const chats = chatCounts.get(s.id) ?? 0;
         return (
-          <li class="card">
-            <h2>
-              <a href={sitePath(s.slug)}>{s.name}</a>
-            </h2>
-            <p>
+          <li class="card site">
+            <div class="site-top">
+              <SiteMark slug={s.slug} name={s.name} size="lg" />
+              <div class="site-id">
+                <h2>
+                  <a href={sitePath(s.slug)}>{s.name}</a>
+                </h2>
+                <p class="host muted">{host ?? 'Belum ada domain'}</p>
+              </div>
               <span class="badge" data-status={s.status}>
                 {SITE_STATUS_LABELS[s.status]}
               </span>
-            </p>
+            </div>
             <dl>
-              <dt>Domain utama</dt>
-              <dd>{host ?? <span class="muted">belum ada</span>}</dd>
-              <dt>Bahasa</dt>
-              <dd>{s.enabledLocales.map((l) => l.toUpperCase()).join(', ')}</dd>
-              <dt>Tema</dt>
-              <dd>{s.themeSlug}</dd>
+              <div>
+                <dt>Bahasa</dt>
+                <dd>{s.enabledLocales.map((l) => l.toUpperCase()).join(', ')}</dd>
+              </div>
+              <div>
+                <dt>Tema</dt>
+                <dd>{s.themeSlug}</dd>
+              </div>
+              <div>
+                <dt>Pesan baru</dt>
+                <dd class:list={{ hot: messages > 0 }}>{messages}</dd>
+              </div>
+              <div>
+                <dt>Chat baru</dt>
+                <dd class:list={{ hot: chats > 0 }}>{chats}</dd>
+              </div>
             </dl>
           </li>
         );
@@ -53,20 +88,37 @@ const sitesById = new Map(sites.map((s) => [s.id as string, s]));
     </ul>
   )}
 
-  <h2>Aktivitas terbaru</h2>
-  <ActivityList entries={recent} sitesById={sitesById} />
-  <p>
+  <div class="section-head">
+    <h2>Aktivitas terbaru</h2>
     <a href="/activity">Lihat semua aktivitas</a>
-  </p>
+  </div>
+  <ActivityList entries={recent} sitesById={sitesById} />
 </AdminLayout>
 
 <style>
-  .heading {
+  .page-head,
+  .section-head {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    align-items: center;
+    gap: 0.75rem 1rem;
+    align-items: flex-end;
     justify-content: space-between;
+  }
+  .page-head {
+    margin-bottom: 1.5rem;
+  }
+  .page-head h1 {
+    margin-bottom: 0.25rem;
+  }
+  .lead {
+    margin: 0;
+  }
+  .section-head {
+    align-items: baseline;
+    margin: 2.25rem 0 0.75rem;
+  }
+  .section-head h2 {
+    margin: 0;
   }
   .grid {
     list-style: none;
@@ -74,23 +126,67 @@ const sitesById = new Map(sites.map((s) => [s.id as string, s]));
     margin: 0;
     display: grid;
     gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   }
-  .grid h2 {
-    margin: 0 0 0.5rem;
+  .site {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    transition: border-color 0.12s ease;
+  }
+  .site:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  }
+  .site-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .site-id {
+    flex: 1;
+    min-width: 0;
+  }
+  .site h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .site h2 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* Seluruh kartu bisa diklik lewat tautan nama situs. */
+  .site h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .host {
+    margin: 0.1rem 0 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
   }
   dl {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.25rem 0.75rem;
-    margin: 0.5rem 0 0;
-    font-size: 0.95rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
   }
   dt {
     color: var(--muted);
+    font-size: 0.78rem;
   }
   dd {
     margin: 0;
-    overflow-wrap: anywhere;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  dd.hot {
+    color: var(--accent-strong);
+  }
+  .empty {
+    color: var(--muted);
   }
 </style>

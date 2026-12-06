@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { accessToken } from './auth';
+import { openMenu } from './menu';
 
 // Data: packages/db/seed/local.sql (3 situs) + e2e/seed-audit.sql (3 aktivitas).
 
@@ -60,7 +61,9 @@ test.describe('Dashboard', () => {
     // Tes wizard (new-site.spec) bisa menambah situs lain.
     expect(await cards.count()).toBeGreaterThanOrEqual(3);
     await expect(cards.filter({ hasText: 'Situs Draft' })).toContainText('Draf');
+    await openMenu(page);
     await expect(page.getByText('pemilik@example.com', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('activity').locator('> li').first()).toBeVisible();
     // Tes lain bisa menambah aktivitas; daftar lengkap tetap memuat contoh seed + nama situsnya.
     await page.getByRole('link', { name: 'Lihat semua aktivitas' }).click();
@@ -78,6 +81,7 @@ test.describe('Dashboard', () => {
     await page.getByRole('navigation', { name: 'Pilih situs' }).getByText('Situs Demo A').click();
     await expect(page).toHaveURL(/\/sites\/demo-a\/$/);
     await expect(page.getByTestId('current-site')).toHaveText('Situs Demo A');
+    await openMenu(page);
     const menu = page.getByRole('navigation', { name: 'Menu Situs Demo A' });
     await expect(menu.getByRole('link', { name: 'Ringkasan' })).toHaveAttribute(
       'aria-current',
@@ -85,9 +89,11 @@ test.describe('Dashboard', () => {
     );
     await expect(menu.getByRole('link', { name: 'Blog' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Media' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('main')).toContainText('blog');
     await noHorizontalScroll(page);
 
+    await openMenu(page);
     await menu.getByRole('link', { name: 'Aktivitas' }).click();
     const activity = page.getByTestId('activity').locator('> li');
     // Tes lain (editor halaman & blog) ikut menambah aktivitas situs A; yang pasti: ada isinya
@@ -121,15 +127,15 @@ test.describe('Dashboard', () => {
       'true',
     );
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe('rgb(16, 19, 24)');
+    expect(await bg()).toBe('rgb(14, 21, 20)');
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
 
     await page.getByRole('button', { name: 'Sistem' }).click();
     await expect(html).not.toHaveAttribute('data-theme');
-    expect(await bg()).toBe('rgb(246, 247, 249)');
+    expect(await bg()).toBe('rgb(243, 246, 245)');
     await page.emulateMedia({ colorScheme: 'dark' });
-    expect(await bg()).toBe('rgb(16, 19, 24)');
+    expect(await bg()).toBe('rgb(14, 21, 20)');
   });
 });
 
