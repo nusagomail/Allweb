@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { INDUSTRY_SITES } from '../../../packages/db/seed/industry';
+import baja from '../../../themes/baja/theme.config';
 import kode from '../../../themes/kode/theme.config';
 import torsi from '../../../themes/torsi/theme.config';
 import { openMenu } from './menu';
 
 // Situs bisnis Multi… (ADR 0042), satu per tema industri. Data: packages/db/seed/industry-local.sql
 // (hostname `<alias>.localhost`).
-const CONFIGS = { kode, torsi } as const;
+const CONFIGS = { baja, kode, torsi } as const;
 
 const rgb = (hex: string) => {
   const n = Number.parseInt(hex.slice(1), 16);

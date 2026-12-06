@@ -37,6 +37,12 @@ export const THEME_CATALOG = [
     description:
       'Pita aspal dengan garis kecepatan oranye dan judul miring tebal; cocok untuk usaha otomotif.',
   },
+  {
+    slug: 'baja',
+    name: 'Baja',
+    description:
+      'Gambar teknik di kertas milimeter, pelat baja berpaku keling, aksen hijau patina; cocok untuk usaha teknik & fabrikasi.',
+  },
 ] as const satisfies readonly { slug: string; name: string; description: string }[];
 
 /** Modul yang bisa dinyalakan per situs (`sites.modules`). */

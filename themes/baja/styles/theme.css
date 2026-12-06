@@ -1,0 +1,135 @@
+/*
+ * Gaya global tema Baja. Ikut terbundel di semua halaman, jadi SEMUA aturan wajib di bawah
+ * `.t-baja` (kelas di <html>). Spesifisitas ≥ (0,3,0) supaya menang atas gaya ter-scope _base.
+ */
+
+/* Pelat bordes (ajakan): grafit gelap di kedua mode. Dicek kontrasnya oleh themes.test.ts. */
+.t-baja main .cta {
+  --color-bg: #1d2326;
+  --color-surface: #283034;
+  --color-text: #eef2f2;
+  --color-muted: #b4bec1;
+  --color-primary: #6fdcc8;
+  --color-on-primary: #11181a;
+  --color-border: #3b464a;
+  --color-focus: #fbbf24;
+}
+
+.t-baja body {
+  overflow-x: clip;
+}
+/* Hero pertama menempel ke header. */
+.t-baja body:has(main > [data-block='hero']:first-child) main {
+  padding-top: 0;
+}
+.t-baja body:has(main > [data-block='hero']:first-child) .bj-hero.hero--first {
+  margin-top: 0;
+}
+
+/* Header: garis ganda seperti bingkai lembar gambar. */
+.t-baja .site-header {
+  border-bottom: 3px double var(--color-text);
+}
+.t-baja .site-header .site-name {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Judul bagian: garis las tebal di bawah, pendek. */
+.t-baja main .block .block-title {
+  font-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  padding-bottom: 0.6rem;
+  background: linear-gradient(var(--color-primary), var(--color-primary)) left bottom / 3.5rem 4px
+    no-repeat;
+}
+
+/* Kartu: pelat baja dengan empat paku keling di sudut. */
+.t-baja [data-block='features'] .cards .card {
+  --rivet: radial-gradient(circle, var(--color-muted) 0 2.5px, transparent 3px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1.6rem 1.6rem 1.4rem;
+  background:
+    var(--rivet) 0.55rem 0.55rem / 0.75rem 0.75rem no-repeat,
+    var(--rivet) calc(100% - 0.55rem) 0.55rem / 0.75rem 0.75rem no-repeat,
+    var(--rivet) 0.55rem calc(100% - 0.55rem) / 0.75rem 0.75rem no-repeat,
+    var(--rivet) calc(100% - 0.55rem) calc(100% - 0.55rem) / 0.75rem 0.75rem no-repeat,
+    var(--color-surface);
+}
+.t-baja [data-block='features'] .cards .card h3 {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* Angka: label ukur bergaris dimensi di atasnya. */
+.t-baja [data-block='stats'] .stats div {
+  border-left: 0;
+  border-top: 1px solid var(--color-primary);
+  padding: 0.9rem 0 0;
+  position: relative;
+}
+.t-baja [data-block='stats'] .stats div::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 1px;
+  height: 9px;
+  background: var(--color-primary);
+}
+.t-baja [data-block='stats'] .stats dd {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+}
+
+/* Ajakan: pelat bordes (pola berlian) grafit. */
+.t-baja main .cta {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 14px,
+      color-mix(in srgb, var(--color-text) 6%, transparent) 14px 18px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 14px,
+      color-mix(in srgb, var(--color-text) 6%, transparent) 14px 18px
+    ),
+    var(--color-bg);
+  color: var(--color-text);
+  border: 0;
+  border-radius: var(--radius);
+  border-top: 4px solid var(--color-primary);
+}
+.t-baja main .cta h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
+}
+
+.t-baja .actions .btn {
+  border-radius: var(--radius);
+  font-weight: 650;
+}
+
+/* FAQ: garis aksen saat dibuka. */
+.t-baja [data-block='faq'] details[open] {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 0.75rem;
+}
+
+.t-baja .site-footer {
+  border-top: 3px double var(--color-text);
+}
+.t-baja .site-footer .footer-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+}

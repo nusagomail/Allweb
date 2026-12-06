@@ -12,7 +12,7 @@ Multifarm, Multipermit. Domain asli belum ada; pemilik memilih alamat sementara 
 ## Keputusan
 
 1. **Satu tema per industri**, masing-masing paket `themes/<slug>` (kontrak skill create-theme):
-   `kode` (web development), `torsi` (otomotif), lalu menyusul tema teknik, agensi digital, konsultan,
+   `kode` (web development), `torsi` (otomotif), `baja` (teknik), lalu menyusul tema agensi digital, konsultan,
    dan pertanian, satu PR per tema + situsnya.
 2. **Memakai ulang `BaseLayout`**: prop baru `htmlClass` memberi kelas tema di `<html>`. Layout
    tema cukup membungkus `BaseLayout` + mengimpor CSS tema, sehingga perilaku SEO, mode warna,

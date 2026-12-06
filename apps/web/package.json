@@ -26,6 +26,7 @@
     "@allweb/module-chat": "workspace:*",
     "@allweb/module-contact": "workspace:*",
     "@allweb/module-tools": "workspace:*",
+    "@allweb/theme-baja": "workspace:*",
     "@allweb/theme-base": "workspace:*",
     "@allweb/theme-kode": "workspace:*",
     "@allweb/theme-samudra": "workspace:*",

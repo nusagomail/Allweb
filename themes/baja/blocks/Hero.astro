@@ -1,0 +1,240 @@
+---
+// Hero Baja: teks di kiri, gambar teknik tangki horizontal (tampak samping) di kanan, di atas
+// kertas milimeter. Gambar murni dekorasi (aria-hidden); kotak judulnya memuat nama situs.
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+import Actions from '@allweb/theme-base/blocks/Actions.astro';
+import Img from '@allweb/theme-base/blocks/Img.astro';
+
+interface Props {
+  block: BlockOf<'hero'>;
+  ctx: BlockContext;
+  first: boolean;
+}
+const { block, ctx, first } = Astro.props;
+const { heading, subheading, image, actions, align } = block.data;
+const Heading = first ? 'h1' : 'h2';
+const { site, locale } = Astro.locals;
+const words =
+  locale === 'en'
+    ? { view: 'Side elevation', scale: 'Scale 1:50', sheet: 'Sheet 1/1' }
+    : { view: 'Tampak samping', scale: 'Skala 1:50', sheet: 'Lembar 1/1' };
+---
+
+<section
+  id={block.id}
+  class:list={['bj-hero', `hero--${align}`, { 'hero--image': image, 'hero--first': first }]}
+  data-block="hero"
+>
+  <div class="container inner">
+    <div class="text">
+      <Heading class="heading">{heading}</Heading>
+      {subheading && <p class="sub">{subheading}</p>}
+      <Actions actions={actions} />
+    </div>
+    {image ? (
+      <Img class="hero-img" image={image} ctx={ctx} eager={first} />
+    ) : (
+      <figure class="sheet" aria-hidden="true">
+        <svg viewBox="0 0 480 300" role="presentation" focusable="false">
+          <g class="dim">
+            <line x1="70" y1="38" x2="410" y2="38" />
+            <line x1="70" y1="30" x2="70" y2="70" />
+            <line x1="410" y1="30" x2="410" y2="70" />
+            <path d="M70 38l8 -3v6zM410 38l-8 -3v6z" class="arrow" />
+            <text x="240" y="32" text-anchor="middle">
+              L 6000
+            </text>
+            <line x1="440" y1="80" x2="440" y2="200" />
+            <line x1="420" y1="80" x2="448" y2="80" />
+            <line x1="420" y1="200" x2="448" y2="200" />
+            <path d="M440 80l-3 8h6zM440 200l-3 -8h6z" class="arrow" />
+            <text x="452" y="144" class="vert">
+              Ø 2400
+            </text>
+          </g>
+          <g class="tank">
+            <path d="M110 80h260a40 60 0 0 1 0 120h-260a40 60 0 0 1 0 -120z" />
+            <line x1="110" y1="80" x2="110" y2="200" class="seam" />
+            <line x1="370" y1="80" x2="370" y2="200" class="seam" />
+            <line x1="240" y1="80" x2="240" y2="200" class="seam" />
+            <rect x="220" y="64" width="40" height="16" />
+            <line x1="214" y1="64" x2="266" y2="64" />
+            <rect x="150" y="70" width="12" height="10" />
+            <rect x="316" y="70" width="12" height="10" />
+            <path d="M150 200l-14 34h48l-14 -34M330 200l-14 34h48l-14 -34" />
+            <line x1="120" y1="234" x2="380" y2="234" class="ground" />
+            <line x1="70" y1="140" x2="430" y2="140" class="center" />
+          </g>
+          <g class="title-block">
+            <rect x="270" y="250" width="200" height="42" />
+            <line x1="270" y1="266" x2="470" y2="266" />
+            <line x1="372" y1="266" x2="372" y2="292" />
+            <text x="278" y="262" class="name">
+              {site.name}
+            </text>
+            <text x="278" y="283">
+              {words.view}
+            </text>
+            <text x="380" y="283">
+              {words.scale}
+            </text>
+          </g>
+          <text x="10" y="292" class="sheet-no">
+            {words.sheet}
+          </text>
+        </svg>
+      </figure>
+    )}
+  </div>
+</section>
+
+<style>
+  .bj-hero {
+    position: relative;
+    margin-inline: calc(50% - 50vw);
+    border-bottom: 1px solid var(--color-border);
+    /* Kertas milimeter: garis halus tiap 0.5rem, garis tebal tiap 2.5rem. */
+    background:
+      linear-gradient(
+          color-mix(in srgb, var(--color-primary) 16%, transparent) 1px,
+          transparent 1px
+        )
+        0 0 / 2.5rem 2.5rem,
+      linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--color-primary) 16%, transparent) 1px,
+          transparent 1px
+        )
+        0 0 / 2.5rem 2.5rem,
+      linear-gradient(color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px)
+        0 0 / 0.5rem 0.5rem,
+      linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--color-primary) 7%, transparent) 1px,
+          transparent 1px
+        )
+        0 0 / 0.5rem 0.5rem,
+      var(--color-bg);
+  }
+  .hero--first {
+    margin-top: -2.5rem;
+  }
+  .inner {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+    padding-block: clamp(2.75rem, 7vw, 5.5rem);
+  }
+  .inner > * {
+    min-width: 0;
+  }
+  @media (min-width: 56rem) {
+    .inner {
+      grid-template-columns: 1fr 1.05fr;
+    }
+    .hero--center .inner {
+      grid-template-columns: 1fr;
+    }
+  }
+  .hero--center .text {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .hero--center :global(.actions) {
+    justify-content: center;
+  }
+  .hero--center .sheet {
+    display: none;
+  }
+  .heading {
+    margin: 0;
+    font-size: clamp(2.2rem, 1.4rem + 3.4vw, 3.9rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 1.25rem 0 0;
+    max-width: 36rem;
+    font-size: 1.15rem;
+    color: var(--color-muted);
+  }
+  .hero--center .sub {
+    margin-inline: auto;
+  }
+  .hero-img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+
+  .sheet {
+    margin: 0;
+    padding: 0.75rem;
+    border: 2px solid var(--color-text);
+    outline: 1px solid var(--color-text);
+    outline-offset: 4px;
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  .sheet svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .sheet text {
+    fill: currentColor;
+    stroke: none;
+  }
+  .tank {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .tank .seam {
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .tank .center {
+    stroke: var(--color-primary);
+    stroke-width: 1;
+    stroke-dasharray: 14 4 2 4;
+  }
+  .tank .ground {
+    stroke-width: 1;
+  }
+  .dim {
+    stroke: var(--color-primary);
+    stroke-width: 1;
+  }
+  .dim .arrow {
+    fill: var(--color-primary);
+  }
+  .dim text {
+    fill: var(--color-primary);
+  }
+  .vert {
+    writing-mode: vertical-rl;
+  }
+  .title-block {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+  .title-block text {
+    font-size: 9.5px;
+  }
+  .title-block .name {
+    font-family: var(--font-heading);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .sheet-no {
+    font-size: 9.5px;
+    opacity: 0.7;
+  }
+</style>
