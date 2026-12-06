@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Worker latar belakang: konsumen Queue (index konten untuk chatbot, ADR 0031).",
+  "description": "Worker latar belakang: konsumen Queue (index konten, ADR 0031) dan job terjadwal pesanan (ADR 0038).",
   "scripts": {
     "cf-typegen": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json",
@@ -16,6 +16,7 @@
     "@allweb/db": "workspace:*",
     "@allweb/module-ai": "workspace:*",
     "@allweb/module-blog": "workspace:*",
+    "@allweb/module-shop": "workspace:*",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {

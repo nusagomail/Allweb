@@ -1,16 +1,26 @@
 /**
- * Worker latar belakang Allweb (BLUEPRINT §5 `apps/jobs`). Saat ini: konsumen Queue index
- * konten untuk chatbot (ADR 0031). Tidak melayani HTTP.
+ * Worker latar belakang Allweb (BLUEPRINT §5 `apps/jobs`): konsumen Queue index konten untuk
+ * chatbot (ADR 0031) dan job terjadwal penutupan pesanan kedaluwarsa (ADR 0038).
+ * Tidak melayani HTTP.
  */
 import { createDb, getSiteById, toSiteId } from '@allweb/db';
 import { workersAiEmbedder, type VectorStore } from '@allweb/module-ai';
 
 import { processIndexMessage } from './consumer';
+import { expireAllOverdueOrders } from './orders';
 import { contentSource } from './source';
 
 export default {
   fetch(): Response {
     return new Response('Not found', { status: 404 });
+  },
+
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    const result = await expireAllOverdueOrders(
+      createDb(env.DB),
+      new Date(controller.scheduledTime),
+    );
+    console.log(JSON.stringify({ msg: 'pesanan kedaluwarsa', cron: controller.cron, ...result }));
   },
 
   async queue(batch: MessageBatch, env: Env): Promise<void> {

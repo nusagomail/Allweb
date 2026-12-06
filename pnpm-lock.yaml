@@ -149,6 +149,9 @@ importers:
       '@allweb/module-blog':
         specifier: workspace:*
         version: link:../../packages/modules/blog
+      '@allweb/module-shop':
+        specifier: workspace:*
+        version: link:../../packages/modules/shop
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.10.0)
