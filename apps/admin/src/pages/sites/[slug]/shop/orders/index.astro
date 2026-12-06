@@ -1,0 +1,197 @@
+---
+/**
+ * Daftar pesanan toko (Fase 4 tugas 5, bagian pesanan; ADR 0037): tab status, cari nomor/
+ * nama/email, 30 per halaman, terbaru dulu. Tanpa JavaScript.
+ */
+import {
+  ADMIN_ORDERS_PER_PAGE,
+  formatPrice,
+  isOrderFilter,
+  listOrdersForAdmin,
+  type OrderFilter,
+} from '@allweb/module-shop';
+
+import OrderStatusBadge from '../../../../../components/shop/OrderStatusBadge.astro';
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { formatDateTime } from '../../../../../lib/format';
+import { sitePath } from '../../../../../lib/paths';
+import { loadSite, shopEnabled } from '../../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !shopEnabled(loaded.site)) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+
+const params = Astro.url.searchParams;
+const rawFilter = params.get('status');
+const filter: OrderFilter = isOrderFilter(rawFilter) ? rawFilter : 'all';
+const q = (params.get('q') ?? '').slice(0, 100);
+const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+const { rows, total, counts } = await listOrdersForAdmin(scope, {
+  filter,
+  q,
+  page,
+  now: new Date(),
+});
+const totalPages = Math.max(1, Math.ceil(total / ADMIN_ORDERS_PER_PAGE));
+
+const base = sitePath(site.slug, 'shop/orders');
+const link = (over: { status?: OrderFilter; page?: number; q?: string }) => {
+  const sp = new URLSearchParams();
+  const status = over.status ?? filter;
+  if (status !== 'all') sp.set('status', status);
+  const search = over.q ?? q;
+  if (search) sp.set('q', search);
+  const p = over.page ?? 1;
+  if (p > 1) sp.set('page', String(p));
+  const s = sp.toString();
+  return s ? `${base}?${s}` : base;
+};
+const TABS: { key: OrderFilter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: 'pending', label: 'Menunggu bayar' },
+  { key: 'paid', label: 'Lunas' },
+  { key: 'closed', label: 'Batal/kedaluwarsa' },
+];
+const money = (n: number) => formatPrice(n, 'IDR', 'id');
+---
+
+<AdminLayout title={`Pesanan · ${site.name}`} site={site} active="shop">
+  <p class="crumbs">
+    <a href={sitePath(site.slug, 'shop')}>← Produk</a>
+  </p>
+  <h1>Pesanan</h1>
+  <p class="muted">
+    Pesanan dari halaman checkout toko. Pesanan yang tidak dibayar dalam 2 jam otomatis kedaluwarsa
+    dan stoknya kembali.
+  </p>
+
+  <nav class="tabs" aria-label="Status pesanan">
+    {TABS.map((t) => (
+      <a href={link({ status: t.key })} aria-current={filter === t.key ? 'page' : undefined}>
+        {t.label} <span class="count">{counts[t.key]}</span>
+      </a>
+    ))}
+  </nav>
+
+  <form method="get" class="search" role="search">
+    {filter !== 'all' && <input type="hidden" name="status" value={filter} />}
+    <label for="order-q">Cari</label>
+    <input
+      id="order-q"
+      name="q"
+      type="search"
+      value={q}
+      maxlength="100"
+      placeholder="Nomor pesanan, nama, atau email"
+    />
+    <button type="submit">Cari</button>
+    {q && <a href={link({ q: '' })}>Hapus pencarian</a>}
+  </form>
+
+  {rows.length === 0 ? (
+    <p class="muted" data-testid="orders-empty">
+      {q ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.'}
+    </p>
+  ) : (
+    <ul class="orders" data-testid="order-list">
+      {rows.map(({ order, itemCount }) => (
+        <li class="card">
+          <a class="number" href={sitePath(site.slug, `shop/orders/${order.id}`)}>
+            <strong>{order.number}</strong>
+          </a>
+          <OrderStatusBadge status={order.status} />
+          <strong class="total">{money(order.total)}</strong>
+          <span class="muted meta">
+            {order.customerName} · {String(itemCount)} barang · {formatDateTime(order.createdAt)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {totalPages > 1 && (
+    <nav class="pager" aria-label="Halaman">
+      {page > 1 && <a href={link({ page: page - 1 })}>← Sebelumnya</a>}
+      <span class="muted">
+        Halaman {page} dari {totalPages}
+      </span>
+      {page < totalPages && <a href={link({ page: page + 1 })}>Berikutnya →</a>}
+    </nav>
+  )}
+</AdminLayout>
+
+<style>
+  .crumbs {
+    margin: 0 0 0.5rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs a[aria-current='page'] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .count {
+    font-size: 0.85rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--soft);
+  }
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0 0 1rem;
+  }
+  .search input {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .orders {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .orders li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+  .number {
+    font-variant-numeric: tabular-nums;
+  }
+  .total {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta {
+    width: 100%;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 1rem;
+  }
+</style>

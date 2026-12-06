@@ -1,0 +1,32 @@
+---
+/** Label status pesanan (admin). */
+import type { OrderStatus } from '@allweb/db';
+
+interface Props {
+  status: OrderStatus;
+}
+const { status } = Astro.props;
+const LABELS: Record<OrderStatus, string> = {
+  pending_payment: 'Menunggu bayar',
+  paid: 'Lunas',
+  cancelled: 'Dibatalkan',
+  expired: 'Kedaluwarsa',
+};
+---
+
+<span class="badge" data-status={status} data-testid="order-status">
+  {LABELS[status]}
+</span>
+
+<style>
+  .badge[data-status='paid'] {
+    color: var(--ok);
+  }
+  .badge[data-status='pending_payment'] {
+    color: var(--warn);
+  }
+  .badge[data-status='cancelled'],
+  .badge[data-status='expired'] {
+    color: var(--muted, inherit);
+  }
+</style>
