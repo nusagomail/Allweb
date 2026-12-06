@@ -1,0 +1,136 @@
+/*
+ * Gaya global tema Torsi. Ikut terbundel di semua halaman, jadi SEMUA aturan wajib di bawah
+ * `.t-torsi` (kelas di <html>). Spesifisitas ≥ (0,3,0) supaya menang atas gaya ter-scope _base.
+ */
+
+/* Pita aspal (hero & ajakan): gelap di kedua mode. Dicek kontrasnya oleh themes.test.ts. */
+.t-torsi .tr-asphalt,
+.t-torsi main .cta {
+  --color-bg: #17181b;
+  --color-surface: #222428;
+  --color-text: #f4f4f1;
+  --color-muted: #b9bec6;
+  --color-primary: #ff8a4c;
+  --color-on-primary: #17181b;
+  --color-border: #3a3e45;
+  --color-focus: #ffd166;
+}
+
+.t-torsi body {
+  overflow-x: clip;
+}
+/* Hero pertama menempel ke header. */
+.t-torsi body:has(main > [data-block='hero']:first-child) main {
+  padding-top: 0;
+}
+.t-torsi body:has(main > [data-block='hero']:first-child) .tr-hero.hero--first {
+  margin-top: 0;
+}
+
+/* Header: nama situs miring tebal seperti emblem. */
+.t-torsi .site-header .site-name {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: condensed;
+  letter-spacing: -0.01em;
+}
+.t-torsi .site-header {
+  border-bottom-width: 3px;
+  border-bottom-color: var(--color-primary);
+}
+
+/* Judul bagian: sempit, tebal, miring, dengan bilah oranye di depannya. */
+.t-torsi main .block .block-title {
+  font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.85rem);
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: condensed;
+  letter-spacing: -0.005em;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.t-torsi main .block .block-title::before {
+  content: '';
+  flex: none;
+  width: 1.6rem;
+  height: 0.55em;
+  background: var(--color-primary);
+  transform: skewX(-22deg);
+}
+
+/* Kartu produk/layanan: sudut kanan atas terpotong seperti pelat, garis oranye di bawah. */
+.t-torsi [data-block='features'] .cards .card {
+  border: 0;
+  border-bottom: 3px solid var(--color-primary);
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 1.25rem) 0, 100% 1.25rem, 100% 100%, 0 100%);
+  padding: 1.5rem 1.5rem 1.35rem;
+}
+.t-torsi [data-block='features'] .cards .card h3 {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 750;
+  font-stretch: condensed;
+}
+
+/* Angka: besar, miring, berwarna aksen. */
+.t-torsi [data-block='stats'] .stats div {
+  border-left: 0;
+  border-top: 3px solid var(--color-primary);
+  padding: 1rem 0 0;
+}
+.t-torsi [data-block='stats'] .stats dd {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 800;
+  font-stretch: condensed;
+  font-size: 2.5rem;
+}
+
+/* Ajakan: pita aspal dengan bilah miring. */
+.t-torsi main .cta {
+  background:
+    linear-gradient(
+      115deg,
+      transparent 72%,
+      var(--color-primary) 72%,
+      var(--color-primary) 76%,
+      transparent 76%
+    ),
+    var(--color-bg);
+  color: var(--color-text);
+  border: 0;
+  border-radius: 0;
+}
+.t-torsi main .cta h2 {
+  font-style: italic;
+  font-weight: 800;
+  font-stretch: condensed;
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+}
+
+/* Tombol: tegas, huruf tebal. */
+.t-torsi .actions .btn {
+  border-radius: var(--radius);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* FAQ: garis pemisah aksen saat dibuka. */
+.t-torsi [data-block='faq'] details[open] {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 0.75rem;
+}
+
+.t-torsi .site-footer {
+  border-top: 3px solid var(--color-primary);
+}
+.t-torsi .site-footer .footer-name {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.35rem;
+}

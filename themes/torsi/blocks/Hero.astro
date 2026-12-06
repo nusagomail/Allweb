@@ -1,0 +1,152 @@
+---
+// Hero Torsi: pita aspal selebar layar dengan garis kecepatan miring dan jejak tapak ban di tepi
+// bawah. Warna pita = token `.tr-asphalt` (styles/theme.css), gelap di kedua mode.
+import type { BlockContext, BlockOf } from '@allweb/blocks';
+import Actions from '@allweb/theme-base/blocks/Actions.astro';
+import Img from '@allweb/theme-base/blocks/Img.astro';
+
+interface Props {
+  block: BlockOf<'hero'>;
+  ctx: BlockContext;
+  first: boolean;
+}
+const { block, ctx, first } = Astro.props;
+const { heading, subheading, image, actions, align } = block.data;
+const Heading = first ? 'h1' : 'h2';
+---
+
+<section
+  id={block.id}
+  class:list={[
+    'tr-asphalt',
+    'tr-hero',
+    `hero--${align}`,
+    { 'hero--image': image, 'hero--first': first },
+  ]}
+  data-block="hero"
+>
+  <div class="stripes" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <div class="container inner">
+    <div class="text">
+      <Heading class="heading">{heading}</Heading>
+      {subheading && <p class="sub">{subheading}</p>}
+      <Actions actions={actions} />
+    </div>
+    {image && <Img class="hero-img" image={image} ctx={ctx} eager={first} />}
+  </div>
+  <div class="tread" aria-hidden="true"></div>
+</section>
+
+<style>
+  /* Keluar dari .container <main> supaya pita selebar layar (body: overflow-x clip). */
+  .tr-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-inline: calc(50% - 50vw);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  .hero--first {
+    margin-top: -2.5rem;
+  }
+  .inner {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding-block: clamp(3rem, 9vw, 6.5rem) clamp(3.5rem, 9vw, 6.5rem);
+  }
+  .inner > * {
+    min-width: 0;
+  }
+  @media (min-width: 56rem) {
+    .hero--image .inner {
+      grid-template-columns: 1.1fr 1fr;
+    }
+  }
+  .text {
+    max-width: 44rem;
+  }
+  .hero--center .text {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .hero--center :global(.actions) {
+    justify-content: center;
+  }
+  .heading {
+    margin: 0;
+    font-size: clamp(2.5rem, 1.5rem + 4.6vw, 4.75rem);
+    font-weight: 800;
+    font-style: italic;
+    font-stretch: condensed;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    margin: 1.25rem 0 0;
+    max-width: 36rem;
+    font-size: 1.15rem;
+    color: var(--color-muted);
+  }
+  .hero--center .sub {
+    margin-inline: auto;
+  }
+  .hero-img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+
+  /* Garis kecepatan: tiga bilah miring oranye di sisi kanan. */
+  .stripes {
+    position: absolute;
+    inset: 0 6% 0 auto;
+    width: min(40%, 24rem);
+    z-index: -1;
+    display: flex;
+    gap: 1.1rem;
+    justify-content: flex-end;
+    transform: skewX(-22deg);
+    opacity: 0.9;
+  }
+  .stripes span {
+    width: clamp(1.25rem, 3vw, 2.5rem);
+    background: var(--color-primary);
+  }
+  .stripes span:nth-child(2) {
+    opacity: 0.55;
+  }
+  .stripes span:nth-child(3) {
+    opacity: 0.25;
+  }
+  /* HP & tablet: bilah hanya di pojok kanan bawah supaya tidak menimpa teks. */
+  @media (max-width: 56rem) {
+    .stripes {
+      top: auto;
+      height: 5.5rem;
+      right: -1rem;
+      width: 9rem;
+      gap: 0.6rem;
+    }
+    .stripes span {
+      width: 1.1rem;
+    }
+    .inner {
+      padding-bottom: 6.5rem;
+    }
+  }
+
+  /* Jejak tapak ban: pola chevron di tepi bawah. */
+  .tread {
+    height: 1.1rem;
+    background:
+      linear-gradient(135deg, var(--color-border) 25%, transparent 25%) -0.55rem 0 / 1.1rem 1.1rem,
+      linear-gradient(225deg, var(--color-border) 25%, transparent 25%) -0.55rem 0 / 1.1rem 1.1rem;
+    opacity: 0.9;
+  }
+</style>

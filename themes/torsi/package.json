@@ -1,0 +1,30 @@
+{
+  "name": "@allweb/theme-torsi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tema Torsi: pita aspal, garis kecepatan, judul miring tebal; untuk usaha otomotif.",
+  "exports": {
+    "./theme.config": "./theme.config.ts",
+    "./layouts/*.astro": "./layouts/*.astro",
+    "./blocks": "./blocks/index.ts",
+    "./styles/*.css": "./styles/*.css"
+  },
+  "scripts": {
+    "typecheck": "astro check --root ."
+  },
+  "dependencies": {
+    "@allweb/blocks": "workspace:*",
+    "@allweb/core": "workspace:*",
+    "@allweb/theme-base": "workspace:*",
+    "@allweb/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
+    "typescript": "~6.0.3"
+  }
+}

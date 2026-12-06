@@ -361,7 +361,215 @@ const MULTIWEB: IndustrySite = {
   },
 };
 
-export const INDUSTRY_SITES: readonly IndustrySite[] = [MULTIWEB];
+// ---- Multicover: cover ban serep & cover mobil (tema Torsi) -------------------------------
+
+const MULTICOVER: IndustrySite = {
+  id: '1d000000-0000-4000-8000-000000000002',
+  slug: 'multicover',
+  alias: 'multicover',
+  name: 'Multicover',
+  theme: 'torsi',
+  description: {
+    id: 'Produsen cover ban serep dan cover mobil: ukuran pas, bahan kuat, bisa cetak logo sendiri.',
+    en: 'Spare tire covers and car covers: precise fit, tough materials, custom logo printing.',
+  },
+  home: {
+    id: {
+      title: 'Beranda',
+      hero: {
+        heading: 'Cover ban serep & cover mobil yang pas di setiap tipe',
+        sub: 'Multicover membuat cover ban serep dan cover mobil dengan ukuran presisi, bahan kuat, dan desain sesuai keinginan Anda, untuk pemakaian pribadi, komunitas, maupun dealer.',
+        primary: 'Pesan sekarang',
+        secondary: 'Lihat produk',
+      },
+      services: {
+        title: 'Produk & layanan',
+        intro: 'Semua produk dibuat sesuai ukuran ban atau tipe mobil Anda.',
+        items: [
+          [
+            'Cover ban serep',
+            'Untuk mobil dengan ban serep di pintu belakang. Dibuat sesuai ukuran ban, rapat dan tidak mudah lepas.',
+          ],
+          [
+            'Cover mobil',
+            'Melindungi cat dari debu, panas, hujan, dan kotoran burung, untuk parkir di garasi maupun di luar.',
+          ],
+          [
+            'Cetak logo & desain sendiri',
+            'Tambahkan nama usaha, logo komunitas, atau gambar pilihan Anda di cover ban serep.',
+          ],
+          [
+            'Pesanan partai',
+            'Harga khusus untuk dealer, bengkel, komunitas, dan klub mobil yang memesan dalam jumlah banyak.',
+          ],
+          [
+            'Ukuran presisi',
+            'Cukup kirim ukuran ban atau tipe dan tahun mobil; kami cocokkan dengan pola yang sesuai.',
+          ],
+          [
+            'Kirim ke seluruh Indonesia',
+            'Pesanan dikemas rapi dan dikirim lewat ekspedisi pilihan, lengkap dengan nomor resi.',
+          ],
+        ],
+      },
+      process: {
+        title: 'Cara memesan',
+        items: [
+          ['Pilih produk', 'Tentukan cover ban serep atau cover mobil, beserta warna dan bahan.'],
+          [
+            'Kirim ukuran & desain',
+            'Kirim ukuran ban (mis. 265/65 R17) atau tipe mobil, serta logo bila ingin dicetak.',
+          ],
+          ['Produksi', 'Kami kirim contoh desain untuk Anda setujui, lalu cover dibuat.'],
+          ['Pengiriman', 'Cover dikirim ke alamat Anda. Bayar lewat transfer bank atau COD.'],
+        ],
+      },
+      stats: {
+        title: 'Yang Anda dapat',
+        items: [
+          ['Custom', 'logo, nama, dan warna sesuai keinginan'],
+          ['Presisi', 'ukuran mengikuti ban & tipe mobil'],
+          ['Partai', 'harga khusus pesanan dalam jumlah banyak'],
+          ['Nasional', 'pengiriman ke seluruh Indonesia'],
+        ],
+      },
+      faq: {
+        title: 'Pertanyaan yang sering diajukan',
+        items: [
+          [
+            'Bagaimana cara mengetahui ukuran ban serep saya?',
+            'Lihat tulisan di dinding ban, misalnya 265/65 R17. Kirimkan angka itu kepada kami, atau foto dinding ban bila ragu.',
+          ],
+          [
+            'Apakah bisa mencetak logo sendiri?',
+            'Bisa. Kirim file logo dengan resolusi tinggi. Kami kirim contoh tampilan sebelum produksi.',
+          ],
+          [
+            'Berapa lama pesanan dibuat?',
+            'Lama produksi tergantung jenis produk dan jumlah pesanan. Perkiraannya kami sampaikan saat Anda memesan.',
+          ],
+          [
+            'Cara bayarnya bagaimana?',
+            'Transfer bank atau bayar di tempat (COD) untuk daerah yang terjangkau. Konfirmasi pembayaran lewat WhatsApp.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Lindungi mobil Anda dengan cover yang pas',
+        text: 'Kirim ukuran ban atau tipe mobil Anda. Kami balas dengan pilihan bahan dan harga.',
+        action: 'Minta penawaran',
+      },
+      contact: {
+        title: 'Pesan atau tanya harga',
+        intro: 'Tulis ukuran ban atau tipe dan tahun mobil Anda, serta jumlah yang ingin dipesan.',
+      },
+      nav: [
+        ['Produk', '/#layanan'],
+        ['Cara pesan', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Kontak', '/#kontak'],
+      ],
+    },
+    en: {
+      title: 'Home',
+      hero: {
+        heading: 'Spare tire covers & car covers that fit every model',
+        sub: 'Multicover makes spare tire covers and car covers with precise sizing, tough materials, and your own design, for private owners, car clubs, and dealers.',
+        primary: 'Order now',
+        secondary: 'See products',
+      },
+      services: {
+        title: 'Products & services',
+        intro: 'Every product is made to match your tire size or car model.',
+        items: [
+          [
+            'Spare tire covers',
+            'For cars with a rear-mounted spare. Made to your tire size, snug and secure.',
+          ],
+          [
+            'Car covers',
+            'Protects paint from dust, heat, rain, and bird droppings, in the garage or outdoors.',
+          ],
+          [
+            'Custom logo & design',
+            'Add your business name, club logo, or artwork to your spare tire cover.',
+          ],
+          ['Bulk orders', 'Special pricing for dealers, workshops, communities, and car clubs.'],
+          [
+            'Precise sizing',
+            'Just send your tire size or car model and year; we match the right pattern.',
+          ],
+          [
+            'Shipping across Indonesia',
+            'Orders are packed carefully and shipped with the courier of your choice, with tracking.',
+          ],
+        ],
+      },
+      process: {
+        title: 'How to order',
+        items: [
+          ['Choose a product', 'Pick a spare tire cover or car cover, plus colour and material.'],
+          [
+            'Send size & design',
+            'Send your tire size (e.g. 265/65 R17) or car model, and your logo if you want it printed.',
+          ],
+          ['Production', 'We send a design proof for your approval, then make the cover.'],
+          [
+            'Delivery',
+            'The cover ships to your address. Pay by bank transfer or cash on delivery.',
+          ],
+        ],
+      },
+      stats: {
+        title: 'What you get',
+        items: [
+          ['Custom', 'logo, name, and colours of your choice'],
+          ['Precise', 'sized to your tire & car model'],
+          ['Bulk', 'special pricing for large orders'],
+          ['Nationwide', 'shipping across Indonesia'],
+        ],
+      },
+      faq: {
+        title: 'Frequently asked questions',
+        items: [
+          [
+            'How do I find my spare tire size?',
+            'Check the text on the tire sidewall, for example 265/65 R17. Send us that number, or a photo of the sidewall if unsure.',
+          ],
+          [
+            'Can you print my own logo?',
+            'Yes. Send a high-resolution logo file. We send a proof before production.',
+          ],
+          [
+            'How long does an order take?',
+            'Production time depends on the product and quantity. We give you an estimate when you order.',
+          ],
+          [
+            'How can I pay?',
+            'Bank transfer, or cash on delivery where available. Confirm your payment via WhatsApp.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Protect your car with a cover that fits',
+        text: 'Send your tire size or car model. We reply with material options and pricing.',
+        action: 'Request a quote',
+      },
+      contact: {
+        title: 'Order or ask for a price',
+        intro: 'Tell us your tire size or car model and year, and how many you need.',
+      },
+      nav: [
+        ['Products', '/#layanan'],
+        ['How to order', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Contact', '/#kontak'],
+      ],
+    },
+  },
+};
+
+export const INDUSTRY_SITES: readonly IndustrySite[] = [MULTIWEB, MULTICOVER];
 
 // ---- Generator ---------------------------------------------------------------------------
 
