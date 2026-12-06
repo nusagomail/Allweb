@@ -1,0 +1,238 @@
+---
+/** Daftar produk toko + buat produk baru (WORKPLAN Fase 4 tugas 5, ADR 0035). */
+import type { Media } from '@allweb/db';
+import { readFormLimited } from '@allweb/core/security';
+import { media as mediaTable } from '@allweb/db';
+import {
+  createProduct,
+  formatPrice,
+  listProductsForAdmin,
+  readShopSettings,
+  shopPath,
+  type AdminProductState,
+} from '@allweb/module-shop';
+import { inArray } from 'drizzle-orm';
+
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../lib/audit';
+import { formatDateTime } from '../../../../lib/format';
+import { adminMediaUrl, thumbKey } from '../../../../lib/media';
+import { sitePath } from '../../../../lib/paths';
+import { loadSite, shopEnabled } from '../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const enabled = shopEnabled(site);
+const { currency } = readShopSettings(site.settings);
+
+let errors: string[] = [];
+let form = { name: '', slug: '', price: '' };
+if (enabled && Astro.request.method === 'POST') {
+  const data = await readFormLimited(Astro.request, 8 * 1024);
+  const value = (k: string) => {
+    const v = data?.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  form = { name: value('name'), slug: value('slug'), price: value('price') };
+  const result = await createProduct(scope, { ...form, locale: site.defaultLocale });
+  if (result.ok) {
+    await audit(Astro, {
+      siteId: site.id,
+      action: 'product.create',
+      entity: 'product',
+      entityId: result.value.id,
+      diff: { slug: result.value.slug },
+    });
+    return Astro.redirect(sitePath(site.slug, `shop/${result.value.id}?done=created`), 303);
+  }
+  errors = result.issues.map((i) => i.message);
+  Astro.response.status = 422;
+}
+
+const now = new Date();
+const rows = enabled ? await listProductsForAdmin(scope, now) : [];
+const imageIds = rows.flatMap((r) => (r.imageId ? [r.imageId] : []));
+const images = new Map<string, Media>(
+  (imageIds.length ? await scope.findMany(mediaTable, inArray(mediaTable.id, imageIds)) : []).map(
+    (m) => [m.id, m],
+  ),
+);
+const STATE_LABELS: Record<AdminProductState, string> = {
+  draft: 'Draf',
+  published: 'Terbit',
+  scheduled: 'Terjadwal',
+};
+const nameOf = (names: Partial<Record<string, string>>) =>
+  names[site.defaultLocale] ?? Object.values(names)[0] ?? '(tanpa nama)';
+const price = (min: number | null, max: number | null) =>
+  min === null || max === null
+    ? 'Belum ada harga aktif'
+    : min === max
+      ? formatPrice(min, currency, 'id')
+      : `${formatPrice(min, currency, 'id')} – ${formatPrice(max, currency, 'id')}`;
+const done = Astro.url.searchParams.get('done') === 'deleted' ? 'Produk dihapus.' : null;
+---
+
+<AdminLayout title={`Toko · ${site.name}`} site={site} active="shop">
+  <h1>Toko</h1>
+
+  {!enabled ? (
+    <p class="card">
+      Modul toko belum aktif untuk situs ini. Nyalakan <strong>Toko</strong> di{' '}
+      <a href={sitePath(site.slug, 'settings')}>Pengaturan situs</a> (bagian Modul).
+    </p>
+  ) : (
+    <>
+      <p class="muted">
+        Produk tampil di <code>{shopPath({ kind: 'index', page: 1 })}</code>. Perubahan langsung
+        berlaku; produk berstatus draf tidak tampil.
+      </p>
+      {done && (
+        <p class="notice" role="status">
+          {done}
+        </p>
+      )}
+      {rows.length === 0 ? (
+        <p class="muted">Belum ada produk.</p>
+      ) : (
+        <ul class="products" data-testid="product-list">
+          {rows.map((p) => {
+            const img = p.imageId ? images.get(p.imageId) : undefined;
+            return (
+              <li class="card">
+                <span class="thumb" aria-hidden="true">
+                  {img && (
+                    <img
+                      src={adminMediaUrl(site.slug, thumbKey(img))}
+                      alt=""
+                      width="64"
+                      height="64"
+                      loading="lazy"
+                    />
+                  )}
+                </span>
+                <span class="info">
+                  <a href={sitePath(site.slug, `shop/${p.id}`)}>
+                    <strong>{nameOf(p.names)}</strong>
+                  </a>
+                  <span class="badge" data-state={p.state}>
+                    {STATE_LABELS[p.state]}
+                  </span>
+                  <span class="muted meta">
+                    {price(p.minPrice, p.maxPrice)} ·{' '}
+                    {p.stock === null ? 'stok tidak dihitung' : `stok ${String(p.stock)}`}
+                    {!p.available && ' · habis'} · {String(p.variantCount)} pilihan ·{' '}
+                    {p.locales.map((l) => l.toUpperCase()).join(', ')} ·{' '}
+                    {p.state === 'scheduled' && p.publishedAt
+                      ? `terbit ${formatDateTime(p.publishedAt)}`
+                      : `diubah ${formatDateTime(p.updatedAt)}`}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <h2 id="new-product">Produk baru</h2>
+      <form method="post" class="card new" aria-labelledby="new-product">
+        {errors.length > 0 && (
+          <div class="error" role="alert">
+            {errors.map((e) => (
+              <p>{e}</p>
+            ))}
+          </div>
+        )}
+        <label for="new-name">Nama produk</label>
+        <input id="new-name" name="name" required maxlength="200" value={form.name} />
+        <label for="new-slug">Alamat (slug)</label>
+        <input
+          id="new-slug"
+          name="slug"
+          required
+          maxlength="120"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          value={form.slug}
+          aria-describedby="slug-hint"
+        />
+        <small id="slug-hint" class="muted">
+          Huruf kecil, angka, dan tanda hubung. Contoh: <code>kaos-pantai</code> →
+          /shop/kaos-pantai.
+        </small>
+        <label for="new-price">Harga (Rp)</label>
+        <input
+          id="new-price"
+          name="price"
+          required
+          inputmode="numeric"
+          value={form.price}
+          aria-describedby="price-hint"
+        />
+        <small id="price-hint" class="muted">
+          Angka bulat, boleh dengan titik ribuan. Contoh: 150.000. Pilihan (ukuran/warna) dan stok
+          bisa ditambah setelah produk dibuat.
+        </small>
+        <button type="submit">Buat produk (draf)</button>
+      </form>
+    </>
+  )}
+</AdminLayout>
+
+<style>
+  .products {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .products li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .thumb {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 6px;
+    background: var(--soft);
+    overflow: hidden;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+  }
+  .meta {
+    width: 100%;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .badge[data-state='published'] {
+    color: var(--ok);
+  }
+  .badge[data-state='draft'],
+  .badge[data-state='scheduled'] {
+    color: var(--warn);
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .new {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 32rem;
+  }
+</style>

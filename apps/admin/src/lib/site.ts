@@ -10,5 +10,8 @@ export async function loadSite(
   return site ? { db, site, scope: forSite(db, site.id) } : null;
 }
 
+/** Modul toko aktif untuk situs ini (`sites.modules.shop`, ADR 0034). */
+export { shopModuleEnabled as shopEnabled } from '@allweb/module-shop';
+
 /** Modul blog aktif untuk situs ini (`sites.modules.blog`). */
 export const blogEnabled = (site: Site): boolean => site.modules['blog'] === true;

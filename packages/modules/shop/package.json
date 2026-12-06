@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@allweb/blocks": "workspace:*",
+    "@allweb/core": "workspace:*",
     "@allweb/db": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
