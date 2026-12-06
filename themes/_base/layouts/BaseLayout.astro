@@ -29,9 +29,14 @@ interface Props {
   locales?: readonly Locale[] | undefined;
   /** Menu header & footer dari admin (kosong = tidak tampil). */
   nav?: SiteNavigation | undefined;
+  /**
+   * Kelas di <html> untuk tema yang memakai ulang kerangka ini (mis. `t-kode`). CSS global tema
+   * wajib di-scope dengan kelas ini (skill create-theme).
+   */
+  htmlClass?: string | undefined;
 }
 
-const { seo, jsonLd, theme, locales, nav } = Astro.props;
+const { seo, jsonLd, theme, locales, nav, htmlClass } = Astro.props;
 const { site, locale } = Astro.locals;
 const t = createTranslator(locale);
 // Token warna tema = <style> inline. Halaman yang memakai layout ini WAJIB mendaftarkan
@@ -47,7 +52,7 @@ const blogHref =
 const homeHref = localeAlternates('/', site).find((alt) => alt.locale === locale)?.path ?? '/';
 ---
 
-<html lang={locale}>
+<html lang={locale} class={htmlClass}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
