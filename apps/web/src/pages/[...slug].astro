@@ -6,7 +6,7 @@ import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../lib/contact-config';
 import { isIndexable } from '../lib/seo';
-import { checkoutEnabled, PRIVATE_NO_STORE, readCart, writeCart } from '../lib/shop-config';
+import { checkoutMethods, PRIVATE_NO_STORE, readCart, writeCart } from '../lib/shop-config';
 import { isPrivateView, resolveView } from '../lib/views';
 import { getTheme } from '../themes/registry';
 
@@ -28,7 +28,7 @@ const [view, nav] = await Promise.all([
     indexable: isIndexable(site),
     contentVersion,
     cart: readCart(Astro.cookies),
-    checkout: checkoutEnabled(Astro.url.origin),
+    paymentMethods: checkoutMethods(site, Astro.url.origin),
   }),
   loadSiteNavigation(scope, locale, site),
 ]);

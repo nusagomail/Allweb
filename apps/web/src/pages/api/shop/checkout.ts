@@ -1,7 +1,8 @@
 /**
- * Checkout (ADR 0036): data pembeli + keranjang (cookie) → pesanan + sesi bayar di gateway.
+ * Checkout (ADR 0036, 0039): data pembeli + metode bayar + keranjang (cookie) → pesanan.
  * Harga & stok selalu dibaca ulang dari database; stok dikurangi atomik saat pesanan dibuat.
- * Sukses → 303 ke halaman bayar gateway. Gagal → 303 kembali dengan `?notice=`.
+ * Sukses: transfer bank/COD → 303 ke halaman status pesanan (berisi rekening & tombol
+ * WhatsApp); gateway simulasi → 303 ke halaman bayarnya. Gagal → 303 kembali dengan `?notice=`.
  * Pemeriksaan Origin (anti CSRF) dilakukan Astro (`security.checkOrigin`).
  */
 import { readFormLimited } from '@allweb/core';
@@ -9,15 +10,19 @@ import { createDb, forSite } from '@allweb/db';
 import {
   closeUnpaidOrder,
   expireOverdueOrders,
+  isManualMethod,
+  paymentWindowMs,
   placeOrder,
   readShopSettings,
   shopModuleEnabled,
+  startManualPayment,
   startPayment,
 } from '@allweb/module-shop';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 
 import {
+  checkoutMethods,
   checkoutRateLimiter,
   formLocale,
   paymentGateway,
@@ -37,8 +42,8 @@ const text = (form: FormData, name: string): string => {
 
 export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const { site } = locals;
-  const gateway = paymentGateway(url.origin);
-  if (!shopModuleEnabled(site) || !gateway) {
+  const methods = checkoutMethods(site, url.origin);
+  if (!shopModuleEnabled(site) || methods.length === 0) {
     return new Response('Not found', {
       status: 404,
       headers: { 'cache-control': PRIVATE_NO_STORE },
@@ -54,6 +59,12 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const locale = formLocale(form, site);
   const back = (kind: 'cart' | 'checkout', notice: Parameters<typeof shopHref>[3]) =>
     seeOther(shopHref({ kind }, locale, site, notice));
+
+  // Metode harus salah satu yang tersedia; kosong (form lama) → yang pertama.
+  const rawMethod = text(form, 'method');
+  const method = rawMethod === '' ? methods[0] : methods.find((m) => m === rawMethod);
+  const gateway = method === 'fake' ? paymentGateway(url.origin) : null;
+  if (!method || (method === 'fake' && !gateway)) return back('checkout', 'invalid');
 
   const limit = checkoutRateLimiter();
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
@@ -77,8 +88,9 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
     },
     locale,
     currency: readShopSettings(site.settings).currency,
-    provider: gateway.id,
+    provider: gateway?.id ?? method,
     now,
+    paymentWindowMs: paymentWindowMs(method, site.settings),
   });
   if (!result.ok) {
     if (result.reason === 'invalid') return back('checkout', 'invalid');
@@ -90,6 +102,12 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const returnUrl = new URL(shopHref({ kind: 'order', id: order.id }, locale, site), url.origin);
   returnUrl.searchParams.set('t', token);
   try {
+    if (isManualMethod(method)) {
+      await startManualPayment(scope, order, method);
+      writeCart(cookies, [], url);
+      return seeOther(returnUrl.href);
+    }
+    if (!gateway) throw new Error(`metode tanpa gateway: ${method}`);
     const payment = await startPayment(scope, gateway, result.value, returnUrl.href);
     writeCart(cookies, [], url);
     return seeOther(payment.checkoutUrl ?? returnUrl.href);
@@ -98,6 +116,7 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
     console.error(
       JSON.stringify({
         msg: 'gagal memulai pembayaran',
+        method,
         site: site.id,
         order: order.id,
         err: String(err),

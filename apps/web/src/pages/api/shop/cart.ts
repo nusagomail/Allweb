@@ -8,7 +8,7 @@ import { applyCartAction, cartActionSchema, shopModuleEnabled } from '@allweb/mo
 import type { APIRoute } from 'astro';
 
 import {
-  checkoutEnabled,
+  checkoutMethods,
   formLocale,
   PRIVATE_NO_STORE,
   readCart,
@@ -24,7 +24,7 @@ const notFound = () =>
 
 export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const { site } = locals;
-  if (!shopModuleEnabled(site) || !checkoutEnabled(url.origin)) return notFound();
+  if (!shopModuleEnabled(site) || checkoutMethods(site, url.origin).length === 0) return notFound();
   const form = await readFormLimited(request, MAX_BODY_BYTES);
   if (!form) {
     return new Response('Bad request', {

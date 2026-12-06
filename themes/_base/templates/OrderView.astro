@@ -34,6 +34,45 @@ const closed = view.status === 'cancelled' || view.status === 'expired';
     </p>
   )}
   {closed && <p class="shop-notice">{t('shop.order.closedNote')}</p>}
+  {view.manual && (
+    <div class="manual" data-testid="payment-instructions">
+      {view.method === 'bank_transfer' ? (
+        <>
+          <p>{t('shop.order.transferTo', { total: view.total })}</p>
+          <ul class="accounts">
+            {view.manual.accounts.map((a) => (
+              <li data-testid="bank-account">
+                <dl>
+                  <dt>{t('shop.order.bank')}</dt>
+                  <dd>{a.bank}</dd>
+                  <dt>{t('shop.order.accountNumber')}</dt>
+                  <dd class="number">{a.number}</dd>
+                  <dt>{t('shop.order.accountHolder')}</dt>
+                  <dd>{a.holder}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          {view.expiresAt && (
+            <p>{t('shop.order.transferBefore', { time: dateTime.format(view.expiresAt) })}</p>
+          )}
+        </>
+      ) : (
+        <p>{t('shop.order.codNote', { total: view.total })}</p>
+      )}
+      {view.manual.whatsappHref && (
+        <a
+          class="shop-btn"
+          href={view.manual.whatsappHref}
+          rel="noopener noreferrer"
+          target="_blank"
+          data-testid="confirm-whatsapp"
+        >
+          {t('shop.order.confirmWhatsapp')}
+        </a>
+      )}
+    </div>
+  )}
   {view.payHref && (
     <div class="pay">
       {view.expiresAt && (
@@ -67,6 +106,12 @@ const closed = view.status === 'cancelled' || view.status === 'expired';
   <dl class="meta">
     <dt>{t('shop.order.date')}</dt>
     <dd>{dateTime.format(view.createdAt)}</dd>
+    {view.method !== 'other' && (
+      <>
+        <dt>{t('shop.order.method')}</dt>
+        <dd data-testid="order-method">{t(`shop.method.${view.method}`)}</dd>
+      </>
+    )}
     <dt>{t('shop.order.shipTo')}</dt>
     <dd>
       <strong>{view.customer.name}</strong>
@@ -116,6 +161,46 @@ const closed = view.status === 'cancelled' || view.status === 'expired';
   }
   .muted {
     color: var(--color-muted);
+  }
+  .manual {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    margin: 0 0 1.5rem;
+  }
+  .manual p {
+    margin: 0;
+  }
+  .accounts {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .accounts li {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border, var(--color-muted));
+    border-radius: var(--radius, 0.5rem);
+  }
+  .accounts dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    margin: 0;
+  }
+  .accounts dt {
+    color: var(--color-muted);
+  }
+  .accounts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .accounts .number {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
   }
   .meta {
     display: grid;

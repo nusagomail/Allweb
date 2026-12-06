@@ -134,6 +134,8 @@ export async function placeOrder(
     currency: Currency;
     provider: string;
     now: Date;
+    /** Lama menunggu pembayaran; bawaan 2 jam (gateway). Transfer/COD lebih lama (ADR 0039). */
+    paymentWindowMs?: number;
   },
 ): Promise<PlaceOrderResult> {
   const customer = validateCheckout(input.customer);
@@ -172,7 +174,7 @@ export async function placeOrder(
     note: customer.value.note,
     tokenHash: await hashOrderToken(token),
     paymentProvider: input.provider,
-    expiresAt: new Date(input.now.getTime() + ORDER_PAYMENT_WINDOW_MS),
+    expiresAt: new Date(input.now.getTime() + (input.paymentWindowMs ?? ORDER_PAYMENT_WINDOW_MS)),
   };
   let order: Order | undefined;
   try {
@@ -277,6 +279,28 @@ export async function startPayment(
     checkoutUrl: session.checkoutUrl,
   });
   if (!row) throw new Error('Gagal menyimpan sesi pembayaran');
+  return row;
+}
+
+/**
+ * Catatan pembayaran untuk metode manual (transfer bank/COD, ADR 0039): referensinya nomor
+ * pesanan, tanpa halaman bayar. Ditandai lunas oleh admin lewat `markPaymentPaid`.
+ */
+export async function startManualPayment(
+  scope: SiteScope,
+  order: Order,
+  method: string,
+): Promise<Payment> {
+  const [row] = await scope.insert(payments, {
+    id: crypto.randomUUID(),
+    orderId: order.id,
+    provider: method,
+    providerRef: order.number,
+    amount: order.total,
+    currency: order.currency,
+    checkoutUrl: null,
+  });
+  if (!row) throw new Error('Gagal menyimpan catatan pembayaran');
   return row;
 }
 

@@ -5,10 +5,13 @@
 import { orders, type Order, type OrderStatus, type SiteScope } from '@allweb/db';
 import { and, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
 
+import { isManualMethod } from './payment-methods';
+
 import {
   closeUnpaidOrder,
   expireOverdueOrders,
   getOrder,
+  markPaymentPaid,
   orderItemsFor,
   type OrderDetail,
 } from './orders';
@@ -119,4 +122,30 @@ export async function cancelOrderByAdmin(
   const found = await scope.findFirst(orders, eq(orders.id, id));
   if (found?.status !== 'pending_payment') return null;
   return closeUnpaidOrder(scope, id, 'cancelled', now);
+}
+
+export type AdminMarkPaidResult =
+  | { ok: true; order: Order }
+  | { ok: false; reason: 'not_found' | 'not_manual' | 'closed' | 'amount_mismatch' };
+
+/**
+ * Admin menandai lunas pesanan transfer bank/COD setelah uang diterima (ADR 0039). Hanya untuk
+ * metode manual: pesanan lewat gateway dilunasi oleh notifikasi gateway yang terverifikasi.
+ */
+export async function markOrderPaidByAdmin(
+  scope: SiteScope,
+  id: string,
+  now: Date,
+): Promise<AdminMarkPaidResult> {
+  const found = await getOrder(scope, id);
+  if (!found?.payment) return { ok: false, reason: 'not_found' };
+  if (!isManualMethod(found.order.paymentProvider)) return { ok: false, reason: 'not_manual' };
+  if (found.order.status === 'paid') return { ok: true, order: found.order };
+  const result = await markPaymentPaid(scope, {
+    provider: found.payment.provider,
+    reference: found.payment.providerRef,
+    amount: found.order.total,
+    now,
+  });
+  return result.ok ? { ok: true, order: result.order } : result;
 }

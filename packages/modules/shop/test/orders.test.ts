@@ -16,6 +16,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   applyCartAction,
+  availablePaymentMethods,
+  COD_WINDOW_MS,
+  markOrderPaidByAdmin,
+  parsePaymentSettingsForm,
+  paymentWindowMs,
+  readPaymentSettings,
+  startManualPayment,
+  whatsappHref,
   cancelOrderByAdmin,
   getOrderForAdmin,
   listOrdersForAdmin,
@@ -350,6 +358,148 @@ describe('pesanan di admin', () => {
       expect(await cancelOrderByAdmin(other, open.order.id, NOW)).toBeNull();
       expect((await cancelOrderByAdmin(s, open.order.id, NOW))?.status).toBe('cancelled');
       expect(await stockOf(s, 'adm-kopi')).toBe(4);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe('pembayaran manual (transfer bank & COD)', () => {
+  const form = (fields: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, val] of Object.entries(fields)) f.set(k, val);
+    return f;
+  };
+
+  it('form pengaturan: nomor WA dinormalkan, rekening wajib bila transfer menyala', () => {
+    const ok = parsePaymentSettingsForm(
+      form({
+        whatsapp: '0812-3456 7890',
+        bankTransfer: 'on',
+        'bank.0': 'BCA',
+        'number.0': '123 456 7890',
+        'holder.0': 'Toko Pesisir',
+        'bank.1': '',
+        hours: '12',
+        cod: 'on',
+      }),
+    );
+    expect(ok).toEqual({
+      ok: true,
+      value: {
+        whatsapp: '6281234567890',
+        bankTransfer: {
+          enabled: true,
+          accounts: [{ bank: 'BCA', number: '123 456 7890', holder: 'Toko Pesisir' }],
+          hours: 12,
+        },
+        cod: { enabled: true },
+      },
+    });
+
+    const noAccount = parsePaymentSettingsForm(
+      form({ whatsapp: '6281234567890', bankTransfer: 'on' }),
+    );
+    expect(noAccount.ok).toBe(false);
+    if (!noAccount.ok) expect(noAccount.issues[0]?.path).toBe('bankTransfer.accounts');
+    const noWa = parsePaymentSettingsForm(form({ cod: 'on' }));
+    expect(!noWa.ok && noWa.issues[0]?.path).toBe('whatsapp');
+    const badHours = parsePaymentSettingsForm(form({ hours: '0' }));
+    expect(badHours.ok).toBe(false);
+    // Semua mati: boleh tanpa nomor WA.
+    expect(parsePaymentSettingsForm(form({})).ok).toBe(true);
+  });
+
+  it('metode tersedia mengikuti pengaturan; isian rusak → semua mati', () => {
+    const settings = {
+      shop: {
+        payment: {
+          whatsapp: '6281234567890',
+          bankTransfer: {
+            enabled: true,
+            accounts: [{ bank: 'BCA', number: '1234', holder: 'X Y' }],
+          },
+          cod: { enabled: true },
+        },
+      },
+    };
+    expect(availablePaymentMethods(settings, false)).toEqual(['bank_transfer', 'cod']);
+    expect(availablePaymentMethods(settings, true)).toEqual(['bank_transfer', 'cod', 'fake']);
+    expect(availablePaymentMethods({}, false)).toEqual([]);
+    expect(
+      availablePaymentMethods({ shop: { payment: { cod: { enabled: 'ya' } } } }, true),
+    ).toEqual(['fake']);
+    expect(readPaymentSettings(null).cod.enabled).toBe(false);
+    expect(paymentWindowMs('bank_transfer', settings)).toBe(24 * 3_600_000);
+    expect(paymentWindowMs('cod', settings)).toBe(COD_WINDOW_MS);
+    expect(paymentWindowMs('fake', settings)).toBe(ORDER_PAYMENT_WINDOW_MS);
+    expect(whatsappHref('6281234567890', 'Halo & salam')).toBe(
+      'https://wa.me/6281234567890?text=Halo%20%26%20salam',
+    );
+    expect(whatsappHref('08123', 'x')).toBeNull();
+    expect(whatsappHref(undefined, 'x')).toBeNull();
+  });
+
+  it('pesanan transfer: batas sesuai pengaturan, admin tandai lunas sekali; gateway tidak bisa', async () => {
+    const { db: mdb, dispose: close } = await createTestDb();
+    try {
+      const s = forSite(
+        mdb,
+        (await createSite(mdb, { slug: 'man', name: 'Man', status: 'active' })).id,
+      );
+      const other = forSite(
+        mdb,
+        (await createSite(mdb, { slug: 'man2', name: 'Man2', status: 'active' })).id,
+      );
+      await product(s, 'man-teh', [{ key: 'man-teh', price: 25_000, stock: 3 }]);
+      const buy = async (provider: string, windowMs: number) => {
+        const r = await placeOrder(s, {
+          lines: [{ variantId: v['man-teh'] ?? '', quantity: 1 }],
+          expectedTotal: 25_000,
+          customer: BUYER,
+          locale: 'id',
+          currency: 'IDR',
+          provider,
+          now: NOW,
+          paymentWindowMs: windowMs,
+        });
+        if (!r.ok) throw new Error('gagal');
+        return r.value;
+      };
+      const transfer = await buy('bank_transfer', 5 * 3_600_000);
+      expect(transfer.order.expiresAt.getTime() - NOW.getTime()).toBe(5 * 3_600_000);
+      const pay = await startManualPayment(s, transfer.order, 'bank_transfer');
+      expect(pay).toMatchObject({
+        providerRef: transfer.order.number,
+        checkoutUrl: null,
+        amount: 25_000,
+      });
+
+      expect(await markOrderPaidByAdmin(other, transfer.order.id, NOW)).toEqual({
+        ok: false,
+        reason: 'not_found',
+      });
+      const first = await markOrderPaidByAdmin(s, transfer.order.id, NOW);
+      expect(first.ok && first.order.status).toBe('paid');
+      expect((await markOrderPaidByAdmin(s, transfer.order.id, NOW)).ok).toBe(true);
+      const detail = await getOrderForAdmin(s, transfer.order.id, NOW);
+      expect(detail?.payment?.status).toBe('paid');
+      expect(await stockOf(s, 'man-teh')).toBe(2); // stok tetap terpotong (barang terjual)
+
+      // COD yang dibatalkan tidak bisa ditandai lunas; pesanan gateway tidak lewat jalur admin.
+      const cod = await buy('cod', COD_WINDOW_MS);
+      await startManualPayment(s, cod.order, 'cod');
+      await cancelOrderByAdmin(s, cod.order.id, NOW);
+      expect(await markOrderPaidByAdmin(s, cod.order.id, NOW)).toEqual({
+        ok: false,
+        reason: 'closed',
+      });
+      const gw = await buy('fake', ORDER_PAYMENT_WINDOW_MS);
+      await startPayment(s, fakeGateway(ORIGIN), gw, ORIGIN);
+      expect(await markOrderPaidByAdmin(s, gw.order.id, NOW)).toEqual({
+        ok: false,
+        reason: 'not_manual',
+      });
     } finally {
       await close();
     }

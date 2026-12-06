@@ -1,10 +1,17 @@
 ---
 /**
  * Detail satu pesanan (ADR 0037): barang (harga saat dipesan), pembeli, pembayaran, riwayat
- * waktu. Aksi: batalkan pesanan yang belum dibayar (stok kembali, tercatat di audit).
+ * waktu. Aksi: tandai lunas pesanan transfer bank/COD (ADR 0039) dan batalkan pesanan yang
+ * belum dibayar (stok kembali). Keduanya tercatat di audit.
  */
 import { readFormLimited } from '@allweb/core/security';
-import { cancelOrderByAdmin, formatPrice, getOrderForAdmin } from '@allweb/module-shop';
+import {
+  cancelOrderByAdmin,
+  formatPrice,
+  getOrderForAdmin,
+  isManualMethod,
+  markOrderPaidByAdmin,
+} from '@allweb/module-shop';
 
 import OrderStatusBadge from '../../../../../components/shop/OrderStatusBadge.astro';
 import AdminLayout from '../../../../../layouts/AdminLayout.astro';
@@ -36,6 +43,23 @@ if (Astro.request.method === 'POST') {
     }
     error = 'Pesanan ini tidak bisa dibatalkan (sudah lunas atau sudah ditutup).';
     Astro.response.status = 409;
+  } else if (form?.get('action') === 'paid') {
+    const result = await markOrderPaidByAdmin(scope, id, new Date());
+    if (result.ok) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'order.mark_paid',
+        entity: 'order',
+        entityId: result.order.id,
+        diff: { number: result.order.number, method: result.order.paymentProvider },
+      });
+      return Astro.redirect(`${self}?done=paid`, 303);
+    }
+    error =
+      result.reason === 'not_manual'
+        ? 'Pesanan lewat gateway dilunasi otomatis oleh gateway, bukan dari sini.'
+        : 'Pesanan ini tidak bisa ditandai lunas (sudah dibatalkan atau kedaluwarsa).';
+    Astro.response.status = 409;
   } else {
     return new Response('Bad request', { status: 400 });
   }
@@ -45,17 +69,23 @@ const found = await getOrderForAdmin(scope, id, new Date());
 if (!found) return Astro.rewrite('/404');
 const { order, items, payment } = found;
 const money = (n: number) => formatPrice(n, 'IDR', 'id');
-const done =
-  Astro.url.searchParams.get('done') === 'cancelled'
-    ? 'Pesanan dibatalkan. Stoknya sudah dikembalikan.'
-    : null;
+const DONE: Record<string, string> = {
+  cancelled: 'Pesanan dibatalkan. Stoknya sudah dikembalikan.',
+  paid: 'Pesanan ditandai lunas.',
+};
+const done = DONE[Astro.url.searchParams.get('done') ?? ''] ?? null;
+const canMarkPaid = order.status === 'pending_payment' && isManualMethod(order.paymentProvider);
 const PAYMENT_LABELS: Record<string, string> = {
   pending: 'Menunggu',
   paid: 'Lunas',
   failed: 'Gagal',
   expired: 'Kedaluwarsa',
 };
-const PROVIDER_LABELS: Record<string, string> = { fake: 'Simulasi (bukan uang sungguhan)' };
+const PROVIDER_LABELS: Record<string, string> = {
+  fake: 'Simulasi (bukan uang sungguhan)',
+  bank_transfer: 'Transfer bank',
+  cod: 'Bayar di tempat (COD)',
+};
 const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
 ---
 
@@ -165,7 +195,7 @@ const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
   <section class="card" aria-labelledby="pay-title">
     <h2 id="pay-title">Pembayaran & waktu</h2>
     <dl>
-      <dt>Gateway</dt>
+      <dt>Metode</dt>
       <dd>{PROVIDER_LABELS[order.paymentProvider] ?? order.paymentProvider}</dd>
       {payment && (
         <>
@@ -179,7 +209,7 @@ const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
       )}
       <dt>Dibuat</dt>
       <dd>{formatDateTime(order.createdAt)}</dd>
-      {order.status === 'pending_payment' && (
+      {order.status === 'pending_payment' && order.paymentProvider !== 'cod' && (
         <>
           <dt>Batas bayar</dt>
           <dd>{formatDateTime(order.expiresAt)}</dd>
@@ -199,6 +229,24 @@ const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
       )}
     </dl>
   </section>
+
+  {canMarkPaid && (
+    <section class="card" aria-labelledby="paid-title">
+      <h2 id="paid-title">Tandai lunas</h2>
+      <p class="muted">
+        {order.paymentProvider === 'cod'
+          ? 'Setelah pembeli membayar tunai saat barang diterima.'
+          : `Setelah transfer ${money(order.total)} masuk ke rekening Anda. Cek mutasi rekening dulu, jangan hanya dari bukti transfer.`}
+      </p>
+      <details>
+        <summary>Tandai pesanan ini lunas…</summary>
+        <form method="post">
+          <input type="hidden" name="action" value="paid" />
+          <button type="submit">Ya, pesanan {order.number} sudah dibayar</button>
+        </form>
+      </details>
+    </section>
+  )}
 
   {order.status === 'pending_payment' && (
     <section class="card danger" aria-labelledby="cancel-title">
