@@ -1,5 +1,5 @@
 /**
- * JSON-LD (BLUEPRINT §9): WebSite, Organization/LocalBusiness, BreadcrumbList, Article.
+ * JSON-LD (BLUEPRINT §9): WebSite, Organization/LocalBusiness, BreadcrumbList, Article, Product.
  * FAQPage dibuat dari blok (`@allweb/blocks`). Serialisasi aman: `serializeJsonLd`.
  */
 import type { SeoSettings } from './settings';
@@ -107,5 +107,79 @@ export function articleJsonLd(input: {
     },
     inLanguage: input.inLanguage,
     ...(input.keywords?.length ? { keywords: input.keywords.join(', ') } : {}),
+  };
+}
+
+export type OfferAvailability = 'InStock' | 'OutOfStock';
+
+export interface ProductOffer {
+  /** Satuan terkecil mata uang (IDR = rupiah). */
+  price: number;
+  sku?: string | null | undefined;
+  availability: OfferAvailability;
+}
+
+/**
+ * Produk toko (ADR 0034). Satu varian → `Offer`; beberapa varian → `AggregateOffer`
+ * (harga terendah–tertinggi). Harga ditulis sebagai string desimal tanpa pemisah ribuan.
+ */
+export function productJsonLd(input: {
+  name: string;
+  description: string;
+  url: string;
+  images: readonly string[];
+  currency: string;
+  /** Hanya varian yang aktif; kosong → tanpa `offers`. */
+  offers: readonly ProductOffer[];
+  siteUrl: string;
+  siteName: string;
+  inLanguage: string;
+}): JsonLd {
+  const amount = (n: number) => String(n);
+  const seller = {
+    '@type': 'Organization',
+    '@id': `${input.siteUrl}#organization`,
+    name: input.siteName,
+  };
+  const anyInStock = input.offers.some((o) => o.availability === 'InStock');
+  const schemaAvailability = (a: OfferAvailability) => `https://schema.org/${a}`;
+  const [single] = input.offers;
+  let offers: JsonLd | undefined;
+  if (input.offers.length === 1 && single) {
+    offers = {
+      '@type': 'Offer',
+      url: input.url,
+      price: amount(single.price),
+      priceCurrency: input.currency,
+      availability: schemaAvailability(single.availability),
+      itemCondition: 'https://schema.org/NewCondition',
+      seller,
+    };
+  } else if (input.offers.length > 1) {
+    const prices = input.offers.map((o) => o.price);
+    offers = {
+      '@type': 'AggregateOffer',
+      url: input.url,
+      lowPrice: amount(Math.min(...prices)),
+      highPrice: amount(Math.max(...prices)),
+      offerCount: input.offers.length,
+      priceCurrency: input.currency,
+      availability: schemaAvailability(anyInStock ? 'InStock' : 'OutOfStock'),
+      seller,
+    };
+  }
+  const sku = input.offers.length === 1 ? single?.sku : undefined;
+  return {
+    '@context': CONTEXT,
+    '@type': 'Product',
+    '@id': `${input.url}#product`,
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    ...(input.images.length ? { image: input.images } : {}),
+    ...(sku ? { sku } : {}),
+    brand: { '@type': 'Brand', name: input.siteName },
+    ...(offers ? { offers } : {}),
+    inLanguage: input.inLanguage,
   };
 }

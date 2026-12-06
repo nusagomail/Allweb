@@ -1,0 +1,80 @@
+---
+import { createTranslator, type ProductListView } from '@allweb/core';
+
+import ProductCard from './ProductCard.astro';
+
+interface Props {
+  view: ProductListView;
+}
+const { view } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+const { page, totalPages, prevHref, nextHref } = view.pagination;
+---
+
+<h1 class="heading">{view.heading}</h1>
+{view.products.length === 0 ? (
+  <p class="empty">{t('shop.empty')}</p>
+) : (
+  <ul class="grid" data-testid="product-list" aria-label={t('shop.list')}>
+    {view.products.map((product) => (
+      <li>
+        <ProductCard product={product} />
+      </li>
+    ))}
+  </ul>
+)}
+{totalPages > 1 && (
+  <nav class="pagination" aria-label={t('pagination.label')}>
+    {prevHref ? (
+      <a href={prevHref} rel="prev">
+        ← {t('pagination.prev')}
+      </a>
+    ) : (
+      <span />
+    )}
+    <span>{t('pagination.status', { page, total: totalPages })}</span>
+    {nextHref ? (
+      <a href={nextHref} rel="next">
+        {t('pagination.next')} →
+      </a>
+    ) : (
+      <span />
+    )}
+  </nav>
+)}
+
+<style>
+  .heading {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    margin: 1rem 0 1.5rem;
+  }
+  .empty {
+    color: var(--color-muted);
+  }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+  @media (max-width: 30rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+  }
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .pagination a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+</style>

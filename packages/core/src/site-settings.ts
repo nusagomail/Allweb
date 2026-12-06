@@ -45,6 +45,11 @@ export const SITE_MODULES = [
     name: 'Live chat',
     description: 'Pengunjung bisa chat langsung dengan Anda; dibalas dari menu "Live chat".',
   },
+  {
+    key: 'shop',
+    name: 'Toko',
+    description: 'Katalog produk dengan harga, pilihan (varian), dan stok di alamat /shop.',
+  },
 ] as const;
 
 export const SETTINGS_SECTIONS = ['general', 'appearance', 'languages', 'modules', 'seo'] as const;

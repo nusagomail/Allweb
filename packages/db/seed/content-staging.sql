@@ -4,6 +4,7 @@ DELETE FROM pages WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM categories WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM tags WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM authors WHERE site_id = '5a000000-0000-4000-8000-000000000001';
+DELETE FROM products WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM media WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM redirects WHERE site_id = '5a000000-0000-4000-8000-000000000001';
 DELETE FROM navigation WHERE site_id = '5a000000-0000-4000-8000-000000000001';
@@ -112,3 +113,32 @@ INSERT INTO redirects (id, site_id, from_path, to_path, code) VALUES
 INSERT INTO navigation (id, site_id, locale, location, items) VALUES
   ('demo-staging-nav-header-id', '5a000000-0000-4000-8000-000000000001', 'id', 'header', '[{"label":"Beranda","href":"/"},{"label":"Tentang kami","href":"/tentang"},{"label":"Blog","href":"/blog","children":[{"label":"Tips","href":"/blog/category/tips"},{"label":"Berita","href":"/blog/category/berita"}]}]'),
   ('demo-staging-nav-header-en', '5a000000-0000-4000-8000-000000000001', 'en', 'header', '[{"label":"Home","href":"/"},{"label":"About us","href":"/tentang"},{"label":"Blog","href":"/blog"}]');
+
+INSERT INTO products (id, site_id, slug, status, position, published_at) VALUES
+  ('demo-staging-product-kaos-pantai', '5a000000-0000-4000-8000-000000000001', 'kaos-pantai', 'published', 0, 1790820000000),
+  ('demo-staging-product-kopi-pesisir', '5a000000-0000-4000-8000-000000000001', 'kopi-pesisir', 'published', 1, 1790820000000),
+  ('demo-staging-product-tas-anyaman', '5a000000-0000-4000-8000-000000000001', 'tas-anyaman', 'published', 2, 1790820000000),
+  ('demo-staging-product-produk-draf', '5a000000-0000-4000-8000-000000000001', 'produk-draf', 'draft', 3, 1790820000000),
+  ('demo-staging-product-produk-terjadwal', '5a000000-0000-4000-8000-000000000001', 'produk-terjadwal', 'published', 4, 4070908800000);
+
+INSERT INTO product_translations (product_id, site_id, locale, name, summary, description) VALUES
+  ('demo-staging-product-kaos-pantai', '5a000000-0000-4000-8000-000000000001', 'id', 'Kaos Pantai', 'Kaos katun ringan yang adem dipakai di tepi laut.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dijahit dari katun combed 30s. Tersedia ukuran S dan L."}]}]}'),
+  ('demo-staging-product-kaos-pantai', '5a000000-0000-4000-8000-000000000001', 'en', 'Beach Tee', 'A light cotton tee that stays cool by the sea.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Made from 30s combed cotton. Available in S and L."}]}]}'),
+  ('demo-staging-product-kopi-pesisir', '5a000000-0000-4000-8000-000000000001', 'id', 'Kopi Pesisir 250 g', 'Biji kopi robusta sangrai sedang dari kebun dekat pantai.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Cocok untuk tubruk maupun mesin espreso."}]}]}'),
+  ('demo-staging-product-kopi-pesisir', '5a000000-0000-4000-8000-000000000001', 'en', 'Coastal Coffee 250 g', 'Medium-roast robusta beans from a seaside farm.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Great for pour-over or espresso."}]}]}'),
+  ('demo-staging-product-tas-anyaman', '5a000000-0000-4000-8000-000000000001', 'id', 'Tas Anyaman', 'Tas pandan anyaman tangan pengrajin lokal.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Setiap tas dibuat satu per satu."}]}]}'),
+  ('demo-staging-product-produk-draf', '5a000000-0000-4000-8000-000000000001', 'id', 'Produk Draf', 'Belum terbit.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"-"}]}]}'),
+  ('demo-staging-product-produk-terjadwal', '5a000000-0000-4000-8000-000000000001', 'id', 'Produk Terjadwal', 'Terbit nanti.', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"-"}]}]}');
+
+INSERT INTO product_variants (id, site_id, product_id, name, sku, price, compare_at_price, stock, position) VALUES
+  ('demo-staging-variant-kaos-pantai-s', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-kaos-pantai', '{"id":"Ukuran S","en":"Size S"}', 'KAOS-S', 120000, NULL, 0, 0),
+  ('demo-staging-variant-kaos-pantai-l', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-kaos-pantai', '{"id":"Ukuran L","en":"Size L"}', 'KAOS-L', 150000, 180000, 3, 1),
+  ('demo-staging-variant-kopi-pesisir-std', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-kopi-pesisir', '{}', 'KOPI-250', 85000, NULL, NULL, 0),
+  ('demo-staging-variant-tas-anyaman-std', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-tas-anyaman', '{}', NULL, 95000, NULL, 0, 0),
+  ('demo-staging-variant-produk-draf-std', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-produk-draf', '{}', NULL, 1000, NULL, NULL, 0),
+  ('demo-staging-variant-produk-terjadwal-std', '5a000000-0000-4000-8000-000000000001', 'demo-staging-product-produk-terjadwal', '{}', NULL, 1000, NULL, NULL, 0);
+
+INSERT INTO product_media (product_id, site_id, media_id, position) VALUES
+  ('demo-staging-product-kaos-pantai', '5a000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 0),
+  ('demo-staging-product-kaos-pantai', '5a000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 1),
+  ('demo-staging-product-kopi-pesisir', '5a000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 0);

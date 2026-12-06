@@ -1,5 +1,5 @@
 /**
- * Generator SQL konten demo (halaman, blog, media) untuk satu situs. Hasilnya disimpan di
+ * Generator SQL konten demo (halaman, blog, media, produk toko) untuk satu situs. Hasilnya disimpan di
  * `seed/content-*.sql` dan dicek tes (`test/seed.test.ts`): jalankan
  * `UPDATE_SEED=1 pnpm --filter @allweb/db test` setelah mengubah file ini.
  *
@@ -95,6 +95,7 @@ function wipe(siteId: string): string[] {
     `DELETE FROM categories WHERE site_id = ${q(siteId)};`,
     `DELETE FROM tags WHERE site_id = ${q(siteId)};`,
     `DELETE FROM authors WHERE site_id = ${q(siteId)};`,
+    `DELETE FROM products WHERE site_id = ${q(siteId)};`,
     `DELETE FROM media WHERE site_id = ${q(siteId)};`,
     `DELETE FROM redirects WHERE site_id = ${q(siteId)};`,
     `DELETE FROM navigation WHERE site_id = ${q(siteId)};`,
@@ -487,6 +488,7 @@ export function buildContentSeed({ siteId, key, full }: SeedOptions): string {
       },
     ]),
   );
+  out.push(...shopSeed(siteId, id));
   return out.join('\n');
 }
 
@@ -691,4 +693,155 @@ export function generatedSeeds(): Record<string, string> {
       key: 'demo-pesisir',
     }),
   };
+}
+
+// ---- Toko (ADR 0034) ---------------------------------------------------------
+
+interface DemoProduct {
+  slug: string;
+  status?: 'draft' | 'published';
+  publishedAt?: number;
+  names: Partial<Record<Locale, { name: string; summary: string; body: string }>>;
+  images: (keyof typeof DEMO_MEDIA_IDS)[];
+  variants: {
+    key: string;
+    name?: Partial<Record<Locale, string>>;
+    sku?: string;
+    price: number;
+    compareAt?: number;
+    stock?: number;
+  }[];
+}
+
+const DEMO_PRODUCTS: DemoProduct[] = [
+  {
+    slug: 'kaos-pantai',
+    names: {
+      id: {
+        name: 'Kaos Pantai',
+        summary: 'Kaos katun ringan yang adem dipakai di tepi laut.',
+        body: 'Dijahit dari katun combed 30s. Tersedia ukuran S dan L.',
+      },
+      en: {
+        name: 'Beach Tee',
+        summary: 'A light cotton tee that stays cool by the sea.',
+        body: 'Made from 30s combed cotton. Available in S and L.',
+      },
+    },
+    images: ['photo1', 'photo2'],
+    variants: [
+      { key: 's', name: { id: 'Ukuran S', en: 'Size S' }, sku: 'KAOS-S', price: 120000, stock: 0 },
+      {
+        key: 'l',
+        name: { id: 'Ukuran L', en: 'Size L' },
+        sku: 'KAOS-L',
+        price: 150000,
+        compareAt: 180000,
+        stock: 3,
+      },
+    ],
+  },
+  {
+    slug: 'kopi-pesisir',
+    names: {
+      id: {
+        name: 'Kopi Pesisir 250 g',
+        summary: 'Biji kopi robusta sangrai sedang dari kebun dekat pantai.',
+        body: 'Cocok untuk tubruk maupun mesin espreso.',
+      },
+      en: {
+        name: 'Coastal Coffee 250 g',
+        summary: 'Medium-roast robusta beans from a seaside farm.',
+        body: 'Great for pour-over or espresso.',
+      },
+    },
+    images: ['photo3'],
+    variants: [{ key: 'std', sku: 'KOPI-250', price: 85000 }],
+  },
+  {
+    slug: 'tas-anyaman',
+    names: {
+      id: {
+        name: 'Tas Anyaman',
+        summary: 'Tas pandan anyaman tangan pengrajin lokal.',
+        body: 'Setiap tas dibuat satu per satu.',
+      },
+    },
+    images: [],
+    variants: [{ key: 'std', price: 95000, stock: 0 }],
+  },
+  {
+    slug: 'produk-draf',
+    status: 'draft',
+    names: { id: { name: 'Produk Draf', summary: 'Belum terbit.', body: '-' } },
+    images: [],
+    variants: [{ key: 'std', price: 1000 }],
+  },
+  {
+    slug: 'produk-terjadwal',
+    publishedAt: FUTURE,
+    names: { id: { name: 'Produk Terjadwal', summary: 'Terbit nanti.', body: '-' } },
+    images: [],
+    variants: [{ key: 'std', price: 1000 }],
+  },
+];
+
+function shopSeed(siteId: string, id: (name: string) => string): string[] {
+  const site = { site_id: siteId };
+  const pid = (slug: string) => id(`product-${slug}`);
+  return [
+    insert(
+      'products',
+      DEMO_PRODUCTS.map((p, i) => ({
+        id: pid(p.slug),
+        ...site,
+        slug: p.slug,
+        status: p.status ?? 'published',
+        position: i,
+        published_at: p.publishedAt ?? BASE_TIME,
+      })),
+    ),
+    insert(
+      'product_translations',
+      DEMO_PRODUCTS.flatMap((prod) =>
+        (
+          Object.entries(prod.names) as [Locale, { name: string; summary: string; body: string }][]
+        ).map(([locale, n]) => ({
+          product_id: pid(prod.slug),
+          ...site,
+          locale,
+          name: n.name,
+          summary: n.summary,
+          description: JSON.stringify(doc(p(text(n.body)))),
+        })),
+      ),
+    ),
+    insert(
+      'product_variants',
+      DEMO_PRODUCTS.flatMap((p) =>
+        p.variants.map((v, i) => ({
+          id: id(`variant-${p.slug}-${v.key}`),
+          ...site,
+          product_id: pid(p.slug),
+          name: JSON.stringify(v.name ?? {}),
+          sku: v.sku ?? null,
+          price: v.price,
+          compare_at_price: v.compareAt ?? null,
+          stock: v.stock ?? null,
+          position: i,
+        })),
+      ),
+    ),
+    insert(
+      'product_media',
+      DEMO_PRODUCTS.flatMap((p) =>
+        p.images.map((name, i) => ({
+          product_id: pid(p.slug),
+          ...site,
+          media_id: DEMO_MEDIA_IDS[name],
+          position: i,
+        })),
+      ),
+    ),
+  ];
 }

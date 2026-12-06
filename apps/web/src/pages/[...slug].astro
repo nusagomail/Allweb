@@ -45,9 +45,14 @@ const {
   page: PageView,
   blogList: BlogListView,
   post: PostView,
+  shopList: ShopListView,
+  product: ProductView,
   notFound: NotFoundView,
 } = templates;
-const locales = view.kind === 'page' || view.kind === 'post' ? view.locales : undefined;
+const locales =
+  view.kind === 'page' || view.kind === 'post' || view.kind === 'product'
+    ? view.locales
+    : undefined;
 ---
 
 <Layout seo={view.seo} jsonLd={view.jsonLd} theme={config} locales={locales} nav={nav}>
@@ -56,5 +61,7 @@ const locales = view.kind === 'page' || view.kind === 'post' ? view.locales : un
   )}
   {view.kind === 'blogList' && <BlogListView view={view.view} />}
   {view.kind === 'post' && <PostView post={view.post} components={components} />}
+  {view.kind === 'shopList' && <ShopListView view={view.view} />}
+  {view.kind === 'product' && <ProductView product={view.product} />}
   {view.kind === 'notFound' && <NotFoundView />}
 </Layout>
