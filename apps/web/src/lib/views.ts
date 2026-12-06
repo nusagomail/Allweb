@@ -35,7 +35,11 @@ import {
   readSeoSettings,
   websiteJsonLd,
   type BlogListView,
+  type CartLineView,
+  type CartView,
+  type CheckoutView,
   type Locale,
+  type OrderStatusView,
   type PostView,
   type PriceView,
   type ProductListView,
@@ -45,6 +49,7 @@ import {
   type SeoImage,
   type SeoInput,
   type SeoMeta,
+  type ShopNotice,
 } from '@allweb/core';
 import { createDb, forSite, type SiteScope } from '@allweb/db';
 import {
@@ -60,15 +65,22 @@ import {
   type PostListItem,
 } from '@allweb/module-blog';
 import {
+  CURRENCIES,
+  MAX_QUANTITY,
   PRODUCTS_PER_PAGE,
+  closeUnpaidOrder,
   formatPrice,
+  getOrderForCustomer,
   getProduct,
   listProducts,
   matchShopRoute,
   readShopSettings,
+  resolveCart,
   shopModuleEnabled,
   shopPath,
+  type CartLine,
   type PriceRange,
+  type ResolvedCartLine,
 } from '@allweb/module-shop';
 
 type JsonLd = Record<string, unknown>;
@@ -92,7 +104,14 @@ export type View =
   | (Head & { kind: 'post'; post: PostView; locales: Locale[] })
   | (Head & { kind: 'shopList'; view: ProductListView })
   | (Head & { kind: 'product'; product: ProductView; locales: Locale[] })
+  | (Head & { kind: 'cart'; view: CartView; rewriteCart: CartLine[] | null })
+  | (Head & { kind: 'checkout'; view: CheckoutView })
+  | (Head & { kind: 'order'; view: OrderStatusView })
   | (Head & { kind: 'notFound' });
+
+/** Tampilan berisi data pribadi pembeli: tidak boleh di-cache di mana pun. */
+export const isPrivateView = (view: View): boolean =>
+  view.kind === 'cart' || view.kind === 'checkout' || view.kind === 'order';
 
 interface Request {
   db: D1Database;
@@ -110,6 +129,10 @@ interface Request {
   indexable: boolean;
   /** Versi konten; dipakai sebagai penanda cache gambar OG otomatis. */
   contentVersion: number;
+  /** Isi keranjang dari cookie (ADR 0036). */
+  cart: CartLine[];
+  /** Gateway pembayaran aktif di environment ini (checkout boleh dipakai). */
+  checkout: boolean;
 }
 
 function notFound(req: Request): View {
@@ -177,10 +200,20 @@ export async function resolveView(req: Request): Promise<View> {
   if (route)
     return route.kind === 'post' ? postView(scope, req, route.slug) : blogList(scope, req, route);
   const shop = shopModuleEnabled(req.site) ? matchShopRoute(req.path) : null;
-  if (shop)
-    return shop.kind === 'product'
-      ? productView(scope, req, shop.slug)
-      : shopList(scope, req, shop.page);
+  if (shop) {
+    switch (shop.kind) {
+      case 'product':
+        return productView(scope, req, shop.slug);
+      case 'index':
+        return shopList(scope, req, shop.page);
+      case 'order':
+        return orderView(scope, req, shop.id);
+      case 'cart':
+      case 'checkout':
+        if (!req.checkout) return notFound(req);
+        return shop.kind === 'cart' ? cartView(scope, req) : checkoutView(scope, req);
+    }
+  }
 
   const slug = pageSlugFromPath(req.path);
   if (!slug) return notFound(req);
@@ -650,6 +683,156 @@ async function productView(scope: SiteScope, req: Request, slug: string): Promis
         available: v.available,
         lowStock: v.available && v.stock !== null && v.stock <= LOW_STOCK ? v.stock : undefined,
       })),
+      shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
+      buy: req.checkout
+        ? {
+            action: CART_ENDPOINT,
+            locale: req.locale,
+            cartHref: href(req, shopPath({ kind: 'cart' })),
+            options: product.variants.map((v) => ({
+              id: v.id,
+              label: `${v.name ?? product.name} · ${priceView(req, { min: v.price, max: v.price, compareAt: null }).label}`,
+              available: v.available,
+            })),
+          }
+        : undefined,
+    },
+  };
+}
+
+// ---- Keranjang, checkout, status pesanan (ADR 0036) -------------------------------
+
+export const CART_ENDPOINT = '/api/shop/cart';
+export const CHECKOUT_ENDPOINT = '/api/shop/checkout';
+
+const SHOP_NOTICES: readonly ShopNotice[] = [
+  'changed',
+  'empty',
+  'invalid',
+  'limited',
+  'error',
+  'unavailable',
+];
+
+function noticeFrom(url: URL): ShopNotice | undefined {
+  const raw = url.searchParams.get('notice');
+  return SHOP_NOTICES.find((n) => n === raw);
+}
+
+/** Halaman pribadi: noindex, tanpa JSON-LD. */
+function privateHead(req: Request, heading: string): Head {
+  return {
+    jsonLd: [],
+    seo: buildSeo({ ...seoBase(req), title: `${heading} | ${req.site.name}`, indexable: false }),
+  };
+}
+
+async function cartLineViews(
+  scope: SiteScope,
+  req: Request,
+  lines: ResolvedCartLine[],
+): Promise<CartLineView[]> {
+  const { currency } = readShopSettings(req.site.settings);
+  const fmt = (n: number) => formatPrice(n, currency, req.locale);
+  const media = await loadMedia(
+    scope,
+    [...new Set(lines.flatMap((l) => (l.imageId ? [l.imageId] : [])))],
+    req.locale,
+  );
+  return lines.map((l) => ({
+    variantId: l.variantId,
+    name: l.productName,
+    variantName: l.variantName,
+    href: href(req, shopPath({ kind: 'product', slug: l.slug })),
+    image: image(media, l.imageId),
+    unitPrice: fmt(l.unitPrice),
+    quantity: l.quantity,
+    max: l.stock === null ? MAX_QUANTITY : Math.min(l.stock, MAX_QUANTITY),
+    lineTotal: fmt(l.lineTotal),
+  }));
+}
+
+async function cartView(scope: SiteScope, req: Request): Promise<View> {
+  const t = createTranslator(req.locale);
+  const cart = await resolveCart(scope, req.cart, { locale: req.locale, now: req.now });
+  const { currency } = readShopSettings(req.site.settings);
+  return {
+    kind: 'cart',
+    ...privateHead(req, t('shop.cart')),
+    rewriteCart: cart.adjusted ? cart.normalized : null,
+    view: {
+      lines: await cartLineViews(scope, req, cart.lines),
+      subtotal: formatPrice(cart.subtotal, currency, req.locale),
+      adjusted: cart.adjusted,
+      notice: noticeFrom(req.url),
+      action: CART_ENDPOINT,
+      locale: req.locale,
+      checkoutHref: href(req, shopPath({ kind: 'checkout' })),
+      shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
+    },
+  };
+}
+
+async function checkoutView(scope: SiteScope, req: Request): Promise<View> {
+  const t = createTranslator(req.locale);
+  const cart = await resolveCart(scope, req.cart, { locale: req.locale, now: req.now });
+  // Keranjang kosong atau berubah → kembali ke keranjang dulu (dicek di halaman, lihat template).
+  const { currency } = readShopSettings(req.site.settings);
+  return {
+    kind: 'checkout',
+    ...privateHead(req, t('shop.checkoutTitle')),
+    view: {
+      lines: await cartLineViews(scope, req, cart.adjusted ? [] : cart.lines),
+      subtotal: formatPrice(cart.subtotal, currency, req.locale),
+      expectedTotal: cart.subtotal,
+      notice: noticeFrom(req.url),
+      action: CHECKOUT_ENDPOINT,
+      locale: req.locale,
+      cartHref: href(req, shopPath({ kind: 'cart' })),
+    },
+  };
+}
+
+async function orderView(scope: SiteScope, req: Request, id: string): Promise<View> {
+  const token = req.url.searchParams.get('t') ?? '';
+  let found = await getOrderForCustomer(scope, id, token);
+  if (!found) return notFound(req);
+  // Lewat batas bayar → tutup sekarang (stok kembali), tanpa menunggu proses berkala.
+  if (found.order.status === 'pending_payment' && found.order.expiresAt <= req.now) {
+    await closeUnpaidOrder(scope, id, 'expired', req.now);
+    found = (await getOrderForCustomer(scope, id, token)) ?? found;
+  }
+  const { order, items, payment } = found;
+  const t = createTranslator(req.locale);
+  const currency = CURRENCIES.find((c) => c === order.currency) ?? 'IDR';
+  const fmt = (n: number) => formatPrice(n, currency, req.locale);
+  const pending = order.status === 'pending_payment';
+  return {
+    kind: 'order',
+    ...privateHead(req, t('shop.order.title', { number: order.number })),
+    view: {
+      number: order.number,
+      status: order.status,
+      createdAt: order.createdAt,
+      expiresAt: pending ? order.expiresAt : undefined,
+      items: items.map((i) => ({
+        name: i.productName,
+        variantName: i.variantName,
+        quantity: i.quantity,
+        lineTotal: fmt(i.lineTotal),
+      })),
+      total: fmt(order.total),
+      customer: {
+        name: order.customerName,
+        email: order.customerEmail,
+        phone: order.customerPhone,
+        address: order.shippingAddress,
+        note: order.note,
+      },
+      payHref:
+        pending && payment?.status === 'pending' && payment.checkoutUrl
+          ? payment.checkoutUrl
+          : undefined,
       shopHref: href(req, shopPath({ kind: 'index', page: 1 })),
     },
   };

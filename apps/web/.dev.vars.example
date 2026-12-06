@@ -8,3 +8,5 @@ AI_GATEWAY_ID=tes
 AI_DAILY_LIMIT=1000
 # Live chat (ADR 0033): nyala di lokal/E2E (production: mati lewat wrangler.jsonc).
 LIVE_CHAT=1
+# Checkout toko (ADR 0036): gateway pembayaran SIMULASI (tanpa uang sungguhan).
+PAYMENT_GATEWAY=fake

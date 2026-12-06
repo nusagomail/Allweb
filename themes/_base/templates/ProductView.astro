@@ -92,7 +92,51 @@ const single = product.variants.length === 1 ? product.variants[0] : undefined;
           {t('shop.sku')}: {single.sku}
         </p>
       )}
-      <p class="note">{t('shop.buySoon')}</p>
+      {product.buy ? (
+        <form method="post" action={product.buy.action} class="buy" data-testid="add-to-cart">
+          <input type="hidden" name="action" value="add" />
+          <input type="hidden" name="locale" value={product.buy.locale} />
+          {product.buy.options.length === 1 && product.buy.options[0] ? (
+            <input type="hidden" name="variantId" value={product.buy.options[0].id} />
+          ) : (
+            <div class="field">
+              <label for="buy-variant">{t('shop.chooseOption')}</label>
+              <select id="buy-variant" name="variantId" required>
+                {product.buy.options.map((o, i) => (
+                  <option
+                    value={o.id}
+                    disabled={!o.available}
+                    selected={i === product.buy?.options.findIndex((x) => x.available)}
+                  >
+                    {o.available ? o.label : `${o.label} (${t('shop.outOfStock')})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div class="field qty">
+            <label for="buy-qty">{t('shop.quantity')}</label>
+            <input
+              id="buy-qty"
+              name="quantity"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="99"
+              value="1"
+              required
+            />
+          </div>
+          <div class="buy-actions">
+            <button type="submit" disabled={!product.available}>
+              {t('shop.addToCart')}
+            </button>
+            <a href={product.buy.cartHref}>{t('shop.viewCart')}</a>
+          </div>
+        </form>
+      ) : (
+        <p class="note">{t('shop.buySoon')}</p>
+      )}
     </div>
   </div>
   {product.html && (
@@ -215,6 +259,53 @@ const single = product.variants.length === 1 ? product.variants[0] : undefined;
     border-left: 4px solid var(--color-primary);
     background: var(--color-surface);
     border-radius: var(--radius);
+  }
+  .buy {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.25rem 0 0;
+  }
+  .field {
+    display: grid;
+    gap: 0.375rem;
+  }
+  .field label {
+    font-weight: 600;
+  }
+  .buy select,
+  .buy input {
+    font: inherit;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radius);
+  }
+  .qty input {
+    width: 6rem;
+  }
+  .buy-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+  }
+  .buy button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .buy button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .description {
     max-width: 44rem;

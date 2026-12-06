@@ -1,0 +1,54 @@
+---
+import { createTranslator, type CartView } from '@allweb/core';
+
+import LineList from './shop/LineList.astro';
+import Notice from './shop/Notice.astro';
+
+import '../styles/shop.css';
+
+interface Props {
+  view: CartView;
+}
+const { view } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+---
+
+<section class="shop-page" data-testid="cart">
+  <h1>{t('shop.cart')}</h1>
+  <Notice notice={view.notice} />
+  {view.adjusted && !view.notice && (
+    <p class="shop-notice" role="status" data-testid="cart-adjusted">
+      {t('shop.adjusted')}
+    </p>
+  )}
+  {view.lines.length === 0 ? (
+    <>
+      <p data-testid="cart-empty">{t('shop.cartEmpty')}</p>
+      <p class="shop-actions">
+        <a class="shop-btn" href={view.shopHref}>
+          {t('shop.continueShopping')}
+        </a>
+      </p>
+    </>
+  ) : (
+    <>
+      <LineList lines={view.lines} edit={{ action: view.action, locale: view.locale }} />
+      <div class="shop-summary">
+        <dl>
+          <dt class="total">{t('shop.subtotal')}</dt>
+          <dd class="total" data-testid="cart-subtotal">
+            {view.subtotal}
+          </dd>
+        </dl>
+      </div>
+      <p class="shop-actions">
+        <a class="shop-btn" href={view.checkoutHref} data-testid="to-checkout">
+          {t('shop.toCheckout')}
+        </a>
+        <a class="shop-btn secondary" href={view.shopHref}>
+          {t('shop.continueShopping')}
+        </a>
+      </p>
+    </>
+  )}
+</section>

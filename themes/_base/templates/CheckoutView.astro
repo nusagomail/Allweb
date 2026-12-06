@@ -1,0 +1,127 @@
+---
+import { createTranslator, type CheckoutView } from '@allweb/core';
+
+import LineList from './shop/LineList.astro';
+import Notice from './shop/Notice.astro';
+
+import '../styles/shop.css';
+
+interface Props {
+  view: CheckoutView;
+}
+const { view } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+---
+
+<section class="shop-page" data-testid="checkout">
+  <h1>{t('shop.checkoutTitle')}</h1>
+  <Notice notice={view.notice} />
+  {view.lines.length === 0 ? (
+    <>
+      <p class="shop-notice" role="status">
+        {t('shop.notice.changed')}
+      </p>
+      <p class="shop-actions">
+        <a class="shop-btn" href={view.cartHref}>
+          {t('shop.backToCart')}
+        </a>
+      </p>
+    </>
+  ) : (
+    <div class="layout">
+      <form method="post" action={view.action} class="fields" data-testid="checkout-form">
+        <input type="hidden" name="locale" value={view.locale} />
+        <input type="hidden" name="expectedTotal" value={view.expectedTotal} />
+        <div class="shop-field">
+          <label for="co-name">{t('shop.field.name')}</label>
+          <input
+            id="co-name"
+            name="name"
+            autocomplete="name"
+            required
+            minlength="2"
+            maxlength="120"
+          />
+        </div>
+        <div class="shop-field">
+          <label for="co-email">{t('shop.field.email')}</label>
+          <input
+            id="co-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            maxlength="200"
+          />
+        </div>
+        <div class="shop-field">
+          <label for="co-phone">{t('shop.field.phone')}</label>
+          <input
+            id="co-phone"
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            inputmode="tel"
+            required
+            pattern="\+?[0-9][0-9\s\-]{6,19}"
+          />
+        </div>
+        <div class="shop-field">
+          <label for="co-address">{t('shop.field.address')}</label>
+          <textarea
+            id="co-address"
+            name="address"
+            autocomplete="street-address"
+            rows="3"
+            required
+            minlength="10"
+            maxlength="1000"
+          />
+        </div>
+        <div class="shop-field">
+          <label for="co-note">{t('shop.field.note')}</label>
+          <textarea id="co-note" name="note" rows="2" maxlength="500" />
+        </div>
+        <p class="shop-actions">
+          <button type="submit" class="shop-btn" data-testid="place-order">
+            {t('shop.placeOrder')}
+          </button>
+          <a href={view.cartHref}>{t('shop.backToCart')}</a>
+        </p>
+      </form>
+      <aside aria-labelledby="co-summary">
+        <h2 id="co-summary">{t('shop.orderSummary')}</h2>
+        <LineList lines={view.lines} />
+        <div class="shop-summary">
+          <dl>
+            <dt class="total">{t('shop.total')}</dt>
+            <dd class="total" data-testid="checkout-total">
+              {view.subtotal}
+            </dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  )}
+</section>
+
+<style>
+  .layout {
+    display: grid;
+    gap: 2rem;
+  }
+  @media (min-width: 56rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .fields {
+    display: grid;
+    gap: 1rem;
+  }
+  h2 {
+    font-size: 1.125rem;
+    margin: 0 0 0.75rem;
+  }
+</style>

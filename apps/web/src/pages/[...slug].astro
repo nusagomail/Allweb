@@ -6,13 +6,15 @@ import { createDb, forSite } from '@allweb/db';
 
 import { turnstileSiteKey } from '../lib/contact-config';
 import { isIndexable } from '../lib/seo';
-import { resolveView } from '../lib/views';
+import { checkoutEnabled, PRIVATE_NO_STORE, readCart, writeCart } from '../lib/shop-config';
+import { isPrivateView, resolveView } from '../lib/views';
 import { getTheme } from '../themes/registry';
 
 // Satu route untuk semua path; situs & bahasa sudah ditentukan middleware.
 // Data disiapkan dulu (lib/views.ts) supaya status HTTP diketahui sebelum render.
 const { site, locale, path, contentVersion } = Astro.locals;
 const scope = forSite(createDb(env.DB), site.id);
+const origin = canonicalOrigin(site, Astro.url);
 const [view, nav] = await Promise.all([
   resolveView({
     db: env.DB,
@@ -22,9 +24,11 @@ const [view, nav] = await Promise.all([
     now: new Date(),
     url: Astro.url,
     turnstileSiteKey: turnstileSiteKey(),
-    origin: canonicalOrigin(site, Astro.url),
+    origin,
     indexable: isIndexable(site),
     contentVersion,
+    cart: readCart(Astro.cookies),
+    checkout: checkoutEnabled(Astro.url.origin),
   }),
   loadSiteNavigation(scope, locale, site),
 ]);
@@ -35,6 +39,10 @@ if (view.kind === 'notFound') {
   if (target) return Astro.redirect(target.location, target.status);
   Astro.response.status = 404;
 }
+
+// Keranjang/checkout/status pesanan: data pribadi pembeli, tidak pernah di-cache (ADR 0036).
+if (isPrivateView(view)) Astro.response.headers.set('cache-control', PRIVATE_NO_STORE);
+if (view.kind === 'cart' && view.rewriteCart) writeCart(Astro.cookies, view.rewriteCart, Astro.url);
 
 const { Layout, config, templates, blocks: components } = getTheme(site.themeSlug);
 // Token warna tema dirender Layout sebagai <style> inline; hash-nya harus didaftarkan di
@@ -47,6 +55,9 @@ const {
   post: PostView,
   shopList: ShopListView,
   product: ProductView,
+  cart: CartView,
+  checkout: CheckoutView,
+  order: OrderView,
   notFound: NotFoundView,
 } = templates;
 const locales =
@@ -63,5 +74,8 @@ const locales =
   {view.kind === 'post' && <PostView post={view.post} components={components} />}
   {view.kind === 'shopList' && <ShopListView view={view.view} />}
   {view.kind === 'product' && <ProductView product={view.product} />}
+  {view.kind === 'cart' && <CartView view={view.view} />}
+  {view.kind === 'checkout' && <CheckoutView view={view.view} />}
+  {view.kind === 'order' && <OrderView view={view.view} />}
   {view.kind === 'notFound' && <NotFoundView />}
 </Layout>

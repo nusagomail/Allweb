@@ -26,6 +26,7 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { isAvailable } from './queries';
+import { RESERVED_PRODUCT_SLUGS } from './routes';
 
 /** Batas wajar supaya salah ketik (mis. kelebihan nol) tidak tersimpan. */
 export const MAX_PRICE = 1_000_000_000_000;
@@ -145,6 +146,9 @@ export async function listProductsForAdmin(
   });
 }
 
+const reservedSlug = () =>
+  failure('Alamat ini dipakai halaman toko (keranjang/checkout); pilih alamat lain', 'slug');
+
 // ---- Buat ----------------------------------------------------------------------------
 
 export const createProductInputSchema = z.object({
@@ -162,6 +166,7 @@ export async function createProduct(
   const parsed = createProductInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error) };
   const { name, slug, price, locale } = parsed.data;
+  if (RESERVED_PRODUCT_SLUGS.includes(slug)) return reservedSlug();
   if (await scope.findFirst(products, eq(products.slug, slug))) {
     return failure('Alamat (slug) ini sudah dipakai', 'slug');
   }
@@ -552,6 +557,7 @@ export async function updateProductSettings(
     if (product.publishedAt) {
       return failure('Alamat produk yang sudah pernah terbit tidak bisa diubah', 'slug');
     }
+    if (RESERVED_PRODUCT_SLUGS.includes(slug)) return reservedSlug();
     if (await scope.findFirst(products, eq(products.slug, slug))) {
       return failure('Alamat (slug) ini sudah dipakai', 'slug');
     }

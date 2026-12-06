@@ -23,6 +23,8 @@ const result = await resolvePreviewView(
     origin: canonicalOrigin(site, Astro.url),
     indexable: false,
     contentVersion,
+    cart: [],
+    checkout: false,
   },
   Astro.params['token'] ?? '',
 );

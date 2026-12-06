@@ -21,6 +21,8 @@
     "AI_DAILY_LIMIT": "0",
     // Live chat (ADR 0033): mati di production sampai pemilik menyetujui.
     "LIVE_CHAT": "0",
+    // Checkout toko (ADR 0036): tanpa PAYMENT_GATEWAY = katalog saja. Gateway sungguhan
+    // menunggu keputusan pemilik (BLUEPRINT §16 no.3); gateway simulasi tidak pernah di sini.
   },
   // Live chat: satu Durable Object `ChatRoom` per percakapan (SQLite, ADR 0033).
   "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
@@ -44,6 +46,12 @@
       "namespace_id": "1005",
       "simple": { "limit": 10, "period": 60 },
     },
+    // Checkout toko (ADR 0036): maks. 20 pesanan baru / 60 detik per situs + IP.
+    {
+      "name": "CHECKOUT_RATE_LIMIT",
+      "namespace_id": "1007",
+      "simple": { "limit": 20, "period": 60 },
+    },
   ],
   "d1_databases": [
     {
@@ -66,6 +74,8 @@
       "AI_GATEWAY_ID": "allweb-staging",
       "AI_DAILY_LIMIT": "50",
       "LIVE_CHAT": "1",
+      // Gateway pembayaran SIMULASI untuk uji checkout (ADR 0036). Tidak ada uang sungguhan.
+      "PAYMENT_GATEWAY": "fake",
     },
     // Live chat memakai Durable Object milik Worker STAGING, supaya admin staging bisa
     // bergabung ke percakapan dari situs preview (mis. Rumah Pesisir di main-allweb).
@@ -94,6 +104,11 @@
         "namespace_id": "1006",
         "simple": { "limit": 10, "period": 60 },
       },
+      {
+        "name": "CHECKOUT_RATE_LIMIT",
+        "namespace_id": "1008",
+        "simple": { "limit": 20, "period": 60 },
+      },
     ],
     "d1_databases": [
       {
@@ -117,6 +132,8 @@
         "AI_GATEWAY_ID": "allweb-staging",
         "AI_DAILY_LIMIT": "50",
         "LIVE_CHAT": "1",
+        // Gateway pembayaran SIMULASI untuk uji checkout (ADR 0036). Tidak ada uang sungguhan.
+        "PAYMENT_GATEWAY": "fake",
       },
       // Live chat (ADR 0033): Durable Object staging, juga dipakai preview & admin staging.
       "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
@@ -138,6 +155,11 @@
           "name": "LIVE_CHAT_RATE_LIMIT",
           "namespace_id": "1006",
           "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "CHECKOUT_RATE_LIMIT",
+          "namespace_id": "1008",
+          "simple": { "limit": 20, "period": 60 },
         },
       ],
       "d1_databases": [

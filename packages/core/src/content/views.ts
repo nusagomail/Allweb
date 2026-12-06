@@ -99,4 +99,70 @@ export interface ProductView {
   html: string;
   variants: VariantOptionView[];
   shopHref: string;
+  /** Form "tambah ke keranjang"; tidak ada = checkout belum aktif (katalog saja). */
+  buy?: BuyFormView | undefined;
+}
+
+// ---- Keranjang, checkout, status pesanan (ADR 0036) ---------------------------------
+
+export interface BuyFormView {
+  /** URL endpoint keranjang (POST). */
+  action: string;
+  locale: string;
+  cartHref: string;
+  options: { id: string; label: string; available: boolean }[];
+}
+
+export interface CartLineView {
+  variantId: string;
+  name: string;
+  variantName: string | null;
+  href: string;
+  image?: ResolvedImage | undefined;
+  unitPrice: string;
+  quantity: number;
+  /** Batas jumlah (stok atau batas keranjang). */
+  max: number;
+  lineTotal: string;
+}
+
+export type ShopNotice = 'changed' | 'empty' | 'invalid' | 'limited' | 'error' | 'unavailable';
+
+export interface CartView {
+  lines: CartLineView[];
+  subtotal: string;
+  /** Ada baris yang dihapus/dikurangi karena stok atau produk tidak tersedia lagi. */
+  adjusted: boolean;
+  notice?: ShopNotice | undefined;
+  action: string;
+  locale: string;
+  checkoutHref: string;
+  shopHref: string;
+}
+
+export interface CheckoutView {
+  lines: CartLineView[];
+  subtotal: string;
+  /** Total (angka) yang dilihat pembeli; dikirim balik untuk dicek server. */
+  expectedTotal: number;
+  notice?: ShopNotice | undefined;
+  action: string;
+  locale: string;
+  cartHref: string;
+}
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired';
+
+export interface OrderStatusView {
+  number: string;
+  status: OrderStatus;
+  createdAt: Date;
+  /** Batas bayar; hanya untuk pesanan yang menunggu pembayaran. */
+  expiresAt?: Date | undefined;
+  items: { name: string; variantName: string | null; quantity: number; lineTotal: string }[];
+  total: string;
+  customer: { name: string; email: string; phone: string; address: string; note: string | null };
+  /** Link halaman bayar gateway (hanya saat menunggu pembayaran). */
+  payHref?: string | undefined;
+  shopHref: string;
 }

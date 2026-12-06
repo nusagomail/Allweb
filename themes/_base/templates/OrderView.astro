@@ -1,0 +1,140 @@
+---
+import { createTranslator, type OrderStatusView } from '@allweb/core';
+
+import '../styles/shop.css';
+
+interface Props {
+  view: OrderStatusView;
+}
+const { view } = Astro.props;
+const locale = Astro.locals.locale;
+const t = createTranslator(locale);
+// Waktu ditampilkan dalam WIB (toko di Indonesia); zona ditulis supaya tidak ambigu.
+const dateTime = new Intl.DateTimeFormat(locale, {
+  // dateStyle/timeStyle tidak boleh digabung dengan timeZoneName (TypeError), jadi rinci.
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+  timeZoneName: 'short',
+});
+const closed = view.status === 'cancelled' || view.status === 'expired';
+---
+
+<section class="shop-page" data-testid="order">
+  <h1>{t('shop.order.title', { number: view.number })}</h1>
+  <p class:list={['badge', view.status]} data-testid="order-status">
+    {t(`shop.order.status.${view.status}`)}
+  </p>
+  {view.status === 'paid' && (
+    <p class="shop-notice ok" role="status">
+      {t('shop.order.paidNote')}
+    </p>
+  )}
+  {closed && <p class="shop-notice">{t('shop.order.closedNote')}</p>}
+  {view.payHref && (
+    <div class="pay">
+      {view.expiresAt && (
+        <p>{t('shop.order.payBefore', { time: dateTime.format(view.expiresAt) })}</p>
+      )}
+      <a class="shop-btn" href={view.payHref} data-testid="pay-now">
+        {t('shop.order.payNow')}
+      </a>
+    </div>
+  )}
+
+  <div class="shop-summary">
+    <dl>
+      {view.items.map((item) => (
+        <>
+          <dt>
+            {item.name}
+            {item.variantName && <span class="muted"> · {item.variantName}</span>}
+            <span class="muted"> × {item.quantity}</span>
+          </dt>
+          <dd>{item.lineTotal}</dd>
+        </>
+      ))}
+      <dt class="total">{t('shop.total')}</dt>
+      <dd class="total" data-testid="order-total">
+        {view.total}
+      </dd>
+    </dl>
+  </div>
+
+  <dl class="meta">
+    <dt>{t('shop.order.date')}</dt>
+    <dd>{dateTime.format(view.createdAt)}</dd>
+    <dt>{t('shop.order.shipTo')}</dt>
+    <dd>
+      <strong>{view.customer.name}</strong>
+      <br />
+      <span class="pre">{view.customer.address}</span>
+      <br />
+      {view.customer.phone} · {view.customer.email}
+    </dd>
+    {view.customer.note && (
+      <>
+        <dt>{t('shop.field.note')}</dt>
+        <dd class="pre">{view.customer.note}</dd>
+      </>
+    )}
+  </dl>
+
+  <p class="keep">{t('shop.order.keepLink')}</p>
+  <p class="shop-actions">
+    <a class="shop-btn secondary" href={view.shopHref}>
+      {t('shop.continueShopping')}
+    </a>
+  </p>
+</section>
+
+<style>
+  .badge {
+    display: inline-block;
+    margin: 0 0 1rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--color-muted);
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .badge.paid {
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  .pay {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    margin: 0 0 1.5rem;
+  }
+  .pay p {
+    margin: 0;
+  }
+  .muted {
+    color: var(--color-muted);
+  }
+  .meta {
+    display: grid;
+    gap: 0.25rem;
+    margin: 1.5rem 0 0;
+  }
+  .meta dt {
+    font-weight: 600;
+    margin-top: 0.75rem;
+  }
+  .meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .pre {
+    white-space: pre-line;
+  }
+  .keep {
+    margin-top: 1.5rem;
+    color: var(--color-muted);
+  }
+</style>
