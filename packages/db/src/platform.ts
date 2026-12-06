@@ -3,7 +3,7 @@
  * tabel tanpa filter site_id: tabel `sites` itu sendiri dan pencarian domain
  * untuk tenant resolver. Semua query konten wajib lewat `forSite()`.
  */
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 
 import type { Db } from './client';
 import { newId, type SiteId } from './ids';
@@ -12,6 +12,7 @@ import {
   chatConversations,
   contactMessages,
   domains,
+  orders,
   sites,
   type AuditLogEntry,
   type ChatConversation,
@@ -217,4 +218,16 @@ export async function countUnreadChatsBySite(db: Db): Promise<Map<SiteId, number
     .where(chatUnread)
     .groupBy(chatConversations.siteId);
   return new Map(rows.map((r) => [r.siteId, r.n]));
+}
+
+/**
+ * Situs yang punya pesanan menunggu bayar yang sudah lewat batas (ADR 0038). Hanya id situs:
+ * penutupan pesanan sendiri tetap lewat `forSite` di modul toko.
+ */
+export async function listSitesWithOverdueOrders(db: Db, now: Date): Promise<SiteId[]> {
+  const rows = await db
+    .selectDistinct({ siteId: orders.siteId })
+    .from(orders)
+    .where(and(eq(orders.status, 'pending_payment'), lt(orders.expiresAt, now)));
+  return rows.map((r) => r.siteId);
 }

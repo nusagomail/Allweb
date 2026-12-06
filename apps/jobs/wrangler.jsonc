@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Worker latar belakang (BLUEPRINT §5 `apps/jobs`): konsumen Queue index konten (ADR 0031).
+  // Worker latar belakang (BLUEPRINT §5 `apps/jobs`): konsumen Queue index konten (ADR 0031)
+  // dan job terjadwal penutupan pesanan kedaluwarsa (ADR 0038).
   // Hanya STAGING yang di-deploy (Workers Builds `allweb-jobs-staging`, `wrangler deploy --env staging`).
   // Konfigurasi production sengaja tanpa AI/Vectorize/Queue sampai pemilik menyetujui.
   "name": "allweb-jobs",
@@ -31,6 +32,8 @@
         "APP_ENV": "staging",
         "AI_GATEWAY_ID": "allweb-staging",
       },
+      // Tutup pesanan toko yang lewat batas bayar (stok kembali), tiap 15 menit. Gratis.
+      "triggers": { "crons": ["*/15 * * * *"] },
       // Workers AI lewat AI Gateway staging (batas: 30 permintaan/menit, $0,50/hari).
       "ai": { "binding": "AI" },
       "d1_databases": [
