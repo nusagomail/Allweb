@@ -5,9 +5,11 @@
  * WhatsApp); gateway simulasi → 303 ke halaman bayarnya. Gagal → 303 kembali dengan `?notice=`.
  * Pemeriksaan Origin (anti CSRF) dilakukan Astro (`security.checkOrigin`).
  */
-import { readFormLimited } from '@allweb/core';
-import { createDb, forSite } from '@allweb/db';
+import { readFormLimited, type ResolvedSite } from '@allweb/core';
+import { createDb, forSite, type Order, type OrderItem } from '@allweb/db';
+import { readContactSettings } from '@allweb/module-contact';
 import {
+  buildOrderNotificationEmail,
   closeUnpaidOrder,
   expireOverdueOrders,
   isManualMethod,
@@ -21,6 +23,7 @@ import {
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 
+import { emailSender } from '../../../lib/contact-config';
 import {
   checkoutMethods,
   checkoutRateLimiter,
@@ -34,6 +37,38 @@ import {
 } from '../../../lib/shop-config';
 
 const MAX_BODY_BYTES = 8 * 1024;
+
+/**
+ * Email "pesanan baru" ke pemilik (ADR 0040) bila email notifikasi sudah dikonfigurasi.
+ * Dikirim di latar (`waitUntil`); gagal kirim tidak membatalkan pesanan.
+ */
+function notifyOwner(
+  site: ResolvedSite,
+  placed: { order: Order; items: OrderItem[] },
+  waitUntil: (p: Promise<unknown>) => void,
+): void {
+  const sender = emailSender();
+  const to = readContactSettings(site.settings).notifyEmail;
+  if (!sender || !to) return;
+  const email = buildOrderNotificationEmail({
+    siteName: site.name,
+    from: sender.from,
+    to,
+    ...placed,
+  });
+  waitUntil(
+    Promise.resolve(sender.send(email)).catch((error: unknown) => {
+      console.warn(
+        JSON.stringify({
+          msg: 'order notify failed',
+          site: site.id,
+          order: placed.order.id,
+          error: String(error),
+        }),
+      );
+    }),
+  );
+}
 
 const text = (form: FormData, name: string): string => {
   const v = form.get(name);
@@ -102,14 +137,19 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const returnUrl = new URL(shopHref({ kind: 'order', id: order.id }, locale, site), url.origin);
   returnUrl.searchParams.set('t', token);
   try {
+    const waitUntil = (p: Promise<unknown>) => {
+      locals.cfContext.waitUntil(p);
+    };
     if (isManualMethod(method)) {
       await startManualPayment(scope, order, method);
       writeCart(cookies, [], url);
+      notifyOwner(site, result.value, waitUntil);
       return seeOther(returnUrl.href);
     }
     if (!gateway) throw new Error(`metode tanpa gateway: ${method}`);
     const payment = await startPayment(scope, gateway, result.value, returnUrl.href);
     writeCart(cookies, [], url);
+    notifyOwner(site, result.value, waitUntil);
     return seeOther(payment.checkoutUrl ?? returnUrl.href);
   } catch (err) {
     // Gateway gagal: batalkan pesanan (stok kembali) dan minta pembeli mencoba lagi.

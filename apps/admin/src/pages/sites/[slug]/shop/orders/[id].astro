@@ -11,6 +11,7 @@ import {
   getOrderForAdmin,
   isManualMethod,
   markOrderPaidByAdmin,
+  PAYMENT_METHOD_LABELS,
 } from '@allweb/module-shop';
 
 import OrderStatusBadge from '../../../../../components/shop/OrderStatusBadge.astro';
@@ -80,11 +81,6 @@ const PAYMENT_LABELS: Record<string, string> = {
   paid: 'Lunas',
   failed: 'Gagal',
   expired: 'Kedaluwarsa',
-};
-const PROVIDER_LABELS: Record<string, string> = {
-  fake: 'Simulasi (bukan uang sungguhan)',
-  bank_transfer: 'Transfer bank',
-  cod: 'Bayar di tempat (COD)',
 };
 const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
 ---
@@ -196,7 +192,7 @@ const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
     <h2 id="pay-title">Pembayaran & waktu</h2>
     <dl>
       <dt>Metode</dt>
-      <dd>{PROVIDER_LABELS[order.paymentProvider] ?? order.paymentProvider}</dd>
+      <dd>{PAYMENT_METHOD_LABELS[order.paymentProvider] ?? order.paymentProvider}</dd>
       {payment && (
         <>
           <dt>Status pembayaran</dt>

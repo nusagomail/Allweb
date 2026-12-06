@@ -123,6 +123,10 @@ const active = [
     </div>
   )}
 
+  <p class="muted lead">
+    Setiap pesanan baru juga dikirim ke email pemberitahuan di
+    <a href={`${sitePath(site.slug, 'settings')}#contact`}>Pengaturan → Formulir kontak</a>.
+  </p>
   <form method="post" class="card section" data-testid="payment-form">
     <label>
       <span>Nomor WhatsApp untuk konfirmasi</span>
