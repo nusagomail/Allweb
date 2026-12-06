@@ -2,7 +2,7 @@
 /** Daftar produk toko + buat produk baru (WORKPLAN Fase 4 tugas 5, ADR 0035). */
 import type { Media } from '@allweb/db';
 import { readFormLimited } from '@allweb/core/security';
-import { media as mediaTable } from '@allweb/db';
+import { media as mediaTable, orders } from '@allweb/db';
 import {
   createProduct,
   formatPrice,
@@ -11,7 +11,7 @@ import {
   shopPath,
   type AdminProductState,
 } from '@allweb/module-shop';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import { audit } from '../../../../lib/audit';
@@ -52,6 +52,7 @@ if (enabled && Astro.request.method === 'POST') {
 
 const now = new Date();
 const rows = enabled ? await listProductsForAdmin(scope, now) : [];
+const pendingOrders = enabled ? await scope.count(orders, eq(orders.status, 'pending_payment')) : 0;
 const imageIds = rows.flatMap((r) => (r.imageId ? [r.imageId] : []));
 const images = new Map<string, Media>(
   (imageIds.length ? await scope.findMany(mediaTable, inArray(mediaTable.id, imageIds)) : []).map(
@@ -84,6 +85,11 @@ const done = Astro.url.searchParams.get('done') === 'deleted' ? 'Produk dihapus.
     </p>
   ) : (
     <>
+      <p>
+        <a class="button" href={sitePath(site.slug, 'shop/orders')} data-testid="orders-link">
+          Pesanan{pendingOrders > 0 ? ` (${String(pendingOrders)} menunggu bayar)` : ''}
+        </a>
+      </p>
       <p class="muted">
         Produk tampil di <code>{shopPath({ kind: 'index', page: 1 })}</code>. Perubahan langsung
         berlaku; produk berstatus draf tidak tampil.

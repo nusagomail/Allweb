@@ -16,6 +16,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   applyCartAction,
+  cancelOrderByAdmin,
+  getOrderForAdmin,
+  listOrdersForAdmin,
   closeUnpaidOrder,
   expireOverdueOrders,
   fakeGateway,
@@ -276,5 +279,79 @@ describe('gateway & rute', () => {
     expect(matchShopRoute(`/shop/order/${id}`)).toEqual({ kind: 'order', id });
     expect(matchShopRoute('/shop/order')).toBeNull();
     expect(matchShopRoute('/shop/order/xyz')).toBeNull();
+  });
+});
+
+describe('pesanan di admin', () => {
+  it('daftar per tab & pencarian, kedaluwarsa ditutup, batal hanya untuk yang belum bayar', async () => {
+    const { db: adb, dispose: close } = await createTestDb();
+    try {
+      const s = forSite(
+        adb,
+        (await createSite(adb, { slug: 'adm', name: 'Adm', status: 'active' })).id,
+      );
+      const other = forSite(
+        adb,
+        (await createSite(adb, { slug: 'adm2', name: 'Adm2', status: 'active' })).id,
+      );
+      await product(s, 'adm-kopi', [{ key: 'adm-kopi', price: 10_000, stock: 5 }]);
+      const buy = async (when: Date) => {
+        const r = await placeOrder(s, {
+          lines: [{ variantId: v['adm-kopi'] ?? '', quantity: 1 }],
+          expectedTotal: null,
+          customer: BUYER,
+          locale: 'id',
+          currency: 'IDR',
+          provider: 'fake',
+          now: when,
+        });
+        if (!r.ok) throw new Error('gagal');
+        return r.value;
+      };
+      const old = await buy(new Date(NOW.getTime() - ORDER_PAYMENT_WINDOW_MS - 1000));
+      const paid = await buy(NOW);
+      const pay = await startPayment(s, fakeGateway(ORIGIN), paid, ORIGIN);
+      await markPaymentPaid(s, {
+        provider: 'fake',
+        reference: pay.providerRef,
+        amount: 10_000,
+        now: NOW,
+      });
+      const open = await buy(NOW);
+      expect(await stockOf(s, 'adm-kopi')).toBe(2);
+
+      const all = await listOrdersForAdmin(s, { filter: 'all', page: 1, now: NOW });
+      expect(all.counts).toEqual({ all: 3, pending: 1, paid: 1, closed: 1 });
+      expect(await stockOf(s, 'adm-kopi')).toBe(3); // yang kedaluwarsa melepas stok
+      expect(all.rows[0]?.itemCount).toBe(1);
+      expect(
+        (await listOrdersForAdmin(s, { filter: 'paid', page: 1, now: NOW })).rows.map(
+          (r) => r.order.id,
+        ),
+      ).toEqual([paid.order.id]);
+      expect(
+        (
+          await listOrdersForAdmin(s, {
+            filter: 'all',
+            q: open.order.number.toLowerCase(),
+            page: 1,
+            now: NOW,
+          })
+        ).total,
+      ).toBe(1);
+      expect(
+        (await listOrdersForAdmin(s, { filter: 'all', q: '%', page: 1, now: NOW })).total,
+      ).toBe(3);
+      expect((await listOrdersForAdmin(other, { filter: 'all', page: 1, now: NOW })).total).toBe(0);
+
+      expect((await getOrderForAdmin(s, old.order.id, NOW))?.order.status).toBe('expired');
+      expect(await getOrderForAdmin(other, open.order.id, NOW)).toBeNull();
+      expect(await cancelOrderByAdmin(s, paid.order.id, NOW)).toBeNull();
+      expect(await cancelOrderByAdmin(other, open.order.id, NOW)).toBeNull();
+      expect((await cancelOrderByAdmin(s, open.order.id, NOW))?.status).toBe('cancelled');
+      expect(await stockOf(s, 'adm-kopi')).toBe(4);
+    } finally {
+      await close();
+    }
   });
 });

@@ -1,0 +1,307 @@
+---
+/**
+ * Detail satu pesanan (ADR 0037): barang (harga saat dipesan), pembeli, pembayaran, riwayat
+ * waktu. Aksi: batalkan pesanan yang belum dibayar (stok kembali, tercatat di audit).
+ */
+import { readFormLimited } from '@allweb/core/security';
+import { cancelOrderByAdmin, formatPrice, getOrderForAdmin } from '@allweb/module-shop';
+
+import OrderStatusBadge from '../../../../../components/shop/OrderStatusBadge.astro';
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { audit } from '../../../../../lib/audit';
+import { formatDateTime } from '../../../../../lib/format';
+import { sitePath } from '../../../../../lib/paths';
+import { loadSite, shopEnabled } from '../../../../../lib/site';
+
+const loaded = await loadSite(Astro.params['slug']);
+if (!loaded || !shopEnabled(loaded.site)) return Astro.rewrite('/404');
+const { site, scope } = loaded;
+const id = Astro.params['id'] ?? '';
+const self = sitePath(site.slug, `shop/orders/${id}`);
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await readFormLimited(Astro.request, 1024);
+  if (form?.get('action') === 'cancel') {
+    const closed = await cancelOrderByAdmin(scope, id, new Date());
+    if (closed) {
+      await audit(Astro, {
+        siteId: site.id,
+        action: 'order.cancel',
+        entity: 'order',
+        entityId: closed.id,
+        diff: { number: closed.number },
+      });
+      return Astro.redirect(`${self}?done=cancelled`, 303);
+    }
+    error = 'Pesanan ini tidak bisa dibatalkan (sudah lunas atau sudah ditutup).';
+    Astro.response.status = 409;
+  } else {
+    return new Response('Bad request', { status: 400 });
+  }
+}
+
+const found = await getOrderForAdmin(scope, id, new Date());
+if (!found) return Astro.rewrite('/404');
+const { order, items, payment } = found;
+const money = (n: number) => formatPrice(n, 'IDR', 'id');
+const done =
+  Astro.url.searchParams.get('done') === 'cancelled'
+    ? 'Pesanan dibatalkan. Stoknya sudah dikembalikan.'
+    : null;
+const PAYMENT_LABELS: Record<string, string> = {
+  pending: 'Menunggu',
+  paid: 'Lunas',
+  failed: 'Gagal',
+  expired: 'Kedaluwarsa',
+};
+const PROVIDER_LABELS: Record<string, string> = { fake: 'Simulasi (bukan uang sungguhan)' };
+const waDigits = order.customerPhone.replace(/\D/g, '').replace(/^0/, '62');
+---
+
+<AdminLayout title={`Pesanan ${order.number} · ${site.name}`} site={site} active="shop">
+  <p class="crumbs">
+    <a href={sitePath(site.slug, 'shop/orders')}>← Semua pesanan</a>
+  </p>
+  <h1>Pesanan {order.number}</h1>
+  <p class="head">
+    <OrderStatusBadge status={order.status} />
+    <strong class="total" data-testid="order-total">
+      {money(order.total)}
+    </strong>
+  </p>
+  {done && (
+    <p class="notice" role="status">
+      {done}
+    </p>
+  )}
+  {error && (
+    <p class="error" role="alert">
+      {error}
+    </p>
+  )}
+
+  <section class="card" aria-labelledby="items-title">
+    <h2 id="items-title">Barang</h2>
+    <table class="items">
+      <thead>
+        <tr>
+          <th scope="col">Produk</th>
+          <th scope="col" class="num">
+            Jumlah
+          </th>
+          <th scope="col" class="num">
+            Harga
+          </th>
+          <th scope="col" class="num">
+            Subtotal
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((i) => (
+          <tr data-testid="order-item">
+            <td>
+              {i.productName}
+              {i.variantName && <span class="muted"> · {i.variantName}</span>}
+              {i.sku && <span class="muted sku">SKU {i.sku}</span>}
+            </td>
+            <td class="num">{i.quantity}</td>
+            <td class="num">{money(i.unitPrice)}</td>
+            <td class="num">{money(i.lineTotal)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="3">
+            Total
+          </th>
+          <td class="num">
+            <strong>{money(order.total)}</strong>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+    <p class="muted small">
+      Harga tercatat saat pesanan dibuat; perubahan harga produk tidak mengubahnya.
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="buyer-title">
+    <h2 id="buyer-title">Pembeli</h2>
+    <dl data-testid="order-buyer">
+      <dt>Nama</dt>
+      <dd>{order.customerName}</dd>
+      <dt>Email</dt>
+      <dd>
+        <a href={`mailto:${order.customerEmail}`}>{order.customerEmail}</a>
+      </dd>
+      <dt>Telepon/WhatsApp</dt>
+      <dd>
+        <a href={`tel:${order.customerPhone.replace(/[^\d+]/g, '')}`}>{order.customerPhone}</a>
+        {waDigits.length >= 8 && (
+          <>
+            {' · '}
+            <a href={`https://wa.me/${waDigits}`} rel="noopener noreferrer" target="_blank">
+              WhatsApp
+            </a>
+          </>
+        )}
+      </dd>
+      <dt>Alamat pengiriman</dt>
+      <dd class="pre">{order.shippingAddress}</dd>
+      {order.note && (
+        <>
+          <dt>Catatan</dt>
+          <dd class="pre">{order.note}</dd>
+        </>
+      )}
+      <dt>Bahasa</dt>
+      <dd>{order.locale === 'en' ? 'Inggris' : 'Indonesia'}</dd>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="pay-title">
+    <h2 id="pay-title">Pembayaran & waktu</h2>
+    <dl>
+      <dt>Gateway</dt>
+      <dd>{PROVIDER_LABELS[order.paymentProvider] ?? order.paymentProvider}</dd>
+      {payment && (
+        <>
+          <dt>Status pembayaran</dt>
+          <dd>{PAYMENT_LABELS[payment.status] ?? payment.status}</dd>
+          <dt>Referensi</dt>
+          <dd>
+            <code>{payment.providerRef}</code>
+          </dd>
+        </>
+      )}
+      <dt>Dibuat</dt>
+      <dd>{formatDateTime(order.createdAt)}</dd>
+      {order.status === 'pending_payment' && (
+        <>
+          <dt>Batas bayar</dt>
+          <dd>{formatDateTime(order.expiresAt)}</dd>
+        </>
+      )}
+      {order.paidAt && (
+        <>
+          <dt>Dibayar</dt>
+          <dd>{formatDateTime(order.paidAt)}</dd>
+        </>
+      )}
+      {order.closedAt && (
+        <>
+          <dt>{order.status === 'expired' ? 'Kedaluwarsa' : 'Dibatalkan'}</dt>
+          <dd>{formatDateTime(order.closedAt)}</dd>
+        </>
+      )}
+    </dl>
+  </section>
+
+  {order.status === 'pending_payment' && (
+    <section class="card danger" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Batalkan pesanan</h2>
+      <p class="muted">
+        Untuk pesanan yang belum dibayar. Stok dikembalikan dan pembeli tidak bisa membayar lagi.
+      </p>
+      <details>
+        <summary>Batalkan pesanan ini…</summary>
+        <form method="post">
+          <input type="hidden" name="action" value="cancel" />
+          <button type="submit" class="danger">
+            Ya, batalkan pesanan {order.number}
+          </button>
+        </form>
+      </details>
+    </section>
+  )}
+</AdminLayout>
+
+<style>
+  .crumbs {
+    margin: 0 0 0.5rem;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .total {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .notice {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  section {
+    margin: 1rem 0;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0 0 0.75rem;
+  }
+  .items {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .items th,
+  .items td {
+    padding: 0.5rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .items .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .items tfoot th {
+    text-align: right;
+  }
+  .sku {
+    display: block;
+    font-size: 0.85rem;
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .pre {
+    white-space: pre-line;
+  }
+  @media (max-width: 30rem) {
+    dl {
+      grid-template-columns: 1fr;
+    }
+    dd {
+      margin-bottom: 0.5rem;
+    }
+    .items thead {
+      display: none;
+    }
+  }
+  .card.danger {
+    border-color: var(--danger, var(--border));
+  }
+  details form {
+    margin-top: 0.75rem;
+  }
+</style>

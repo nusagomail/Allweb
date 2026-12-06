@@ -48,6 +48,7 @@ const ACTION_LABELS: Record<string, string> = {
   'product.publish': 'Menerbitkan produk',
   'product.unpublish': 'Menyembunyikan produk',
   'product.settings': 'Mengubah pengaturan produk',
+  'order.cancel': 'Membatalkan pesanan',
   'product.delete': 'Menghapus produk',
   'category.create': 'Membuat kategori',
   'category.update': 'Mengubah kategori',
