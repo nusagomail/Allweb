@@ -60,7 +60,7 @@ preview. Production belum punya gateway; AI mati sampai pemilik setuju.
 
 **Live chat (ADR 0033):** Durable Object `ChatRoom` di Worker web (migrasi DO `v1-chat-room`),
 dipakai juga oleh admin lewat `script_name`. Variabel `LIVE_CHAT`: `"1"` di staging & preview, `"0"` di
-production (mati sampai pemilik setuju). Preview Worker `allweb` (setelah staging mengekspor `ChatRoom`) mengikat DO milik `allweb-staging`,
+production (mati sampai pemilik setuju). Preview Worker `allweb` mengikat DO milik `allweb-staging` (urutan deploy: staging dulu bila kelas DO berubah),
 jadi percakapan dari preview tampil di admin staging. Rate limit binding `LIVE_CHAT_RATE_LIMIT`
 (namespace 1005 production, 1006 staging/preview). Nyalakan per situs: admin → Pengaturan → Modul → Live chat.
 

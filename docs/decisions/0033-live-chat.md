@@ -31,7 +31,7 @@ opsi lanjut ke WhatsApp. Platform satu Worker publik untuk semua situs, jadi iso
   tautan `wa.me` sebagai alternatif.
 - **Notifikasi email** percakapan baru memakai konfigurasi email form kontak (bila ada).
 - **Saklar:** modul situs `livechat` + variabel `LIVE_CHAT` (`"1"` staging/preview/lokal, `"0"` production
-  sampai pemilik menyetujui rilis). Preview Worker `allweb` mengikat DO milik `allweb-staging`; binding ini hanya bisa dibuat setelah staging mengekspor `ChatRoom`, jadi dinyalakan di PR terpisah sesudah deploy staging pertama.
+  sampai pemilik menyetujui rilis). Preview Worker `allweb` mengikat DO milik `allweb-staging`; binding ini hanya bisa dibuat setelah staging mengekspor `ChatRoom`, jadi dinyalakan di PR terpisah sesudah deploy staging pertama (2026-12-05).
 
 ## Konsekuensi
 
