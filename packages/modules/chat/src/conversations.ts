@@ -145,7 +145,7 @@ export async function appendMessage(
   await scope.update(
     chatConversations,
     {
-      messageCount: sql`${chatConversations.messageCount} + 1` as unknown as number,
+      messageCount: sql`${chatConversations.messageCount} + 1`,
       lastMessageAt: now,
       lastPreview: preview(input.body),
       lastSender: input.sender,

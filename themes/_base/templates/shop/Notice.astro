@@ -1,0 +1,15 @@
+---
+import { createTranslator, type ShopNotice } from '@allweb/core';
+
+interface Props {
+  notice: ShopNotice | undefined;
+}
+const { notice } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+---
+
+{notice && (
+  <p class="shop-notice" role="alert" data-testid="shop-notice">
+    {t(`shop.notice.${notice}`)}
+  </p>
+)}

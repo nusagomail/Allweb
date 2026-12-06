@@ -1,0 +1,145 @@
+---
+import { createTranslator, type CartLineView } from '@allweb/core';
+
+import '../../styles/focal.css';
+
+interface Props {
+  lines: CartLineView[];
+  /** Ada = tampilkan pengubah jumlah & tombol hapus (halaman keranjang). */
+  edit?: { action: string; locale: string } | undefined;
+}
+const { lines, edit } = Astro.props;
+const t = createTranslator(Astro.locals.locale);
+---
+
+<ul class="lines">
+  {lines.map((line) => (
+    <li data-testid="cart-line">
+      {line.image ? (
+        <img
+          class:list={['thumb', line.image.focalClass]}
+          src={line.image.src}
+          srcset={line.image.srcset}
+          sizes={line.image.srcset ? '5rem' : undefined}
+          alt=""
+          width={line.image.width}
+          height={line.image.height}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span class="thumb" aria-hidden="true" />
+      )}
+      <div class="body">
+        <a class="name" href={line.href}>
+          {line.name}
+        </a>
+        {line.variantName && <span class="muted">{line.variantName}</span>}
+        <span class="muted">
+          {edit ? line.unitPrice : `${String(line.quantity)} × ${line.unitPrice}`}
+        </span>
+      </div>
+      <strong class="total" data-testid="line-total">
+        {line.lineTotal}
+      </strong>
+      {edit && (
+        <div class="controls">
+          <form method="post" action={edit.action} class="qty">
+            <input type="hidden" name="action" value="set" />
+            <input type="hidden" name="variantId" value={line.variantId} />
+            <input type="hidden" name="locale" value={edit.locale} />
+            <label for={`qty-${line.variantId}`}>{t('shop.quantity')}</label>
+            <input
+              id={`qty-${line.variantId}`}
+              name="quantity"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max={line.max}
+              value={line.quantity}
+              required
+            />
+            <button type="submit" class="shop-btn secondary">
+              {t('shop.update')}
+            </button>
+          </form>
+          <form method="post" action={edit.action}>
+            <input type="hidden" name="action" value="remove" />
+            <input type="hidden" name="variantId" value={line.variantId} />
+            <input type="hidden" name="locale" value={edit.locale} />
+            <button type="submit" class="shop-link-btn">
+              {t('shop.remove')}
+              <span class="sr-only">: {line.name}</span>
+            </button>
+          </form>
+        </div>
+      )}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .lines {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+    align-items: start;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--color-bg);
+  }
+  .body {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+  .name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .muted {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+  .total {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .controls {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .qty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .qty label {
+    font-size: 0.9375rem;
+  }
+  .qty input[type='number'] {
+    width: 5rem;
+  }
+</style>

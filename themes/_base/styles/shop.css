@@ -1,0 +1,114 @@
+/*
+ * Gaya bersama halaman toko (keranjang, checkout, status pesanan; ADR 0036).
+ * Di-scope di bawah `.shop-page` supaya tidak bocor ke halaman lain (CSS semua tema terbundel).
+ */
+.shop-page {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+.shop-page h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  margin: 1.5rem 0 1rem;
+}
+.shop-page .shop-notice {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-muted);
+  border-left-width: 0.375rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.shop-page .shop-notice.ok {
+  border-color: var(--color-primary);
+}
+.shop-page .shop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  text-decoration: none;
+  cursor: pointer;
+}
+.shop-page .shop-btn.secondary {
+  color: var(--color-text);
+  background: transparent;
+  border-color: var(--color-muted);
+}
+.shop-page .shop-link-btn {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  color: var(--color-primary);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.shop-page .shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1.5rem;
+}
+.shop-page .shop-summary {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.shop-page .shop-summary dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.shop-page .shop-summary dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.shop-page .shop-summary .total {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.shop-page .shop-field {
+  display: grid;
+  gap: 0.375rem;
+}
+.shop-page .shop-field label {
+  font-weight: 600;
+}
+.shop-page input,
+.shop-page select,
+.shop-page textarea {
+  font: inherit;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+}
+.shop-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

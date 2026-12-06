@@ -23,8 +23,13 @@ export interface FindManyOptions {
   limit?: number;
   offset?: number;
 }
-/** Nilai update: siteId tidak boleh diubah. */
-export type ScopedUpdate<T extends SiteScopedTable> = Partial<Omit<Insert<T>, 'siteId'>>;
+/**
+ * Nilai update: siteId tidak boleh diubah. Nilai boleh berupa ekspresi SQL, mis.
+ * `sql\`${table.stock} - 1\`` untuk perubahan atomik.
+ */
+export type ScopedUpdate<T extends SiteScopedTable> = {
+  [K in keyof Omit<Insert<T>, 'siteId'>]?: Omit<Insert<T>, 'siteId'>[K] | SQL;
+};
 
 export function forSite(db: Db, siteId: SiteId) {
   if (!siteId) throw new Error('forSite: siteId wajib diisi');
