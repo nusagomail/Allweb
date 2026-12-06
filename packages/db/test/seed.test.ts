@@ -6,6 +6,8 @@ import { parseBlocks } from '@allweb/blocks';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { generatedSeeds } from '../seed/content';
+import { INDUSTRY_SITES, industrySeeds } from '../seed/industry';
+import { navItemsSchema } from '../src/validation';
 import { createTestDb } from './helpers';
 
 const seedDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'seed');
@@ -26,7 +28,7 @@ async function run(file: string, target: D1Database = d1) {
 
 describe('seed demo', () => {
   it('file seed sesuai generator (UPDATE_SEED=1 untuk memperbarui)', () => {
-    for (const [file, content] of Object.entries(generatedSeeds())) {
+    for (const [file, content] of Object.entries({ ...generatedSeeds(), ...industrySeeds() })) {
       const path = join(seedDir, file);
       if (process.env['UPDATE_SEED'] === '1') writeFileSync(path, content);
       expect(readFileSync(path, 'utf8'), file).toBe(content);
@@ -100,5 +102,43 @@ describe('seed demo', () => {
       expect(parseBlocks(JSON.parse(row.blocks)).issues).toEqual([]);
     }
     await staging.dispose();
+  });
+
+  it('situs bisnis Multi…: valid, idempoten, blok lolos validasi, menu & domain per situs', async () => {
+    for (const file of ['industry-local.sql', 'industry-staging.sql']) {
+      const db = await createTestDb();
+      await run(file, db.d1);
+      await run(file, db.d1);
+      const pages = await db.d1
+        .prepare('SELECT site_id, blocks FROM page_translations')
+        .all<{ site_id: string; blocks: string }>();
+      expect(pages.results).toHaveLength(INDUSTRY_SITES.length * 2);
+      for (const row of pages.results) {
+        expect(parseBlocks(JSON.parse(row.blocks)).issues).toEqual([]);
+      }
+      const nav = await db.d1.prepare('SELECT items FROM navigation').all<{ items: string }>();
+      expect(nav.results).toHaveLength(INDUSTRY_SITES.length * 4);
+      for (const row of nav.results) {
+        expect(navItemsSchema.safeParse(JSON.parse(row.items)).success).toBe(true);
+      }
+      const domains = await db.d1
+        .prepare('SELECT hostname FROM domains ORDER BY hostname')
+        .all<{ hostname: string }>();
+      expect(domains.results.map((d) => d.hostname)).toEqual(
+        INDUSTRY_SITES.map((s) =>
+          file === 'industry-local.sql'
+            ? `${s.alias}.localhost`
+            : `${s.alias}-allweb.nusagomail.workers.dev`,
+        ).sort(),
+      );
+      await db.dispose();
+    }
+  });
+});
+
+describe('alamat sementara (Worker Previews)', () => {
+  it('apps/web/preview-aliases.json = alias semua situs bisnis', () => {
+    const file = join(seedDir, '..', '..', '..', 'apps', 'web', 'preview-aliases.json');
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(INDUSTRY_SITES.map((s) => s.alias));
   });
 });

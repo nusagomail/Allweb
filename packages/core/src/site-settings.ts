@@ -25,6 +25,12 @@ export const THEME_CATALOG = [
     description:
       'Pita laut dalam dengan tepi ombak dan judul serif besar; cocok untuk usaha pesisir.',
   },
+  {
+    slug: 'kode',
+    name: 'Kode',
+    description:
+      'Jendela editor kode dan tipografi teknis berwarna kobalt; cocok untuk jasa pembuatan website.',
+  },
 ] as const satisfies readonly { slug: string; name: string; description: string }[];
 
 /** Modul yang bisa dinyalakan per situs (`sites.modules`). */

@@ -1,0 +1,104 @@
+/*
+ * Gaya global tema Kode. Ikut terbundel di semua halaman (registry tema statis), jadi SEMUA
+ * aturan wajib di bawah `.t-kode` (kelas di <html>). Spesifisitas ≥ (0,3,0) supaya menang atas
+ * gaya ter-scope _base (0,2,0).
+ */
+
+/* Latar: kisi titik halus seperti kanvas editor desain. */
+.t-kode body {
+  background-color: var(--color-bg);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-border) 70%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 22px 22px;
+  background-attachment: fixed;
+}
+
+/* Header: nama situs bergaya path terminal. */
+.t-kode .site-header .site-name {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.t-kode .site-header .site-name::before {
+  content: '~/';
+  color: var(--color-primary);
+}
+
+/* Judul bagian: tebal & rapat, dengan penanda "//" monospace. */
+.t-kode main .block .block-title {
+  font-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+.t-kode main .block .block-title::before {
+  content: '// ';
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.7em;
+  vertical-align: 0.12em;
+  color: var(--color-primary);
+}
+
+/* Kartu layanan: bidang putih bersih dengan garis atas berwarna saat disorot. */
+.t-kode [data-block='features'] .cards .card {
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(13 21 48 / 6%);
+  transition: border-color 150ms ease;
+}
+.t-kode [data-block='features'] .cards .card:hover {
+  border-color: var(--color-primary);
+}
+.t-kode [data-block='features'] .cards .card h3 {
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
+}
+
+/* Angka: monospace besar, tanpa garis kiri. */
+.t-kode [data-block='stats'] .stats div {
+  border-left: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 1rem 0 0;
+}
+.t-kode [data-block='stats'] .stats dd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--color-primary);
+}
+
+/* Ajakan: panel gelap seperti terminal di kedua mode. */
+.t-kode main .cta {
+  --color-bg: #0f1730;
+  --color-surface: #18223f;
+  --color-text: #e5eaf7;
+  --color-muted: #b4bed9;
+  --color-primary: #8fb0ff;
+  --color-on-primary: #0a0f1f;
+  --color-border: #2f3b5e;
+  --color-focus: #fdba74;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.t-kode main .cta h2 {
+  letter-spacing: -0.03em;
+}
+
+/* Tombol: sudut sedikit lebih tegas. */
+.t-kode .actions .btn {
+  font-weight: 650;
+}
+
+/* Footer: monospace kecil. */
+.t-kode .site-footer .footer-name {
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-kode [data-block='features'] .cards .card {
+    transition: none;
+  }
+}

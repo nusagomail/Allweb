@@ -1,0 +1,438 @@
+/**
+ * Situs bisnis "Multi…" (permintaan pemilik 2026-12-06, ADR 0042): satu situs per tema industri.
+ * Menghasilkan `seed/industry-local.sql` (hostname `<alias>.localhost`, untuk E2E) dan
+ * `seed/industry-staging.sql` (hostname `<alias>-allweb.nusagomail.workers.dev`, alamat sementara
+ * dari Worker Previews). Dicek `test/seed.test.ts`: jalankan
+ * `UPDATE_SEED=1 pnpm --filter @allweb/db test` setelah mengubah file ini.
+ *
+ * PERINGATAN: konten tiap situs diawali penghapusan SEMUA kontennya (agar idempoten). Setelah
+ * pemilik mulai mengedit isi situs di admin, JANGAN terapkan ulang file ini ke staging.
+ *
+ * Isi sengaja tidak memuat klaim yang belum diverifikasi (jumlah klien, testimoni, alamat,
+ * telepon): pemilik melengkapinya di admin.
+ */
+
+type Locale = 'id' | 'en';
+const LOCALES = ['id', 'en'] as const;
+
+const q = (v: string | number | null): string => {
+  if (v === null) return 'NULL';
+  if (typeof v === 'number') return String(v);
+  return `'${v.replace(/'/g, "''")}'`;
+};
+
+function insert(table: string, rows: Record<string, string | number | null>[]): string {
+  if (rows.length === 0) return '';
+  const cols = Object.keys(rows[0] ?? {});
+  const values = rows.map((r) => `  (${cols.map((c) => q(r[c] ?? null)).join(', ')})`).join(',\n');
+  return `INSERT INTO ${table} (${cols.join(', ')}) VALUES\n${values};\n`;
+}
+
+const PUBLISHED_AT = Date.UTC(2026, 11, 6, 2, 0, 0); // 6 Des 2026 09:00 WIB
+
+/** Isi beranda satu bahasa. Bagian opsional tidak dirender bila kosong. */
+interface HomeCopy {
+  title: string;
+  hero: { heading: string; sub: string; primary: string; secondary: string };
+  services: { title: string; intro: string; items: [string, string][] };
+  process?: { title: string; intro?: string; items: [string, string][] };
+  stats?: { title: string; items: [string, string][] };
+  faq: { title: string; items: [string, string][] };
+  cta: { heading: string; text: string; action: string };
+  contact: { title: string; intro: string };
+  nav: [string, string][];
+}
+
+export interface IndustrySite {
+  id: string;
+  slug: string;
+  /** Nama preview Worker: alamat staging `<alias>-allweb.nusagomail.workers.dev`. */
+  alias: string;
+  name: string;
+  theme: string;
+  description: Record<Locale, string>;
+  home: Record<Locale, HomeCopy>;
+}
+
+function homeBlocks(c: HomeCopy): unknown[] {
+  const blocks: unknown[] = [
+    {
+      id: 'hero',
+      type: 'hero',
+      v: 1,
+      data: {
+        heading: c.hero.heading,
+        subheading: c.hero.sub,
+        align: 'start',
+        actions: [
+          { label: c.hero.primary, href: '#kontak', style: 'primary' },
+          { label: c.hero.secondary, href: '#layanan', style: 'secondary' },
+        ],
+      },
+    },
+    {
+      id: 'layanan',
+      type: 'features',
+      v: 1,
+      data: {
+        title: c.services.title,
+        intro: c.services.intro,
+        items: c.services.items.map(([title, text]) => ({ title, text })),
+      },
+    },
+  ];
+  if (c.process) {
+    blocks.push({
+      id: 'proses',
+      type: 'features',
+      v: 1,
+      data: {
+        title: c.process.title,
+        ...(c.process.intro ? { intro: c.process.intro } : {}),
+        items: c.process.items.map(([title, text]) => ({ title, text })),
+      },
+    });
+  }
+  if (c.stats) {
+    blocks.push({
+      id: 'angka',
+      type: 'stats',
+      v: 1,
+      data: {
+        title: c.stats.title,
+        items: c.stats.items.map(([value, label]) => ({ value, label })),
+      },
+    });
+  }
+  blocks.push(
+    {
+      id: 'faq',
+      type: 'faq',
+      v: 1,
+      data: {
+        title: c.faq.title,
+        items: c.faq.items.map(([question, answer]) => ({ question, answer })),
+      },
+    },
+    {
+      id: 'ajakan',
+      type: 'cta',
+      v: 1,
+      data: {
+        heading: c.cta.heading,
+        text: c.cta.text,
+        action: { label: c.cta.action, href: '#kontak', style: 'primary' },
+      },
+    },
+    {
+      id: 'kontak',
+      type: 'contact_form',
+      v: 1,
+      data: { title: c.contact.title, intro: c.contact.intro },
+    },
+  );
+  return blocks;
+}
+
+// ---- Multiweb: jasa pembuatan website (tema Kode) -----------------------------------------
+
+const MULTIWEB: IndustrySite = {
+  id: '1d000000-0000-4000-8000-000000000001',
+  slug: 'multiweb',
+  alias: 'multiweb',
+  name: 'Multiweb',
+  theme: 'kode',
+  description: {
+    id: 'Jasa pembuatan website company profile, toko online, dan aplikasi web untuk bisnis Indonesia.',
+    en: 'Company profile websites, online stores, and web apps for Indonesian businesses.',
+  },
+  home: {
+    id: {
+      title: 'Beranda',
+      hero: {
+        heading: 'Website cepat dan rapi yang mendatangkan pelanggan',
+        sub: 'Multiweb membangun website company profile, toko online, dan aplikasi web untuk bisnis Indonesia: dari rancangan sampai online, lengkap dengan SEO dan perawatan.',
+        primary: 'Konsultasi gratis',
+        secondary: 'Lihat layanan',
+      },
+      services: {
+        title: 'Layanan kami',
+        intro:
+          'Pilih sesuai tahap bisnis Anda. Semua website kami responsif, aman, dan bisa Anda kelola sendiri.',
+        items: [
+          [
+            'Website company profile',
+            'Tampilkan profil, layanan, dan portofolio secara profesional supaya calon klien cepat percaya.',
+          ],
+          [
+            'Toko online',
+            'Katalog produk, keranjang, dan pembayaran transfer bank atau COD, tanpa potongan komisi marketplace.',
+          ],
+          [
+            'Landing page kampanye',
+            'Satu halaman untuk satu tujuan: pendaftaran, penjualan, atau pertanyaan lewat WhatsApp.',
+          ],
+          [
+            'Aplikasi web sesuai kebutuhan',
+            'Sistem pemesanan, dasbor internal, atau portal pelanggan yang mengikuti alur kerja Anda.',
+          ],
+          [
+            'SEO & kecepatan',
+            'Struktur halaman, meta, dan performa dioptimalkan supaya mudah ditemukan di Google dan mesin pencari AI.',
+          ],
+          [
+            'Perawatan & keamanan',
+            'Pembaruan rutin, cadangan data, SSL, dan pemantauan supaya website selalu menyala.',
+          ],
+        ],
+      },
+      process: {
+        title: 'Cara kami bekerja',
+        intro: 'Empat tahap yang jelas, dengan pratinjau yang bisa Anda cek di setiap langkah.',
+        items: [
+          [
+            'Diskusi kebutuhan',
+            'Kami pelajari bisnis, pelanggan, dan tujuan website Anda, lalu menyusun daftar halaman.',
+          ],
+          [
+            'Rancangan & desain',
+            'Tampilan dibuat untuk HP dan desktop, lalu disesuaikan dengan masukan Anda.',
+          ],
+          [
+            'Pengembangan',
+            'Website dibangun, diisi, dan diuji kecepatan, keamanan, serta SEO-nya.',
+          ],
+          [
+            'Peluncuran & pendampingan',
+            'Website online di domain Anda, dan tim Anda dilatih mengelola isinya.',
+          ],
+        ],
+      },
+      stats: {
+        title: 'Standar setiap website',
+        items: [
+          ['< 2 dtk', 'target waktu muat halaman'],
+          ['100%', 'tampilan responsif HP, tablet, desktop'],
+          ['2 bahasa', 'Indonesia & Inggris siap pakai'],
+          ['SSL', 'koneksi aman di setiap halaman'],
+        ],
+      },
+      faq: {
+        title: 'Pertanyaan yang sering diajukan',
+        items: [
+          [
+            'Berapa lama pembuatan website?',
+            'Website company profile umumnya selesai dalam 2–4 minggu, tergantung jumlah halaman dan kesiapan materi. Toko online dan aplikasi web dijadwalkan setelah diskusi kebutuhan.',
+          ],
+          [
+            'Apakah saya bisa mengubah isi website sendiri?',
+            'Bisa. Anda mendapat dasbor admin untuk mengubah teks, gambar, produk, dan artikel tanpa menyentuh kode.',
+          ],
+          [
+            'Apakah sudah termasuk domain dan hosting?',
+            'Kami bantu mendaftarkan domain dan menyiapkan hosting. Rinciannya dijelaskan di penawaran sebelum pekerjaan dimulai.',
+          ],
+          [
+            'Bagaimana jika website bermasalah setelah online?',
+            'Selama masa perawatan, kami memantau dan memperbaiki masalah teknis. Hubungi kami lewat formulir atau WhatsApp.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Siap punya website yang bekerja untuk bisnis Anda?',
+        text: 'Ceritakan kebutuhan Anda. Kami balas dengan rancangan halaman dan perkiraan biaya.',
+        action: 'Mulai konsultasi',
+      },
+      contact: {
+        title: 'Konsultasi gratis',
+        intro: 'Isi formulir di bawah ini. Tim kami membalas pada hari kerja berikutnya.',
+      },
+      nav: [
+        ['Layanan', '/#layanan'],
+        ['Proses', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Kontak', '/#kontak'],
+      ],
+    },
+    en: {
+      title: 'Home',
+      hero: {
+        heading: 'Fast, polished websites that bring in customers',
+        sub: 'Multiweb builds company profile websites, online stores, and web apps for Indonesian businesses: from planning to launch, with SEO and maintenance included.',
+        primary: 'Free consultation',
+        secondary: 'See services',
+      },
+      services: {
+        title: 'Our services',
+        intro:
+          'Pick what fits your stage of business. Every site we build is responsive, secure, and easy to manage yourself.',
+        items: [
+          [
+            'Company profile website',
+            'Present your profile, services, and portfolio professionally so prospects trust you quickly.',
+          ],
+          [
+            'Online store',
+            'Product catalog, cart, and bank transfer or cash-on-delivery payments, with no marketplace commission.',
+          ],
+          [
+            'Campaign landing page',
+            'One page, one goal: sign-ups, sales, or enquiries via WhatsApp.',
+          ],
+          [
+            'Custom web applications',
+            'Booking systems, internal dashboards, or customer portals that follow your workflow.',
+          ],
+          [
+            'SEO & speed',
+            'Page structure, metadata, and performance tuned to be found on Google and AI search engines.',
+          ],
+          [
+            'Maintenance & security',
+            'Regular updates, backups, SSL, and monitoring to keep your site online.',
+          ],
+        ],
+      },
+      process: {
+        title: 'How we work',
+        intro: 'Four clear stages, with a preview you can check at every step.',
+        items: [
+          [
+            'Discovery',
+            'We learn about your business, customers, and goals, then outline the pages you need.',
+          ],
+          ['Design', 'Layouts for phone and desktop, refined with your feedback.'],
+          [
+            'Development',
+            'The site is built, filled with content, and tested for speed, security, and SEO.',
+          ],
+          [
+            'Launch & support',
+            'Your site goes live on your domain, and your team learns to manage it.',
+          ],
+        ],
+      },
+      stats: {
+        title: 'Standard on every website',
+        items: [
+          ['< 2 s', 'target page load time'],
+          ['100%', 'responsive on phone, tablet, desktop'],
+          ['2 languages', 'Indonesian & English ready'],
+          ['SSL', 'secure connection on every page'],
+        ],
+      },
+      faq: {
+        title: 'Frequently asked questions',
+        items: [
+          [
+            'How long does a website take?',
+            'A company profile site usually takes 2–4 weeks, depending on the number of pages and how ready your materials are. Online stores and web apps are scheduled after discovery.',
+          ],
+          [
+            'Can I edit the content myself?',
+            'Yes. You get an admin dashboard to change text, images, products, and articles without touching code.',
+          ],
+          [
+            'Are domain and hosting included?',
+            'We help register your domain and set up hosting. The details are in the quote before work starts.',
+          ],
+          [
+            'What if something breaks after launch?',
+            'During the maintenance period we monitor and fix technical issues. Reach us through the form or WhatsApp.',
+          ],
+        ],
+      },
+      cta: {
+        heading: 'Ready for a website that works for your business?',
+        text: 'Tell us what you need. We reply with a page plan and a cost estimate.',
+        action: 'Start a consultation',
+      },
+      contact: {
+        title: 'Free consultation',
+        intro: 'Fill in the form below. Our team replies on the next business day.',
+      },
+      nav: [
+        ['Services', '/#layanan'],
+        ['Process', '/#proses'],
+        ['FAQ', '/#faq'],
+        ['Contact', '/#kontak'],
+      ],
+    },
+  },
+};
+
+export const INDUSTRY_SITES: readonly IndustrySite[] = [MULTIWEB];
+
+// ---- Generator ---------------------------------------------------------------------------
+
+export type IndustryEnv = 'local' | 'staging';
+
+export const industryHostname = (site: IndustrySite, env: IndustryEnv): string =>
+  env === 'local' ? `${site.alias}.localhost` : `${site.alias}-allweb.nusagomail.workers.dev`;
+
+function siteSql(site: IndustrySite, env: IndustryEnv): string {
+  const settings = JSON.stringify({
+    seo: { description: site.description, organization: { legalName: site.name } },
+  });
+  return [
+    `-- Situs ${site.name} (tema ${site.theme}).`,
+    'INSERT INTO sites (id, slug, name, theme_slug, default_locale, enabled_locales, status, modules, settings)',
+    `VALUES (${q(site.id)}, ${q(site.slug)}, ${q(site.name)}, ${q(site.theme)}, 'id', '["id","en"]', 'active', '{}', ${q(settings)})`,
+    'ON CONFLICT (id) DO UPDATE SET',
+    '  slug = excluded.slug, name = excluded.name, theme_slug = excluded.theme_slug,',
+    '  default_locale = excluded.default_locale, enabled_locales = excluded.enabled_locales,',
+    '  status = excluded.status, settings = json_patch(sites.settings, excluded.settings);',
+    'INSERT OR IGNORE INTO domains (id, site_id, hostname, is_primary)',
+    `VALUES (${q(site.id.replace(/^1d/, '1e'))}, ${q(site.id)}, ${q(industryHostname(site, env))}, 1);`,
+    '',
+  ].join('\n');
+}
+
+function contentSql(site: IndustrySite): string {
+  const s = { site_id: site.id };
+  const pageId = `${site.slug}-page-home`;
+  return [
+    `DELETE FROM pages WHERE site_id = ${q(site.id)};`,
+    `DELETE FROM navigation WHERE site_id = ${q(site.id)};`,
+    insert('pages', [
+      { id: pageId, ...s, slug: 'home', status: 'published', published_at: PUBLISHED_AT },
+    ]),
+    insert(
+      'page_translations',
+      LOCALES.map((locale) => ({
+        page_id: pageId,
+        ...s,
+        locale,
+        title: site.home[locale].title,
+        blocks: JSON.stringify(homeBlocks(site.home[locale])),
+      })),
+    ),
+    insert(
+      'navigation',
+      LOCALES.flatMap((locale) =>
+        (['header', 'footer'] as const).map((location) => ({
+          id: `${site.slug}-nav-${location}-${locale}`,
+          ...s,
+          locale,
+          location,
+          items: JSON.stringify(site.home[locale].nav.map(([label, href]) => ({ label, href }))),
+        })),
+      ),
+    ),
+  ].join('\n');
+}
+
+export function buildIndustrySeed(env: IndustryEnv): string {
+  return [
+    `-- Situs bisnis Multi… (ADR 0042), ${env === 'local' ? 'LOKAL (E2E)' : 'STAGING'}. Dihasilkan seed/industry.ts, JANGAN diedit manual.`,
+    '-- PERINGATAN: menghapus & mengisi ulang SEMUA halaman dan menu situs-situs ini.',
+    ...INDUSTRY_SITES.flatMap((site) => [siteSql(site, env), contentSql(site)]),
+  ].join('\n');
+}
+
+export function industrySeeds(): Record<string, string> {
+  return {
+    'industry-local.sql': buildIndustrySeed('local'),
+    'industry-staging.sql': buildIndustrySeed('staging'),
+  };
+}

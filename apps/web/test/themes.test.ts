@@ -49,33 +49,51 @@ function expectAccessible(c: ColorTokens): void {
   expect(contrastRatio(c.focus, c.surface)).toBeGreaterThanOrEqual(3);
 }
 
-describe('tema samudra: warna pita (styles/theme.css)', () => {
-  const css = readFileSync(
-    new URL('../../../themes/samudra/styles/theme.css', import.meta.url),
-    'utf8',
-  );
+/**
+ * Bagian berwarna khusus di CSS tema (mis. pita Samudra, panel ajakan Kode) menimpa token warna
+ * dalam scope elemen. Setiap selector yang menimpa token wajib mengisi SEMUA token dan memenuhi
+ * kontras yang sama. Nilai terakhir menang (mis. blok @supports light-dark).
+ */
+describe('warna bagian khusus di CSS tema (styles/theme.css)', () => {
   const kebab = (name: string) => name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
-  // Nilai terakhir menang (blok @supports light-dark menimpa bg/surface).
-  const tokens = (pick: 0 | 1): ColorTokens => {
-    const out: Record<string, string> = {};
-    for (const name of COLOR_TOKEN_NAMES) {
-      const re = new RegExp(
-        `--color-${kebab(name)}:\\s*(?:light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)|(#[0-9a-f]{6}))`,
-        'gi',
-      );
-      for (const m of css.matchAll(re)) out[name] = m[3] ?? m[1 + pick] ?? '';
-    }
-    return out as unknown as ColorTokens;
-  };
+  const themeDirs = Object.keys(THEMES).filter((slug) => slug !== '_base');
 
-  for (const [scheme, pick] of [
-    ['light', 0],
-    ['dark', 1],
-  ] as const) {
-    it(`${scheme}: semua token pita ada dan kontras memenuhi WCAG AA`, () => {
-      const c = tokens(pick);
-      for (const name of COLOR_TOKEN_NAMES) expect(c[name]).toMatch(/^#[0-9a-f]{6}$/i);
-      expectAccessible(c);
-    });
+  for (const slug of themeDirs) {
+    let css: string;
+    try {
+      css = readFileSync(
+        new URL(`../../../themes/${slug}/styles/theme.css`, import.meta.url),
+        'utf8',
+      );
+    } catch {
+      continue;
+    }
+    const groups = new Map<string, string>();
+    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = m[2] ?? '';
+      if (!/--color-[a-z-]+\s*:/.test(body)) continue;
+      const selector = (m[1] ?? '').trim();
+      groups.set(selector, (groups.get(selector) ?? '') + body);
+    }
+    for (const [selector, body] of groups) {
+      for (const [scheme, pick] of [
+        ['light', 0],
+        ['dark', 1],
+      ] as const) {
+        it(`${slug} \`${selector}\` (${scheme}): semua token ada & kontras WCAG AA`, () => {
+          const out: Record<string, string> = {};
+          for (const name of COLOR_TOKEN_NAMES) {
+            const re = new RegExp(
+              `--color-${kebab(name)}:\\s*(?:light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)|(#[0-9a-f]{6}))`,
+              'gi',
+            );
+            for (const v of body.matchAll(re)) out[name] = v[3] ?? v[1 + pick] ?? '';
+          }
+          const c = out as unknown as ColorTokens;
+          for (const name of COLOR_TOKEN_NAMES) expect(c[name]).toMatch(/^#[0-9a-f]{6}$/i);
+          expectAccessible(c);
+        });
+      }
+    }
   }
 });

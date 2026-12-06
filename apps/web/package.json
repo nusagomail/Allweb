@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lighthouse": "([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:local && pnpm build && node scripts/check-bundle.mjs && lhci autorun --config=lighthouserc.cjs",
-    "db:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/content-local.sql && sh scripts/seed-local-media.sh"
+    "db:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/content-local.sql && wrangler d1 execute DB --local --persist-to ../../.wrangler/state --file ../../packages/db/seed/industry-local.sql && sh scripts/seed-local-media.sh"
   },
   "dependencies": {
     "@allweb/blocks": "workspace:*",
@@ -27,6 +27,7 @@
     "@allweb/module-contact": "workspace:*",
     "@allweb/module-tools": "workspace:*",
     "@allweb/theme-base": "workspace:*",
+    "@allweb/theme-kode": "workspace:*",
     "@allweb/theme-samudra": "workspace:*",
     "@allweb/ui": "workspace:*",
     "@astrojs/cloudflare": "^14.4.10",

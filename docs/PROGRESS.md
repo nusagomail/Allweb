@@ -74,6 +74,16 @@
 - [~] 6. Uji end-to-end & review keamanan pembayaran — alur beli (gateway simulasi, transfer bank, COD) diuji E2E 3 viewport; review keamanan manual area pembayaran & pesanan di `docs/reviews/fase-4.md`. Sandbox & webhook gateway sungguhan menunggu pemilik memilih gateway
 - [x] 7. Review fase: `docs/reviews/fase-4.md` (kriteria §14 + review keamanan). **Menunggu:** cek staging oleh pemilik
 
+## Tema industri & situs bisnis (permintaan pemilik 2026-12-06, ADR 0042)
+
+- [x] Fondasi: `BaseLayout` + `htmlClass`, generator `seed/industry.ts` (lokal & staging), tes kontras umum untuk warna khusus tema, E2E `industry.spec.ts` 3 viewport, alamat sementara lewat Preview bernama (`apps/web/scripts/preview-aliases.mjs`)
+- [x] 1. Tema **Kode** (web development) + situs **Multiweb** — `multiweb-allweb.nusagomail.workers.dev`
+- [ ] 2. Tema otomotif + situs **Multicover**
+- [ ] 3. Tema teknik + situs **Multitangki**
+- [ ] 4. Tema agensi digital + situs **Multidigital**
+- [ ] 5. Tema pertanian + situs **Multifarm**
+- [ ] 6. Tema konsultan + situs **Multipermit**
+
 ## Keputusan pemilik (2026-12-03)
 
 - Repo: `nusagomail/Allweb`.

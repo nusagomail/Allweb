@@ -15,6 +15,7 @@ module.exports = {
         `${A}/blog/memulai-situs-pertama`,
         `${A}/en/`,
         `${B}/`, // Demo B (tema Samudra)
+        `http://multiweb.localhost:${BASE}/`, // Multiweb (tema Kode, ADR 0042)
       ],
       startServerCommand: `pnpm exec astro preview --ignore-lock --port ${BASE}`,
       startServerReadyPattern: 'ready in',
